@@ -1,3 +1,11 @@
+# v0.6.63 — Cadeado PKI na aba Nós
+
+- Nova coluna **Chave** (PKI), visível por padrão e configurável em **Colunas**.
+- Cadeado **verde fechado**: chave pública conhecida no rádio conectado; **amarelo aberto**: sem chave pública; **vermelho**: chave divergente; estado neutro: informação indisponível.
+- Registros vindos da NodeDB e de NodeInfo, isolados por rádio e persistidos localmente; não confunde chaves PKI com PSK dos canais.
+- Tooltip, indicação por texto acessível, ordenação por estado e atualização automática após novas informações do nó.
+- A chave conhecida não comprova troca bilateral, identidade autenticada nem confirmação de leitura.
+
 # v0.6.62 — Ferramentas no topo, cobertura completa, conteúdo no Tráfego e preferência USB
 
 - Ferramentas no `#nav` (entre Automações e Configurações); `#mapToolsPanel` fora das abas; `.navbtn[data-view]` para não trocar de aba ao abrir o painel.

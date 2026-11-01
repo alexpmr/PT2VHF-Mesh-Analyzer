@@ -1,4 +1,4 @@
-# PT2VHF Mesh Analyzer — v0.6.62
+# PT2VHF Mesh Analyzer — v0.6.63
 
 **Projeto independente do MeshMonitor, por Alex, PT2VHF.** Aplicativo Windows 10/11, Linux e macOS, com banco SQLite próprio e conexões Meshtastic por USB/Serial, Bluetooth LE, TCP/Wi-Fi e MQTT.
 
@@ -32,7 +32,7 @@ Abra `http://localhost:8789` no próprio servidor. Rádio USB em servidor Linux:
 
 **Atualização:** no Windows, a atualização é feita pelo próprio aplicativo. No macOS e no Linux, o aplicativo avisa quando houver versão nova e o botão abre a página da release para baixar o pacote (no `.deb`, instale o novo por cima). No container, atualize a imagem.
 
-### Novidades da v0.6.62
+### Novidades da v0.6.63
 
 - **Ferramentas no menu superior**, entre Automações e Configurações; abre de qualquer aba e leva ao mapa quando a ferramenta precisa dele.
 - **Análise de cobertura:**
