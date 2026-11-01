@@ -163,6 +163,12 @@ class Database:
                 PRIMARY KEY(source_id,node_num)
             );
             CREATE INDEX IF NOT EXISTS idx_node_sources_node ON node_sources(node_num);
+            CREATE TABLE IF NOT EXISTS node_pki (
+                source_id INTEGER NOT NULL, node_num INTEGER NOT NULL,
+                status TEXT NOT NULL CHECK(status IN ('known','absent','conflict')),
+                fingerprint TEXT NOT NULL DEFAULT '', updated_ms INTEGER NOT NULL,
+                PRIMARY KEY(source_id,node_num)
+            );
             CREATE TABLE IF NOT EXISTS topology_processed (
                 source_packet_key TEXT PRIMARY KEY
             );
@@ -642,12 +648,55 @@ class Database:
                 observed=MAX(observed,excluded.observed)""",
                 (int(source_id),num,ts,ts,int(bool(observed))))
 
+    def set_node_pki(self, source_id, node_num, public_key):
+        """Status of the remote public key in one radio's NodeDB; not proof of mutual exchange."""
+        import base64
+        import binascii
+        import hashlib
+
+        sid, num = int(source_id), int(node_num)
+        if sid <= 0 or not 0 < num < 0xffffffff:
+            raise ValueError("Identificador de chave pública inválido")
+        key = None
+        if isinstance(public_key, (bytes, bytearray)):
+            key = bytes(public_key)
+        elif isinstance(public_key, (list, tuple)) and len(public_key) == 32:
+            if all(type(x) is int and 0 <= x <= 255 for x in public_key):
+                key = bytes(public_key)
+        elif isinstance(public_key, str) and public_key:
+            try: key = base64.b64decode(public_key, validate=True)
+            except (ValueError, binascii.Error): pass
+        if key is not None and len(key) != 32:
+            key = None
+        fingerprint = hashlib.sha256(key).hexdigest() if key and any(key) else ""
+        with self._lock, self._db:
+            old = self._db.execute(
+                "SELECT status,fingerprint FROM node_pki WHERE source_id=? AND node_num=?",
+                (sid,num)).fetchone()
+            previous = str(old["fingerprint"] or "") if old else ""
+            status = "known" if fingerprint else "absent"
+            if old and old["status"] == "conflict":
+                status, fingerprint = "conflict", previous
+            elif previous and fingerprint and previous != fingerprint:
+                status, fingerprint = "conflict", previous
+            self._db.execute("""INSERT INTO node_pki(source_id,node_num,status,fingerprint,updated_ms)
+                VALUES(?,?,?,?,?) ON CONFLICT(source_id,node_num) DO UPDATE SET
+                status=excluded.status,fingerprint=excluded.fingerprint,
+                updated_ms=excluded.updated_ms""",
+                (sid,num,status,fingerprint,now_ms()))
+        return status
+
+    def node_pki_rows(self):
+        """API returns status only. Public keys/fingerprints are not exposed."""
+        return self._rows("SELECT source_id,node_num,status,updated_ms FROM node_pki ORDER BY source_id,node_num")
+
     def delete_node_catalog(self, node_num):
         """Delete catalog only; retain packets, messages, positions and topology."""
         num = int(node_num)
         if not 0 < num < 0xffffffff:
             raise ValueError("Node ID inválido")
         with self._lock, self._db:
+            self._db.execute("DELETE FROM node_pki WHERE node_num=?", (num,))
             self._db.execute("DELETE FROM node_sources WHERE node_num=?", (num,))
             deleted = self._db.execute("DELETE FROM nodes WHERE node_num=?", (num,)).rowcount
         return bool(deleted)

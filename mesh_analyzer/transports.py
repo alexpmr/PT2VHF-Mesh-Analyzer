@@ -138,6 +138,8 @@ class PacketIngestor:
                     seen=int(float(raw_seen));seen=seen*1000 if 0<seen<10_000_000_000 else seen
                 except (TypeError,ValueError):seen=0
                 self.db.upsert_node(num,source_id,timestamp_ms=seen,**values)
+                # The radio's own NodeDB is authoritative for "known" vs "no key".
+                self.db.set_node_pki(source_id,num,user.get("publicKey",user.get("public_key")))
                 # Favoritos do NodeDB são mesclados por SourceManager.sync_favorites_from_radio
                 # (#157), que precisa comparar com o último estado conhecido do rádio.
         except Exception:
@@ -196,6 +198,8 @@ class PacketIngestor:
             if isinstance(user,dict):
                 self.db.upsert_node(from_num,source_id,timestamp_ms=ts,observed=True,long_name=user.get("longName") or user.get("long_name"),
                                     short_name=user.get("shortName") or user.get("short_name"),hw_model=user.get("hwModel") or user.get("hw_model"),role=normalize_role(user.get("role")))
+                if not via_mqtt and ("publicKey" in user or "public_key" in user):
+                    self.db.set_node_pki(source_id,from_num,user.get("publicKey",user.get("public_key")))
         if port in ("WAYPOINT_APP","8"):
             try:
                 wp=waypoint_from_decoded(decoded)
