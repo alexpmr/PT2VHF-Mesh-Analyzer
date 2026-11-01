@@ -145,6 +145,10 @@ html[data-theme] .deviceNotice button.primary:not(.active):not(.danger),html[dat
 .statsCard h3{color:#e5c751}.statsToolbar{gap:6px}.statsToolbar select{max-width:165px}.statsToolbar button{white-space:nowrap}
 #nodeColumnPanel{position:absolute;top:44px;right:12px;background:#1b2b38;border:1px solid var(--line);border-radius:8px;padding:12px;z-index:15;display:none;max-height:65vh;overflow:auto;min-width:175px}
 #nodeColumnPanel label{display:block;padding:4px}
+.node-pki-cell{text-align:center;width:52px;min-width:52px}
+.node-pki{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;vertical-align:middle}
+.node-pki.known{color:#19c663}.node-pki.absent{color:#facc15}
+.node-pki.conflict{color:#ff5757}.node-pki.unknown{color:var(--muted);font-size:17px}
 #nodesToolbar{position:relative}#nodesRows td{padding:6px 8px}.dataTable tr.selected td{background:#274051}
 #trafficDetails{min-width:260px;max-width:430px;overflow:auto;padding:12px;border-left:1px solid var(--line);background:#13222f;display:none}#trafficDetails.active{display:block}
 #viewTraffic .trafficLayout{display:flex;min-height:0;flex:1}#viewTraffic .tableWrap{min-width:0;flex:1}
@@ -765,7 +769,7 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const norm=x=>String(x??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const fmtDate=x=>x?new Date(Number(x)).toLocaleString('pt-BR'):'—';
 const age=x=>{if(!x)return 'Nunca';let m=Math.max(0,(Date.now()-Number(x))/60000);return m<60?Math.round(m)+' min':m<1440?Math.round(m/60)+' h':Math.round(m/1440)+' d';};
-let state={sources:[],connections:{},counts:{}},nodes=[],nodeSources=[],nodeHops=[],packets=[],messages=[],links=[],view='map',map=null,nodeLayer=null,linkLayer=null,waypointLayer=null,waypoints=[],communications=[],mapSourceFilter='',currentChat='channel:0',sourceEditing=null,lastMapBounds=null;
+let state={sources:[],connections:{},counts:{}},nodes=[],nodeSources=[],nodePki=[],nodeHops=[],packets=[],messages=[],links=[],view='map',map=null,nodeLayer=null,linkLayer=null,waypointLayer=null,waypoints=[],communications=[],mapSourceFilter='',currentChat='channel:0',sourceEditing=null,lastMapBounds=null;
 let sourceFormVisible=false;
 mapSourceFilter='';
 let firstRunDialogChecked=false,updateNoticeChecked=false;
@@ -2165,11 +2169,12 @@ async function setFavoriteForNode(node,wantFavorite){
  }catch(e){notify('Favoritos: '+e.message,true);}
  finally{pendingFavoriteNodes.delete(id);renderNodes();}
 }
-const nodeCols=[['friendly_name','Apelido'],['long_name','Nome longo'],['short_name','Nome curto'],['role','Role'],['hw_model','Hardware'],['hops','Saltos'],['battery','Bateria'],['voltage','Tensão'],['distance','Distância'],['snr','SNR'],['last_seen_ms','Última interação'],['position_ms','Última posição'],['presence','Presença'],['node_id','Node ID']];
-let selectedNodeCols=new Set(nodeCols.slice(0,13).map(x=>x[0])),nodeSort='distance',nodeSortAsc=true;
+const nodeCols=[['friendly_name','Apelido'],['long_name','Nome longo'],['short_name','Nome curto'],['pki','Chave'],['role','Role'],['hw_model','Hardware'],['hops','Saltos'],['battery','Bateria'],['voltage','Tensão'],['distance','Distância'],['snr','SNR'],['last_seen_ms','Última interação'],['position_ms','Última posição'],['presence','Presença'],['node_id','Node ID']];
+let selectedNodeCols=new Set(nodeCols.slice(0,14).map(x=>x[0])),nodeSort='distance',nodeSortAsc=true;
 try{const c=JSON.parse(localStorage.getItem('mesh.nodes.columns')||'null');if(Array.isArray(c)&&c.length){selectedNodeCols=new Set(c);
  // #206: a coluna Apelido aparece uma vez também para quem já tinha colunas salvas.
  if(!localStorage.getItem('mesh.nodes.nickcol')){selectedNodeCols.add('friendly_name');localStorage.setItem('mesh.nodes.nickcol','1');}}}catch(e){}
+try{if(!localStorage.getItem('mesh.nodes.pkicol.v1')){selectedNodeCols.add('pki');localStorage.setItem('mesh.nodes.pkicol.v1','1');}}catch(e){}
 try{const d=JSON.parse(localStorage.getItem('mesh.nodes.sort')||'null');
  if(d&&nodeCols.some(col=>col[0]===d.col)&&typeof d.asc==='boolean'){nodeSort=d.col;nodeSortAsc=d.asc;}
 }catch(e){}
@@ -2177,7 +2182,29 @@ const km=(a,b)=>{if(!validPos(a)||!validPos(b))return null;const rad=x=>Number(x
  const d1=rad(Number(b.latitude)-Number(a.latitude)),d2=rad(Number(b.longitude)-Number(a.longitude));
  const x=Math.sin(d1/2)**2+Math.cos(rad(a.latitude))*Math.cos(rad(b.latitude))*Math.sin(d2/2)**2;
  return 12742*Math.atan2(Math.sqrt(x),Math.sqrt(Math.max(0,1-x)));};
+function pkiStatus(n){
+ const radio=activeRadioSource();
+ const sourceId=radio&&Number(radio.id);
+ if(!Number.isInteger(sourceId)||sourceId<=0)return 'unknown';
+ const row=nodePki.find(x=>Number(x.source_id)===sourceId&&Number(x.node_num)===Number(n.node_num));
+ return row&&['known','absent','conflict'].includes(row.status)?row.status:'unknown';
+}
+function pkiMarkup(n){
+ const status=pkiStatus(n);
+ const labels={
+  known:'Chave pública conhecida pelo rádio; não comprova troca bilateral',
+  absent:'Sem chave pública neste rádio — solicite informações do nó',
+  conflict:'Chave pública divergente — verifique a identidade da estação',
+  unknown:'Estado da chave pública desconhecido nesta conexão'
+ };
+ const label=labels[status];
+ if(status==='unknown')return '<span class="node-pki unknown" title="'+label+'" aria-label="'+label+'" role="img">—</span>';
+ const shackle=status==='absent'?'M7 10V7a6 6 0 0 1 12 0':'M6 10V7a6 6 0 0 1 12 0v3';
+ const svg='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+shackle+'"/><rect x="5" y="10" width="14" height="11" rx="2"/>'+(status==='conflict'?'<path d="M12 13v3"/>':'')+'</svg>';
+ return '<span class="node-pki '+status+'" title="'+label+'" aria-label="'+label+'" role="img">'+svg+'</span>';
+}
 function nodeValue(n,key){
+ if(key==='pki')return ({known:0,absent:1,conflict:2,unknown:3})[pkiStatus(n)];
  if(key==='distance'){const ref=localRadioReference();return ref?km(ref,n):null;}
  if(key==='hops'){
    const found=nodeHops.filter(x=>Number(x.from_node)===Number(n.node_num)&&
@@ -2203,6 +2230,7 @@ function presenceSilent(n){
  return !!p&&['timeout','error'].includes(p.state)&&p.attempts>=2&&Number(n.last_seen_ms||0)<p.checked_ms;
 }
 function nodeDisplay(n,key){
+ if(key==='pki')return ({known:'Chave conhecida',absent:'Sem chave',conflict:'Chave divergente',unknown:'Desconhecido'})[pkiStatus(n)];
  if(key==='presence')return presenceText(n)||'—';
  const v=nodeValue(n,key);
  if(v===null||v===undefined||v==='')return '—';
@@ -2422,7 +2450,7 @@ function renderNodes(){
  $('nodesCounter').textContent=list.length+' de '+nodes.length+' nós';
  const visible=nodeCols.filter(x=>selectedNodeCols.has(x[0]));
  $('nodesHeader').innerHTML='<th title="Favoritos do rádio conectado">★</th>'+
-  visible.map(([k,label])=>'<th data-nodesort="'+k+'" role="button" tabindex="0">'+esc(label)+(k===nodeSort?(nodeSortAsc?' ▲':' ▼'):'')+'</th>').join('');
+  visible.map(([k,label])=>'<th data-nodesort="'+k+'" role="button" tabindex="0" '+(k==='pki'?'title="Chave pública (PKI) do rádio conectado"':'')+'>'+esc(label)+(k===nodeSort?(nodeSortAsc?' ▲':' ▼'):'')+'</th>').join('');
  list.sort((a,b)=>{const av=nodeValue(a,nodeSort),bv=nodeValue(b,nodeSort);if(av==null&&bv==null)return 0;if(av==null)return 1;if(bv==null)return -1;
   const cmp=typeof av==='number'&&typeof bv==='number'?av-bv:String(av).localeCompare(String(bv),'pt-BR',{numeric:true});return nodeSortAsc?cmp:-cmp;});
  nodeVisibleOrder=list.map(n=>Number(n.node_num));
@@ -2438,7 +2466,7 @@ function renderNodes(){
     '<td><button type="button" class="nodeFavoriteToggle '+(fav.favorite?'isFavorite':'')+
      '" data-favorite-toggle="'+n.node_num+'" title="'+esc(label)+'" aria-label="'+esc(label)+'" '+
      (busy?'disabled':'')+'>'+text+(fav.pending?'<sup aria-hidden="true">⋯</sup>':'')+'</button></td>'+
-    visible.map(([k])=>'<td title="'+esc(nodeDisplay(n,k))+'">'+esc(nodeDisplay(n,k))+'</td>').join('')+'</tr>';
+    visible.map(([k])=>k==='pki'?'<td class="node-pki-cell">'+pkiMarkup(n)+'</td>':'<td title="'+esc(nodeDisplay(n,k))+'">'+esc(nodeDisplay(n,k))+'</td>').join('')+'</tr>';
  }).join('')||'<tr><td colspan="'+(visible.length+1)+'">Nenhum nó conhecido.</td></tr>';
  $('nodesRows').querySelectorAll('[data-favorite-toggle]').forEach(button=>{
   button.onclick=ev=>{
@@ -5614,10 +5642,10 @@ $('usbPriority').onchange=async()=>{
  try{await api('/api/system/settings',{usb_priority:$('usbPriority').checked});notify('Preferência USB → BLE → Wi-Fi '+($('usbPriority').checked?'ativada.':'desativada.'));}
  catch(e){$('usbPriority').checked=!$('usbPriority').checked;notify(e.message,true);}
 };
-async function refreshAll(){try{const results=await Promise.all([api('/api/state'+viewQuery()),api('/api/nodes'),api('/api/packets'+viewQuery()),api('/api/messages'+viewQuery()),api('/api/links'),api('/api/nodes/sources'),api('/api/waypoints'),api('/api/communications'),api('/api/nodes/hops')]);state=results[0];showFirstRunDialogOnce();updateRadioConnectionIndicator();syncAutodetectPrefs();
+async function refreshAll(){try{const results=await Promise.all([api('/api/state'+viewQuery()),api('/api/nodes'),api('/api/packets'+viewQuery()),api('/api/messages'+viewQuery()),api('/api/links'),api('/api/nodes/sources'),api('/api/waypoints'),api('/api/communications'),api('/api/nodes/hops'),api('/api/nodes/pki')]);state=results[0];showFirstRunDialogOnce();updateRadioConnectionIndicator();syncAutodetectPrefs();
 if(!window._themeFromSQLite && state.system && !settingsPending.has('system')){
  sysLoaded=false;renderSystem();window._themeFromSQLite=true;
-}nodeSources=results[5].data;refreshMapSourceOptions();if(!sysLoaded&&$('settingsSystem').classList.contains('active'))renderSystem();nodes=results[1].data;packets=results[2].data;messages=results[3].data;links=results[4].data;waypoints=results[6].data;communications=results[7].data;nodeHops=results[8].data;applyViewSource();updateViewSourceChip();const count=state.counts||{},connections=Object.values(state.connections||{}).filter(x=>x.status==='connected');$('summaryNodes').textContent=count.nodes||0;$('summaryPackets').textContent=count.packets||0;$('summaryMessages').textContent=count.messages||0;$('summaryLinks').textContent=(Number(count.links)||0)+(Number(count.communications)||0);renderMap();zoomToNewestTraceroute();pulseNewPackets(packets);renderNodes();renderPackets();if(view==='stats'){syncStatFilters();renderStats();}if(view==='messages')renderChat();if(view==='settings'){if($('settingsSources').classList.contains('active'))renderSources();else if($('settingsRetention').classList.contains('active')&&!settingsPending.has('retention'))renderRetention();else if($('settingsLora').classList.contains('active'))renderLoraSources();else if($('settingsSystem').classList.contains('active'))renderSystem();}announceWindowReady();}catch(err){notify('Erro ao consultar banco/serviço: '+err.message,true);}}
+}nodeSources=results[5].data;refreshMapSourceOptions();if(!sysLoaded&&$('settingsSystem').classList.contains('active'))renderSystem();nodes=results[1].data;packets=results[2].data;messages=results[3].data;links=results[4].data;waypoints=results[6].data;communications=results[7].data;nodeHops=results[8].data;nodePki=results[9].data||[];applyViewSource();updateViewSourceChip();const count=state.counts||{},connections=Object.values(state.connections||{}).filter(x=>x.status==='connected');$('summaryNodes').textContent=count.nodes||0;$('summaryPackets').textContent=count.packets||0;$('summaryMessages').textContent=count.messages||0;$('summaryLinks').textContent=(Number(count.links)||0)+(Number(count.communications)||0);renderMap();zoomToNewestTraceroute();pulseNewPackets(packets);renderNodes();renderPackets();if(view==='stats'){syncStatFilters();renderStats();}if(view==='messages')renderChat();if(view==='settings'){if($('settingsSources').classList.contains('active'))renderSources();else if($('settingsRetention').classList.contains('active')&&!settingsPending.has('retention'))renderRetention();else if($('settingsLora').classList.contains('active'))renderLoraSources();else if($('settingsSystem').classList.contains('active'))renderSystem();}announceWindowReady();}catch(err){notify('Erro ao consultar banco/serviço: '+err.message,true);}}
 resetSourceForm();if(location.pathname.startsWith('/estatisticas/')){
  const slug=location.pathname.split('/').pop();
  if(statTabs.some(x=>x[0]===slug))currentStatTab=slug;
