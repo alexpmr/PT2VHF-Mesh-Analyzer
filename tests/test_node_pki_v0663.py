@@ -10,6 +10,7 @@ class NodePKI(unittest.TestCase):
         self.tmp=tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.db=Database(Path(self.tmp.name)/"data.sqlite")
+        self.addCleanup(self.db.close)
         self.ingest=PacketIngestor(self.db)
     def rows(self):
         return {(x["source_id"],x["node_num"]):x["status"] for x in self.db.node_pki_rows()}
