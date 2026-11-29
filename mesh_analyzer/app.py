@@ -12,6 +12,7 @@ import signal
 import sys
 import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import webbrowser
@@ -964,6 +965,11 @@ def check_https():
     try:
         with urllib.request.urlopen(request,timeout=20,context=ssl_context()) as response:
             response.read(256)
+    except urllib.error.HTTPError as exc:
+        # Resposta HTTP (ex.: 429 por limite de uso) só chega depois do
+        # handshake TLS com certificado verificado: o objetivo do teste foi atingido.
+        print("HTTPS ok (certificado verificado); servidor respondeu HTTP %d"%exc.code,flush=True)
+        return 0
     except Exception as exc:
         print("HTTPS falhou: "+net_reason(exc),flush=True)
         return 2

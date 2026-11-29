@@ -220,6 +220,15 @@ class CheckHttpsCliTests(unittest.TestCase):
             self.assertEqual(app.main(["--check-https"]), 0)
         self.assertEqual(calls, [(updater.OFFICIAL_API, net.ssl_context())])
 
+    def test_check_https_accepts_http_status_after_verified_tls(self):
+        """HTTP 429 do site no runner do CI: o TLS já foi verificado."""
+        from mesh_analyzer import app, updater
+        err = urllib.error.HTTPError(updater.OFFICIAL_API, 429, "Too Many Requests", {}, None)
+        out = io.StringIO()
+        with mock.patch("urllib.request.urlopen", side_effect=err), mock.patch("sys.stdout", out):
+            self.assertEqual(app.main(["--check-https"]), 0)
+        self.assertIn("certificado verificado", out.getvalue())
+
     def test_check_https_fails_on_certificate_error(self):
         from mesh_analyzer import app
         err = urllib.error.URLError(ssl.SSLCertVerificationError(1, "[SSL: CERTIFICATE_VERIFY_FAILED] x"))
