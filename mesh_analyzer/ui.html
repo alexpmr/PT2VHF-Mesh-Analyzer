@@ -99,6 +99,7 @@ html[data-theme="light"] .msgHead b,html[data-theme="light"] .msgQuote b{color:h
 .firmwareDialog .fwConfirm{border:1px solid var(--accent);border-radius:8px;padding:8px 10px;margin:8px 0;white-space:pre-wrap;font-weight:600}
 .firmwareDialog .fwNotes{max-height:180px;overflow:auto;white-space:pre-wrap;font-size:11px;background:#0000002a;border-radius:8px;padding:8px}
 .firmwareDialog progress{width:100%;height:16px}.firmwareDialog .fwLog{max-height:150px;overflow:auto;font:11px ui-monospace,Consolas,monospace;white-space:pre-wrap}
+.firmwareDialog .fwBackupRow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff1a;padding:6px 0}.firmwareDialog .fwBackupRow .actions{margin:0}
 .firmwareDialog label.fwCheck{display:flex;gap:6px;align-items:flex-start;margin:4px 0}
 .terrainDialog{width:min(860px,96vw)}.terrainDialog svg{width:100%;height:260px;display:block;background:#0000001f;border-radius:8px}
 .alertBell{position:relative;border-radius:16px;padding:6px 10px;font-size:14px;line-height:1}.alertBell span{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:#e5484d;color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 4px}
@@ -516,6 +517,20 @@ try {
 <div class="actions"><button type="button" id="fwStart" class="danger" disabled>Gravar firmware</button></div>
 </div>
 <div id="fwProgressBox" hidden><progress id="fwProgress" max="100" value="0"></progress><div id="fwPhase" role="status" aria-live="polite"></div><p class="muted" id="fwRecovery"></p><div class="fwLog" id="fwLog"></div><div class="actions"><button type="button" id="fwCancel">Cancelar</button></div></div>
+<div id="fwRestoreOffer" class="fwConfirm" hidden><span id="fwRestoreOfferText"></span><div class="actions"><button type="button" id="fwRestoreAfter" class="primary">Restaurar configuração</button></div></div>
+<div id="fwRestoreBox" hidden>
+<b>Restaurar configuração</b>
+<div class="fwConfirm" id="fwRestoreText"></div>
+<div id="fwRestoreWarn"></div>
+<label class="fwCheck" id="fwRestoreOtherRow" hidden><input type="checkbox" id="fwRestoreOther"> Entendo que este backup é de outro rádio e quero aplicar mesmo assim</label>
+<label class="fwCheck"><input type="checkbox" id="fwRestoreConfirmed"> Confirmo a restauração desta configuração neste rádio</label>
+<div class="actions"><button type="button" id="fwRestoreGo" class="danger" disabled>Restaurar configuração</button><button type="button" id="fwRestoreCancel">Voltar</button></div>
+</div>
+<div id="fwRestoreResult" role="status" aria-live="polite"></div>
+<details id="fwBackupsBox"><summary>Backups</summary>
+<p class="muted">Configurações do rádio salvas antes de cada gravação. Restaurar aplica o arquivo no rádio escolhido acima. Os arquivos contêm as chaves dos canais: guarde com cuidado e não compartilhe.</p>
+<div id="fwBackups"></div><div class="actions"><button type="button" id="fwBackupsReload">Atualizar lista</button></div>
+</details>
 <div class="actions"><button type="button" id="fwClose">Fechar</button></div>
 </dialog>
 <section class="view active" id="viewMap">
@@ -2147,11 +2162,11 @@ async function openFirmwareTool(){
  const radios=fwRadios(),con=state.connections||{};
  fwFill($('fwSource'),radios.map(s=>({id:s.id,label:s.name+' · '+s.kind.toUpperCase()+(con[String(s.id)]?.status==='connected'?' · conectado':'')})),
   (radios.find(s=>con[String(s.id)]?.status==='connected')||radios[0]||{}).id);
- fwReset();$('firmwareDialog').showModal();
+ fwReset();$('fwRestoreOffer').hidden=true;$('fwRestoreResult').textContent='';$('firmwareDialog').showModal();fwBackupsLoad();
  if(!radios.length){$('fwInfo').textContent='Cadastre e conecte um rádio em Configurações → Conexões.';return;}
  try{const st=(await api('/api/firmware/status')).data;if(st.busy||['done','error','cancelled'].includes(st.phase))fwShowStatus(st);if(st.busy)fwPoll();}catch(e){}
 }
-function fwReset(){fwCheck=null;$('fwConfirmBox').hidden=true;$('fwNotesBox').hidden=true;$('fwWarnings').innerHTML='';$('fwInfo').textContent='';
+function fwReset(){fwCheck=null;fwRestore=null;$('fwRestoreBox').hidden=true;$('fwConfirmBox').hidden=true;$('fwNotesBox').hidden=true;$('fwWarnings').innerHTML='';$('fwInfo').textContent='';
  ['fwConfirmed','fwAcceptErase','fwAcceptPre','fwAcceptManual'].forEach(id=>$(id).checked=false);$('fwStart').disabled=true;}
 function fwPayload(){return {source_id:Number($('fwSource').value),channel:$('fwAlpha').checked?'alpha':'stable',mode:$('fwMode').value,
  model:$('fwModelField').hidden?null:($('fwModel').value||null),role:$('fwRoleField').hidden?null:($('fwRole').value||null)};}
@@ -2208,9 +2223,90 @@ function fwShowStatus(st){
  $('fwLog').textContent=(st.log||[]).join('\n');$('fwLog').scrollTop=1e9;
  $('fwCancel').hidden=!st.busy||['flashing','copying','reconnecting'].includes(st.phase);
  $('fwClose').disabled=!!st.busy&&['flashing','copying'].includes(st.phase);
+ // #227: depois de gravar, oferece restaurar a configuração salva antes.
+ const offer=st.phase==='done'&&st.radio_backup_file;
+ $('fwRestoreOffer').hidden=!offer;
+ if(offer){$('fwRestoreOffer').dataset.file=st.radio_backup_file;
+  $('fwRestoreOfferText').textContent='A configuração do rádio foi salva antes de gravar ('+st.radio_backup_file+'). Quando o rádio reconectar, você pode restaurá-la: antes de aplicar, o Analyzer mostra o que vai mudar.';}
 }
+// --- Backups da configuração do rádio e restauração (#227) ---------------------------------
+let fwRestore=null;
+const fwWhen=x=>{const d=x?new Date(x):null;return d&&!isNaN(d)?d.toLocaleString('pt-BR'):(x||'data desconhecida');};
+async function fwBackupsLoad(){
+ try{
+  const list=(await api('/api/firmware/backups')).data.backups||[];
+  $('fwBackups').innerHTML=list.length?list.map(b=>'<div class="fwBackupRow" data-file="'+esc(b.file)+'"><span><b>'+esc(b.radio||'Rádio')+'</b> · '+
+   esc(b.protocol==='meshcore'?'MeshCore':'Meshtastic')+(b.model?' · '+esc(b.model):'')+(b.node?' · '+esc(b.node):'')+' · '+esc(fwWhen(b.created))+
+   (b.error?' · <span class="warn">'+esc(b.error)+'</span>':'')+'</span><span class="actions">'+
+   (b.error?'':'<button type="button" class="fwBkRestore">Restaurar</button>')+'<button type="button" class="fwBkDownload">Baixar</button>'+
+   '<button type="button" class="fwBkDelete danger">Apagar</button></span></div>').join(''):'<p class="muted">Nenhum backup salvo ainda.</p>';
+ }catch(e){$('fwBackups').innerHTML='<div class="fwWarn">'+esc(e.message)+'</div>';}
+}
+function fwRestoreRender(d){
+ const s=d.summary||{},r=d.radio||{};
+ const lines=['Rádio conectado: '+[r.name,r.model,r.node].filter(Boolean).join(' · ')+(r.firmware?' · firmware '+r.firmware:''),
+  'Backup de '+fwWhen(s.created)+': '+[s.radio,s.model,s.node].filter(Boolean).join(' · ')+(s.firmware?' · firmware '+s.firmware:''),'','Será aplicado:'];
+ if(s.owner)lines.push('• Nome: '+s.owner);
+ if(s.region)lines.push('• Região: '+s.region+(s.modem_preset?' · preset '+s.modem_preset:''));
+ if(s.role)lines.push('• Papel: '+s.role);
+ if(s.lora)lines.push('• Rádio LoRa: '+s.lora+(s.tx_power!=null?' · '+s.tx_power+' dBm':''));
+ if((s.channels||[]).length)lines.push('• Canais: '+s.channels.map(c=>c.index+' '+(c.name||'(sem nome)')+' ('+c.key+')').join('; '));
+ if((s.modules||[]).length)lines.push('• Módulos ligados: '+s.modules.join(', '));
+ lines.push('','Itens que mudam no rádio: '+((d.apply||[]).length?d.apply.join(', '):'nenhum (o rádio já está igual ao backup)'));
+ if((d.unchanged||[]).length)lines.push('Já iguais: '+d.unchanged.length+' item(ns)');
+ $('fwRestoreText').textContent=lines.join('\n');
+ const warn=[];
+ if(!d.same_radio)warn.push('⚠ '+d.warning+'\nMotivo: '+(d.mismatch||[]).join('; '));
+ if((d.skipped||[]).length)warn.push('Não será aplicado (incompatível com este rádio ou firmware):\n'+d.skipped.map(x=>'• '+x.item+': '+x.reason).join('\n'));
+ if(d.legacy)warn.push('Backup da v0.6.64: campos que estavam no valor padrão não constam do arquivo e voltam ao padrão.');
+ $('fwRestoreWarn').innerHTML=warn.map(w=>'<div class="fwWarn">'+esc(w)+'</div>').join('');
+ $('fwRestoreOtherRow').hidden=!!d.same_radio;$('fwRestoreOther').checked=false;$('fwRestoreConfirmed').checked=false;
+ $('fwRestoreBox').hidden=false;fwRestoreUpdate();
+}
+function fwRestoreUpdate(){$('fwRestoreGo').disabled=!(fwRestore&&$('fwRestoreConfirmed').checked&&(fwRestore.same_radio||$('fwRestoreOther').checked)&&(fwRestore.apply||[]).length);}
+async function fwRestoreOpen(file){
+ fwRestore=null;$('fwRestoreBox').hidden=true;$('fwRestoreResult').textContent='Lendo o backup e a configuração atual do rádio…';
+ try{fwRestore=(await api('/api/firmware/restore/preview',{file,source_id:Number($('fwSource').value)})).data;
+  $('fwRestoreResult').textContent='';fwRestoreRender(fwRestore);$('fwRestoreBox').scrollIntoView({block:'nearest'});}
+ catch(e){$('fwRestoreResult').innerHTML='<div class="fwWarn">'+esc(e.message)+'</div>';}
+}
+['fwRestoreConfirmed','fwRestoreOther'].forEach(id=>$(id).addEventListener('change',fwRestoreUpdate));
+$('fwRestoreAfter').onclick=()=>fwRestoreOpen($('fwRestoreOffer').dataset.file);
+$('fwRestoreCancel').onclick=()=>{fwRestore=null;$('fwRestoreBox').hidden=true;};
+$('fwRestoreGo').onclick=async()=>{
+ const d=fwRestore;if(!d)return;
+ if(!confirm('Restaurar a configuração de '+fwWhen(d.summary?.created)+' em '+(d.radio?.name||'este rádio')+'?'+(d.same_radio?'':'\n\nATENÇÃO: o backup é de OUTRO rádio.')+'\n\nO rádio pode reiniciar.'))return;
+ $('fwRestoreGo').disabled=true;$('fwRestoreResult').textContent='Enviando a configuração ao rádio…';
+ try{
+  const r=(await api('/api/firmware/restore',{file:d.file,source_id:Number($('fwSource').value),token:d.token,confirmed:true,
+   accept_other_radio:$('fwRestoreOther').checked})).data;
+  $('fwRestoreBox').hidden=true;fwRestore=null;
+  $('fwRestoreResult').innerHTML='<div class="fwConfirm">'+esc('Restauração enviada: '+(r.applied.length?r.applied.join(', '):'nada a mudar')+
+   (r.skipped.length?'\nPulados: '+r.skipped.map(x=>x.item).join(', '):'')+'\n'+r.note)+'</div>';
+  notify('Configuração do rádio restaurada.');
+ }catch(e){$('fwRestoreResult').innerHTML='<div class="fwWarn">'+esc(e.message)+'</div>';fwRestoreUpdate();}
+};
+$('fwBackupsReload').onclick=fwBackupsLoad;
+$('fwBackups').addEventListener('click',async ev=>{
+ const btn=ev.target.closest('button'),row=ev.target.closest('.fwBackupRow');if(!btn||!row)return;
+ const file=row.dataset.file;
+ if(btn.classList.contains('fwBkRestore'))return fwRestoreOpen(file);
+ if(btn.classList.contains('fwBkDownload')){
+  try{
+   if(window.pywebview?.api?.save_radio_backup){const r=await window.pywebview.api.save_radio_backup(file);if(r?.saved)notify('Backup salvo: '+r.filename);return;}
+   const a=document.createElement('a');a.href='/api/firmware/backups/download?file='+encodeURIComponent(file);a.download=file;
+   document.body.appendChild(a);a.click();a.remove();
+  }catch(e){notify('Backup: '+e.message,true);}
+  return;
+ }
+ if(btn.classList.contains('fwBkDelete')){
+  if(!confirm('Apagar o arquivo de backup '+file+'?\n\nEle não poderá mais ser restaurado.'))return;
+  try{await api('/api/firmware/backups/delete',{file,confirmed:true});if(fwRestore?.file===file){fwRestore=null;$('fwRestoreBox').hidden=true;}fwBackupsLoad();}
+  catch(e){notify('Backup: '+e.message,true);}
+ }
+});
 function fwPoll(){clearTimeout(fwTimer);fwTimer=setTimeout(async()=>{try{const st=(await api('/api/firmware/status')).data;fwShowStatus(st);
- if(st.busy)fwPoll();else{notify(st.phase==='done'?'Firmware gravado.':'Firmware: '+(st.error||st.message),st.phase!=='done');}}catch(e){fwPoll();}},1000);}
+ if(st.busy)fwPoll();else{fwBackupsLoad();notify(st.phase==='done'?'Firmware gravado.':'Firmware: '+(st.error||st.message),st.phase!=='done');}}catch(e){fwPoll();}},1000);}
 $('fwCancel').onclick=async()=>{try{fwShowStatus((await api('/api/firmware/cancel',{})).data);}catch(e){notify(e.message,true);}};
 $('fwClose').onclick=()=>$('firmwareDialog').close();
 $('mapToolFirmware').onclick=openFirmwareTool;

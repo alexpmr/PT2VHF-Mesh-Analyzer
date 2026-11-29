@@ -70,6 +70,27 @@ class PDFExportBridge:
         shutil.copyfile(source, dest)
         return {"saved": True, "filename": dest.name, "size": dest.stat().st_size}
 
+    def save_radio_backup(self, file_name: str) -> dict:
+        """#227: copia um backup de configuração do rádio (firmware/backups/) para o local escolhido."""
+        import shutil
+        from .radio_backup import path_for
+        source = path_for(Path(self._profile), file_name)
+        if not source.is_file():
+            raise ValueError("Backup não encontrado")
+        if self._window is None:
+            raise RuntimeError("Janela nativa não disponível")
+        import webview
+        result = self._window.create_file_dialog(
+            webview.SAVE_DIALOG, save_filename=source.name,
+            file_types=("Configuração do rádio (*.json)",))
+        if not result:
+            return {"saved": False, "cancelled": True}
+        dest = Path(result[0] if isinstance(result, (tuple, list)) else result)
+        if dest.suffix.lower() != ".json":
+            dest = dest.with_suffix(".json")
+        shutil.copyfile(source, dest)
+        return {"saved": True, "filename": dest.name, "size": dest.stat().st_size}
+
     def save_diagnostic(self, file_name: str) -> dict:
         """#198: copia o diagnóstico gerado em diagnostics/ para o local escolhido."""
         import shutil

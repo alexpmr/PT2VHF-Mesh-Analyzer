@@ -172,6 +172,9 @@ def radios_available(db, sources):
     return sources.available_radios(ble_seen=seen)
 
 
+RESTORE_ROUTES=("/api/firmware/restore/preview","/api/firmware/restore","/api/firmware/backups/delete")
+
+
 def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates=None, updater=None, shutdown=None, ready_event=None, automation=None, discovery=None, watcher=None, autoadd=None, restart=None, alerts=None, msgauto=None, bridge=None):
     elevation_cache=[]
     firmware_service=[]
@@ -191,6 +194,14 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                     channel=str(payload.get("channel") or "stable"),model=payload.get("model") or None,
                     role=payload.get("role") or None,mode=str(payload.get("mode") or "update")))
             if path=="/api/firmware/start":return svc.start(payload)
+            if path in RESTORE_ROUTES:
+                # #227: restaurar a configuração a partir do backup salvo antes de gravar.
+                try:
+                    if path=="/api/firmware/restore/preview":return svc.restore_preview(payload)
+                    if path=="/api/firmware/restore":return svc.restore(payload)
+                    return svc.delete_backup(payload)
+                except RuntimeError as exc:
+                    return {"success":False,"error":str(exc)[:240]}
             return svc.cancel()
         except PermissionError as exc:
             return {"success":False,"error":str(exc),"needs_confirmation":True}
@@ -455,6 +466,20 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                     self._json(updates.status() if updates else latest_release())
                 elif path == "/api/firmware/status":
                     self._json(firmware().status())
+                elif path == "/api/firmware/backups":
+                    self._json(firmware().backups())
+                elif path == "/api/firmware/backups/download":
+                    # #227: o arquivo contém as chaves dos canais; só sai por download explícito.
+                    query=urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+                    file=firmware().backup_path(query.get("file",[""])[0])
+                    body=file.read_bytes()
+                    self.send_response(200)
+                    self.send_header("Content-Type","application/json; charset=utf-8")
+                    self.send_header("Content-Disposition","attachment; filename="+file.name)
+                    self.send_header("X-Content-Type-Options","nosniff")
+                    self.send_header("Cache-Control","no-store")
+                    self.send_header("Content-Length",str(len(body)))
+                    self.end_headers();self.wfile.write(body)
                 elif path == "/api/update/progress":
                     self._json(updater.status() if updater else {"success":False,"error":"Atualizador indisponível"})
                 elif path == "/api/update/notice":
@@ -693,7 +718,7 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                     self._json({"success":True,"settings":data})
                 elif path == "/api/preferences/map":
                     self._json({"success":True,"settings":db.save_ui_preferences(payload)})
-                elif path in ("/api/firmware/check","/api/firmware/start","/api/firmware/cancel"):
+                elif path in ("/api/firmware/check","/api/firmware/start","/api/firmware/cancel")+RESTORE_ROUTES:
                     result=firmware_post(path,payload)
                     self._json(result,200 if result.get("success") else 409)
                 elif path == "/api/update/check":
