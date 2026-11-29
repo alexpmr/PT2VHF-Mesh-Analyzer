@@ -128,9 +128,12 @@ class EveryHttpsCallUsesContextTests(unittest.TestCase):
         alerts = (PKG / "alerts.py").read_text(encoding="utf-8")
         self.assertNotIn("create_default_context", alerts)
         self.assertIn("ssl_context()", alerts)
-        transports = (PKG / "transports.py").read_text(encoding="utf-8")
-        self.assertNotRegex(transports, r"tls_set\(\)")
-        self.assertIn("tls_set_context(ssl_context())", transports)
+        mqtt_tls = 0
+        for path in PKG.rglob("*.py"):
+            text = path.read_text(encoding="utf-8")
+            self.assertNotRegex(text, r"\.tls_set\(", path.name)
+            mqtt_tls += text.count(".tls_set_context(ssl_context())")
+        self.assertGreaterEqual(mqtt_tls, 2)  # transports (MQTT) e bridge_service (Mesh Gateway)
 
 
 class LatestReleaseMockTests(unittest.TestCase):
