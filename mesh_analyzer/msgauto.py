@@ -16,6 +16,7 @@ import urllib.request
 from datetime import datetime, timedelta
 
 from .database import now_ms
+from .net import ssl_context
 
 LOG = logging.getLogger(__name__)
 DEFAULTS = {"enabled": True, "max_per_hour": 10}
@@ -250,7 +251,7 @@ class MessageAutomation:
             return "clima indisponível (rádio sem posição)"
         url = ("https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f"
                "&current=temperature_2m,relative_humidity_2m,wind_speed_10m" % (row["latitude"], row["longitude"]))
-        with urllib.request.urlopen(url, timeout=10) as resp:
+        with urllib.request.urlopen(url, timeout=10, context=ssl_context()) as resp:
             cur = json.loads(resp.read())["current"]
         return "%.0f°C, umidade %d%%, vento %.0f km/h" % (cur["temperature_2m"], cur["relative_humidity_2m"], cur["wind_speed_10m"])
 
