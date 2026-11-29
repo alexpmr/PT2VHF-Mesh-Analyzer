@@ -1,3 +1,11 @@
+# v0.6.64 — Mesh Gateway, atualização de firmware e HTTPS no macOS
+
+- **macOS: HTTPS corrigido no app instalado** (#218, #225). No `.app` gerado pelo PyInstaller, todo acesso HTTPS falhava com `CERTIFICATE_VERIFY_FAILED`: verificação de versão, relevo da Análise de cobertura, clima, insights, mensagens automáticas e webhooks. Agora um contexto TLS único (`mesh_analyzer/net.py`: truststore → certifi → padrão) é usado em todas as chamadas HTTPS, no SMTP e no MQTT com TLS, e a verificação de certificado nunca é desligada. A mensagem de erro de certificado ficou legível, e há a opção `--check-https` para diagnóstico. O CI testa o HTTPS do executável empacotado no Windows, no Linux e no macOS.
+- **Mesh Gateway: ponte Meshtastic ⇄ MeshCore** (#220, #221). É a primeira opção de **Ferramentas**. Repassa texto de canal entre um rádio Meshtastic e um MeshCore e troca mensagens com outros gateways por MQTT, com contrato compatível com o Mesh Gateway 0.3.0. Tem rotas em grupo e de mão única, deduplicação, anti-loop, limite de envio por rádio, indicador no topo e marcação das mensagens. **Vem desligada por padrão.** Com ela ligada, os dois rádios escolhidos ficam conectados ao mesmo tempo.
+- **Atualização de firmware** (#223, #224). Em **Ferramentas → Rádio**, identifica o rádio conectado e a versão instalada, mostra a versão estável mais nova e grava o firmware oficial (Meshtastic e MeshCore), que é baixado só de fontes aprovadas e conferido por hash. Antes de gravar, pede confirmação e oferece backup. A gravação usa esptool no ESP32 e UF2 no nRF52/RP2040. **Ainda não foi testada em rádio real:** o roteiro de teste manual está no PR #224.
+- **Reversa 1.3.6** (#219): skills de engenharia reversa e especificação para agentes (`.claude/skills`, `.agents/skills`, `.reversa/`). Não muda o app.
+- **CI:** os testes de interface no Chrome (`test_ui_v0638`, `test_ui_v0640`) deixaram de depender de detalhes que mudam entre versões do Chrome (#222).
+
 # v0.6.63 — Cadeado PKI na aba Nós
 
 - Nova coluna **Chave** (PKI), visível por padrão e configurável em **Colunas**.

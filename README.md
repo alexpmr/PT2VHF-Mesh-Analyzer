@@ -1,4 +1,4 @@
-# PT2VHF Mesh Analyzer — v0.6.63
+# PT2VHF Mesh Analyzer — v0.6.64
 
 **Projeto independente do MeshMonitor, por Alex, PT2VHF.** Aplicativo Windows 10/11, Linux e macOS, com banco SQLite próprio e conexões Meshtastic por USB/Serial, Bluetooth LE, TCP/Wi-Fi e MQTT.
 
@@ -31,6 +31,13 @@ Abra `http://localhost:8789` no próprio servidor. Rádio USB em servidor Linux:
 **Requisitos Linux:** distribuição 64 bits com glibc 2.35+ (Ubuntu 22.04, Linux Mint 21, Debian 12, Fedora 36 ou mais novos) e um navegador. **Ubuntu / Linux Mint:** dê dois cliques no `.deb` ou use `sudo apt install ./PT2VHF-Mesh-Analyzer-v0.6.56-amd64.deb`; o atalho aparece no menu e o comando `pt2vhf-mesh-analyzer` fica disponível. Remover o pacote preserva seus dados. **Outras distribuições:** extraia o `.tar.gz` e execute `./PT2VHF-Mesh-Analyzer` (a interface abre no navegador padrão) ou `./instalar.sh` para criar o atalho no menu de aplicativos. Para rádio USB, o usuário deve pertencer ao grupo `dialout`.
 
 **Atualização:** no Windows, a atualização é feita pelo próprio aplicativo. No macOS e no Linux, o aplicativo avisa quando houver versão nova e o botão abre a página da release para baixar o pacote (no `.deb`, instale o novo por cima). No container, atualize a imagem.
+
+### Novidades da v0.6.64
+
+- **macOS: internet funcionando no app instalado.** A verificação de versão, o relevo da Análise de cobertura, o clima e os alertas por webhook falhavam com erro de certificado (`CERTIFICATE_VERIFY_FAILED`). O app agora usa os certificados do sistema (Keychain), e a verificação de segurança continua sempre ligada. Quem está na 0.6.62 ou 0.6.63 no Mac precisa baixar esta versão manualmente, porque a atualização pelo app depende justamente do HTTPS.
+- **Mesh Gateway** (primeira opção de **Ferramentas**): ponte de mensagens de canal entre um rádio Meshtastic e um MeshCore, e com outros gateways pela internet (MQTT), compatível com o Mesh Gateway 0.3.0. Tem rotas configuráveis, proteção contra repetição e loop, limite de envio por rádio e um indicador no topo. Vem desligada.
+- **Atualização de firmware** (Ferramentas → Rádio): identifica o rádio conectado, mostra a versão mais nova e grava o firmware oficial do Meshtastic ou do MeshCore, com confirmação e backup antes. *Recurso novo, ainda sem teste em rádio real: use com cuidado e tenha o modo bootloader à mão para recuperar o aparelho.*
+- Ferramentas de especificação para agentes de IA (Reversa) e testes de interface mais estáveis no CI.
 
 ### Novidades da v0.6.63
 
