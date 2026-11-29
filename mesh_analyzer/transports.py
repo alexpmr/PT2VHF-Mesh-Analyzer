@@ -290,6 +290,7 @@ class SourceManager:
         self.message_receipts=MessageReceipts(db)
         from .meshcore_data import MeshCoreData
         self.meshcore=MeshCoreData(db)
+        self.bridge=None  # #220: BridgeService, quando a ponte existe
 
     def _set(self,id,state,error=""):
         with self._lock:
@@ -338,6 +339,11 @@ class SourceManager:
                         state["last_rx_ms"]=now_ms()
         except Exception as exc:
             self.db.log("Erro ao processar pacote do rádio: "+type(exc).__name__,"error",source_id)
+        bridge=self.bridge
+        if bridge is not None:
+            try:bridge.observe(source_id,packet or {},interface)
+            except Exception as exc:
+                self.db.log("Erro na ponte ao ler pacote: "+type(exc).__name__,"error",source_id)
 
     def _on_meshcore_event(self,kind,data,interface):
         with self._lock:
@@ -563,11 +569,30 @@ class SourceManager:
                 "requested_favorite":is_favorite,"confirmed":confirmed,
                 "status":"confirmed" if confirmed else "awaiting_nodedb"}
 
+    def bridge_pair(self):
+        """#220: com a ponte ligada, o rádio Meshtastic e o MeshCore dela ficam conectados juntos."""
+        try:cfg=self.db.bridge_settings()
+        except Exception:return set()
+        pair={cfg.get("meshtastic_source"),cfg.get("meshcore_source")}
+        return pair if cfg.get("enabled") and None not in pair and len(pair)==2 else set()
+
+    def _coexists(self,a,b):
+        pair=self.bridge_pair()
+        return a!=b and a in pair and b in pair
+
+    def _radio_busy(self,id):
+        """Caller holds self._lock. Outro rádio (que não seja o par da ponte) já está conectado."""
+        pair=self.bridge_pair()
+        return any(k!=id and not (id in pair and k in pair) and self._states.get(k,{}).get("status")=="connected"
+                   and (self.db.source(k) or {}).get("kind")!="mqtt" for k in self._interfaces)
+
     def _blocked_by_priority(self,id):
         """Caller holds self._lock. True while another radio has priority."""
         handover=self._handover
         if handover and time.monotonic()<handover["deadline"]:
-            return handover["target"]!=id
+            return handover["target"]!=id and not self._coexists(id,handover["target"])
+        if id in self.bridge_pair():
+            return False  # #220: os dois rádios da ponte não esperam um pelo outro
         if time.monotonic()-self._started_at>=STARTUP_PREFERENCE_S:
             return False
         preferred=self.db.preferred_radio() if self.db.preferred_radio_manual() else None
@@ -586,10 +611,13 @@ class SourceManager:
 
     def active_radio(self):
         with self._lock:
-            for k,iface in self._interfaces.items():
-                if self._states.get(k,{}).get("status")=="connected" and (self.db.source(k) or {}).get("kind")!="mqtt":
-                    return k
-        return None
+            live=[k for k in self._interfaces
+                  if self._states.get(k,{}).get("status")=="connected" and (self.db.source(k) or {}).get("kind")!="mqtt"]
+        if len(live)>1:
+            # #220: só com a ponte há dois rádios conectados; vale o escolhido no seletor.
+            preferred=self.db.preferred_radio()
+            if preferred in live:return preferred
+        return live[0] if live else None
 
     def switch_status(self):
         with self._lock:return dict(self._switch)
@@ -607,6 +635,13 @@ class SourceManager:
         self.db.set_preferred_radio(id,manual)
         if previous==id:
             return {"state":"connected","source_id":id}
+        if previous and self._coexists(previous,id):
+            # #220: o outro rádio da ponte continua conectado; só muda o rádio em foco.
+            with self._lock:
+                live=self._states.get(id,{}).get("status")=="connected"
+                worker=self._threads.get(id)
+            if not live and not (worker and worker.is_alive()):self.connect(id)
+            return {"state":"connected" if live else "connecting","source_id":id}
         with self._lock:
             if self._switch.get("phase")=="switching":
                 raise RuntimeError("Já existe uma troca de rádio em andamento")
@@ -797,8 +832,7 @@ class SourceManager:
                 if id in self._stop_sources:break
             if src["kind"] != "mqtt":
                 with self._lock:
-                    occupied=any(k!=id and self._states.get(k,{}).get("status")=="connected"
-                                 and (self.db.source(k) or {}).get("kind")!="mqtt" for k in self._interfaces)
+                    occupied=self._radio_busy(id)
                     waiting=not occupied and self._blocked_by_priority(id)
                 if occupied or waiting:
                     self._set(id,"standby","Outra conexão de rádio está ativa" if occupied else
@@ -829,9 +863,7 @@ class SourceManager:
                         iface=meshtastic_interface(conf["address"],timeout=20)  # #191
                     else:raise RuntimeError("Transporte desconhecido")
                     with self._lock:
-                        occupied=any(k!=id and self._states.get(k,{}).get("status")=="connected"
-                                     and (self.db.source(k) or {}).get("kind")!="mqtt" for k in self._interfaces)
-                        occupied=occupied or self._blocked_by_priority(id)
+                        occupied=self._radio_busy(id) or self._blocked_by_priority(id)
                         cancelled=id in self._stop_sources or self._stop.is_set()
                         if not occupied and not cancelled:
                             self._interfaces[id]=iface

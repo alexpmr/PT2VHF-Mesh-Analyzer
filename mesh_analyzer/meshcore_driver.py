@@ -280,7 +280,9 @@ class MeshCoreInterface:
         ts = int(m.get("sender_timestamp") or time.time())
         packet = {"from": sender, "to": BROADCAST, "channel": int(m.get("channel_idx") or 0), "rxTime": ts,
                   "id": "mc-ch-%s-%d" % (m.get("txt_hash") or hashlib.blake2s(text.encode(), digest_size=4).hexdigest(), ts),
-                  "decoded": {"portnum": "TEXT_MESSAGE_APP", "text": body if name else text}}
+                  "decoded": {"portnum": "TEXT_MESSAGE_APP", "text": body if name else text},
+                  # #220: autor separado aqui, para a ponte não repetir o corte em "Nome: texto".
+                  "meshcore_sender": name}
         if m.get("SNR") is not None:
             packet["rxSnr"] = m.get("SNR")
         if isinstance(m.get("path_len"), int) and 0 <= m["path_len"] < 64:

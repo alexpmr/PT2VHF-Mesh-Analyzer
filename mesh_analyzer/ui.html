@@ -129,6 +129,21 @@ html[data-theme] .deviceNotice button.primary:not(.active):not(.danger),html[dat
 .autoAddResult ul{margin:8px 0 0;padding-left:18px}.autoAddResult li{margin:3px 0}
 .autodetectPrefs{border:1px solid var(--line,#34495a);border-radius:8px;margin-top:12px;padding:8px 12px;display:flex;flex-wrap:wrap;gap:14px}.autodetectPrefs legend{font-size:12px;color:var(--muted,#9fb2bf);padding:0 4px}.bubble small{display:block;text-align:right;color:#adbdc8;margin-top:4px;font-size:10px}
 .bubble .msgState{display:inline-block;padding-left:5px;font-size:13px}
+/* #220: ponte Meshtastic ⇄ MeshCore */
+.bubble .msgBridge{display:inline-block;margin-left:6px;padding:0 5px;border-radius:8px;border:1px solid #6d8fb0;color:#bcd6ee;font-size:10px;font-weight:650}
+.msgState.bridged{color:#8ec5ff}
+#bridgeStatus[hidden]{display:none!important}
+#viewGateway .field input[type=checkbox]{width:auto;margin-right:6px}
+#mapToolsPanel .verTool small{display:block;font-size:11px;font-weight:400;color:var(--muted)}
+#bridgeStatus{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border-radius:16px;border:1px solid #5d6b78;background:#24303b;color:#c9d5df;font-size:12px;font-weight:650;white-space:nowrap;cursor:pointer;order:3}
+#bridgeStatus[data-state="active"]{border-color:#3d7fc4;background:#15304a;color:#b9dcff}
+#bridgeStatus[data-state="warn"]{border-color:#a8873a;background:#3a3019;color:#f4ce73}
+.bridgeRoute{border:1px solid var(--line);border-radius:8px;padding:9px;margin-bottom:8px;background:#1a2b38}
+.bridgeRoute header{display:flex;gap:8px;align-items:center;margin-bottom:6px;font-weight:700;background:none;padding:0;border:0}
+.bridgePoint{display:flex;gap:6px;align-items:center;margin:4px 0;flex-wrap:wrap}.bridgePoint select,.bridgePoint input{width:auto;min-width:110px}
+.bridgeSide{margin:4px 0 4px 6px}.bridgeSide>b{display:block;font-size:11px;color:var(--muted)}
+.bridgeCounters{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:8px 0}.bridgeCounters div{padding:8px;border:1px solid var(--line);border-radius:8px}.bridgeCounters b{display:block;font-size:18px}
+.bridgeLog{max-height:260px;overflow:auto;font-family:ui-monospace,Consolas,monospace;font-size:11px;white-space:pre-wrap;word-break:break-word}.bridgeLog .error{color:#ff9999}.bridgeLog .drop{color:#f4ce73}
 .msgState.accepted,.msgState.delivered{color:#34c759}.msgState.working{color:#efd1a2}.msgState.error{color:#f8afaf}
 #messageTxStatus{padding:5px 12px;font-size:11px;color:var(--muted);border-top:1px solid var(--line)}
 #nodeContextMenu{position:fixed;z-index:8000;min-width:230px;max-width:min(300px,92vw);padding:7px;background:#172935;border:1px solid #59798a;box-shadow:0 18px 35px #0009;border-radius:9px}
@@ -457,11 +472,12 @@ try {
 <button class="navbtn active" data-view="map">Mapa</button><button class="navbtn" data-view="messages">Mensagens</button><button class="navbtn" data-view="nodes">Nós</button><button class="navbtn" data-view="traffic">Tráfego</button><button class="navbtn" data-view="stats">Estatísticas</button><button class="navbtn" data-view="automations">Automações</button><button type="button" class="navbtn navTools" id="mapToolsBtn" aria-controls="mapToolsPanel" aria-haspopup="true" aria-expanded="false">Ferramentas ▾</button><button class="navbtn" data-view="settings">Configurações</button><button class="navbtn" data-view="help">Ajuda</button><button class="navbtn" data-view="about">Sobre</button>
 </nav><div class="activityGroup" aria-label="Atividade de rádio em tempo real">
 <div class="activityLed tx" id="txLed" title="TX aceito pela interface, não comprovação de RF"><span>TX</span><span class="bulb" aria-hidden="true"></span></div>
-<div class="activityLed rx" id="rxLed" title="RX recebido por USB/BLE/TCP ou MQTT; não implica RF direto"><span>RX</span><span class="bulb" aria-hidden="true"></span></div></div><div id="radioConnectionStatus" role="status" aria-live="polite" aria-label="Conectividade Meshtastic" data-status="checking" title="Consultando conexões de rádio"><span class="radioDot" aria-hidden="true"></span><span id="radioConnectionText">Verificando rádio...</span></div><button type="button" id="alertBell" class="alertBell" aria-haspopup="true" aria-expanded="false" title="Alertas da malha">🔔<span id="alertCount" hidden></span></button><div id="alertPanel" class="alertPanel" role="dialog" aria-label="Alertas da malha" hidden></div><button type="button" id="topUpdate" class="waiting" title="Clique para verificar atualização">v0.6.8 · verificando...</button></header>
+<div class="activityLed rx" id="rxLed" title="RX recebido por USB/BLE/TCP ou MQTT; não implica RF direto"><span>RX</span><span class="bulb" aria-hidden="true"></span></div></div><div id="radioConnectionStatus" role="status" aria-live="polite" aria-label="Conectividade Meshtastic" data-status="checking" title="Consultando conexões de rádio"><span class="radioDot" aria-hidden="true"></span><span id="radioConnectionText">Verificando rádio...</span></div><div id="bridgeStatus" role="button" tabindex="0" aria-live="polite" title="Ponte Meshtastic ⇄ MeshCore" hidden><span aria-hidden="true">⇄</span><span id="bridgeStatusText">Ponte</span></div><button type="button" id="alertBell" class="alertBell" aria-haspopup="true" aria-expanded="false" title="Alertas da malha">🔔<span id="alertCount" hidden></span></button><div id="alertPanel" class="alertPanel" role="dialog" aria-label="Alertas da malha" hidden></div><button type="button" id="topUpdate" class="waiting" title="Clique para verificar atualização">v0.6.8 · verificando...</button></header>
 
 <!-- Ferramentas: painel fora das abas, aberto pelo menu superior (v0.6.62). -->
 <div id="mapToolsPanel" role="group" aria-label="Ferramentas do mapa" hidden>
 <div class="verHead"><strong>FERRAMENTAS</strong></div>
+<button type="button" id="mapToolGateway" class="verTool" title="Abrir o Mesh Gateway (ponte Meshtastic ⇄ MeshCore)">⇄ Mesh Gateway<small>ponte Meshtastic ⇄ MeshCore</small></button>
 <div class="verSection">RÁDIO</div>
 <button type="button" id="mapToolFirmware" class="verTool">⬆ Atualização de firmware</button>
 <div class="verSection">PLANEJAMENTO DE RF</div>
@@ -649,6 +665,26 @@ try {
 <div class="actions span2"><button type="submit" class="primary">Salvar resposta</button><button type="button" id="replyPreview">Pré-visualizar</button><button type="button" id="replyNew">Novo</button><span id="replyPreviewText" class="muted"></span></div></form>
 <h4>Registro recente</h4><div id="msgAutoLog" class="muted"></div>
 </div></div></section>
+<section class="view" id="viewGateway"><div class="toolbar"><h2>Mesh Gateway</h2><span class="muted">ponte Meshtastic ⇄ MeshCore</span></div>
+<div class="panels"><div class="card"><h3>Ponte Meshtastic ⇄ MeshCore</h3>
+<p class="muted">Repassa <b>texto de canal</b> entre o rádio Meshtastic e o rádio MeshCore conectados a este Analyzer e, se quiser, troca as mensagens com outros gateways (inclusive o Mesh Gateway 0.3.0) por um broker MQTT. Mensagens diretas, posição e telemetria não são repassadas. No rádio, a mensagem sai como <code>[MT:autor] texto</code> ou <code>[MC:autor] texto</code>. Com a ponte ligada, os dois rádios escolhidos ficam conectados ao mesmo tempo. A ponte vem desligada.</p>
+<form id="bridgeForm"><div class="formGrid">
+<div class="field span2"><label><input type="checkbox" id="bridgeEnabled"> Ligar a ponte</label></div>
+<div class="field"><label for="bridgeMt">Rádio Meshtastic</label><select id="bridgeMt"></select></div>
+<div class="field"><label for="bridgeMc">Rádio MeshCore</label><select id="bridgeMc"></select></div>
+<div class="field"><label for="bridgeMqtt">Perfil MQTT (com “usar para ponte”)</label><select id="bridgeMqtt"></select></div>
+<div class="field"><label for="bridgeTopic">Tópico MQTT da ponte</label><input id="bridgeTopic" placeholder="meshgateway"></div>
+<div class="field"><label for="bridgeGateway">gateway_id (único por instância)</label><input id="bridgeGateway" maxlength="64"></div>
+<div class="field"><label for="bridgeDedup">Deduplicação (segundos)</label><input id="bridgeDedup" type="number" min="0" max="3600"></div>
+<div class="field span2"><label><input type="checkbox" id="bridgeSameNet"> Mensagem vinda do MQTT também vai para o rádio da mesma rede de origem (ex.: MeshCore remoto → MeshCore local)</label></div>
+</div>
+<h4>Rotas</h4><p class="muted">Grupo: o que chega em qualquer ponto vai para todos os outros. Mão única: só da origem para o destino. Rotas sobrepostas somam destinos, sem repetir e sem voltar à origem.</p>
+<div id="bridgeRoutes"></div>
+<div class="actions"><button type="button" id="bridgeAddGroup">Adicionar grupo</button><button type="button" id="bridgeAddOneWay">Adicionar mão única</button></div>
+<h4>Limites de envio por rádio</h4><p class="muted">Balde de fichas: a rajada sai na hora, depois no ritmo do limite; o excesso espera na fila e, com a fila cheia, a mensagem nova é descartada. Textos maiores que o limite de bytes são cortados com “…”.</p>
+<div class="tableWrap"><table class="toolTable"><thead><tr><th>Rádio</th><th>Mensagens/min</th><th>Rajada</th><th>Fila</th><th>Bytes máx.</th></tr></thead><tbody id="bridgeLimits"></tbody></table></div>
+<div class="actions" style="margin-top:12px"><button type="submit">Salvar ponte</button><span id="bridgeFormStatus" class="muted" role="status"></span></div></form></div>
+<div class="card"><h3>Estado da ponte</h3><div id="bridgeState" class="muted">Carregando…</div><h4>Registro (últimas mensagens repassadas)</h4><div id="bridgeLog" class="bridgeLog" aria-live="polite"></div></div></div></section>
 <section class="view" id="viewSettings"><div class="settingsTabs"><button class="settingsTab active" data-panel="sources">Conexões</button><button class="settingsTab" data-panel="lora">Dispositivo</button><button class="settingsTab" data-panel="retention">Retenções</button><button class="settingsTab" data-panel="map">Mapa</button><button class="settingsTab" data-panel="system">Sistema</button><button class="settingsTab" data-panel="alerts">Alertas</button><button class="settingsTab" data-panel="general">Geral</button><button class="settingsTab" data-panel="diagnostics">Diagnóstico</button></div>
 <section class="settingsPanel active" id="settingsSources"><div class="card"><h3>Conexões com rádios e serviços</h3><p class="muted">Cadastre várias conexões independentes. USB/Serial, Wi-Fi/TCP e BLE são bidirecionais; MQTT recebe dados e não transmite RF na v0.6.0. Não conecte a mesma porta física a dois programas ao mesmo tempo.</p><div class="sourceList" id="sourceCards"></div></div>
 <div class="actions"><button type="button" id="sourceAddManual">Adicionar conexão manualmente</button><button type="button" id="sourceAddAuto" title="Procura rádios Meshtastic em USB, Wi-Fi e Bluetooth e cadastra os que ainda não estão configurados">Adicionar automaticamente</button></div><div id="autoAddResult" class="card autoAddResult" role="status" aria-live="polite" hidden></div><div class="card" id="sourceFormCard"><h3 id="sourceFormTitle">Adicionar conexão</h3><form id="sourceForm"><input type="hidden" id="sourceId"><div class="formGrid"><div class="field"><label for="sourceName">Nome identificador</label><input id="sourceName" required placeholder="Ex.: VHF3 USB"></div><div class="field"><label for="sourceKind">Tipo da conexão</label><select id="sourceKind"><option value="serial">USB / Serial (COM)</option><option value="tcp">Wi-Fi / TCP/IP</option><option value="ble">Bluetooth LE</option><option value="mqtt">MQTT (somente RX)</option></select></div>
@@ -657,7 +693,7 @@ try {
 <div class="field src tcp mqtt"><label for="sourceHost">Host / Endereço IP</label><input id="sourceHost" placeholder="192.168.1.100"></div><div class="field src tcp mqtt"><label for="sourceTcpPort">Porta TCP</label><input id="sourceTcpPort" type="number" min="1" max="65535" value="4403"></div>
 <div class="field src ble"><label for="sourceAddress">Identificador Bluetooth / endereço BLE</label><input id="sourceAddress" placeholder="Endereço ou UUID do rádio"></div>
 <div class="field src ble meshcorePin"><label for="sourceBlePin">PIN Bluetooth do MeshCore (opcional)</label><input id="sourceBlePin" inputmode="numeric" maxlength="8" placeholder="123456" autocomplete="off"></div>
-<div class="field src mqtt"><label for="mqttTopic">Tópico MQTT</label><input id="mqttTopic" value="msh/+/2/e/#"></div><div class="field src mqtt"><label for="mqttUsername">Usuário MQTT</label><input id="mqttUsername" autocomplete="off"></div><div class="field src mqtt"><label for="mqttPassword">Senha MQTT</label><input id="mqttPassword" type="password" autocomplete="new-password" placeholder="Em edição: deixe vazio para manter"></div><div class="field src mqtt"><label><input id="mqttTls" type="checkbox"> TLS</label></div>
+<div class="field src mqtt"><label for="mqttTopic">Tópico MQTT</label><input id="mqttTopic" value="msh/+/2/e/#"></div><div class="field src mqtt"><label for="mqttUsername">Usuário MQTT</label><input id="mqttUsername" autocomplete="off"></div><div class="field src mqtt"><label for="mqttPassword">Senha MQTT</label><input id="mqttPassword" type="password" autocomplete="new-password" placeholder="Em edição: deixe vazio para manter"></div><div class="field src mqtt"><label><input id="mqttTls" type="checkbox"> TLS</label></div><div class="field src mqtt"><label title="Permite que a ponte (Ferramentas → Mesh Gateway) publique e assine neste broker, no tópico próprio da ponte. Sem esta opção o perfil só recebe."><input id="mqttBridge" type="checkbox"> Usar para ponte (publicar)</label></div>
 <div class="field span2"><label class="sourceAutoLabel">Conectar automaticamente ao iniciar <input id="sourceEnabled" type="checkbox" checked></label></div><div class="field span2 src serial tcp ble"><label class="sourceAutoLabel">Sincronizar favoritos com este rádio <input id="sourceFavoriteSync" type="checkbox" checked></label></div></div><div class="actions" style="margin-top:13px"><button type="submit" id="sourceSaveButton">Salvar conexão</button><button type="button" id="sourceCancel">Nova conexão / Cancelar edição</button><button type="button" id="refreshPorts">Detectar portas USB</button></div></form><div class="card"><h3>Descoberta de rádios e conexões</h3><p class="muted">Busca candidatos USB/Serial, anúncios Bluetooth LE e serviços mDNS na rede local. A descoberta não conecta nem transmite; confirme e salve o dispositivo selecionado.</p><div class="actions"><button type="button" id="scanDevices">Detectar automaticamente</button><span id="scanStatus" class="muted">Pronto para procurar</span></div><div id="scanResults"></div><fieldset class="autodetectPrefs"><legend>Avisar quando um rádio novo for detectado</legend><label><input type="checkbox" data-autodetect="serial" checked> USB (ao plugar)</label><label><input type="checkbox" data-autodetect="tcp" checked> Wi-Fi (rede local)</label><label><input type="checkbox" data-autodetect="ble" checked> Bluetooth LE (próximo ao computador)</label></fieldset><fieldset class="autodetectPrefs"><legend>Adicionar e conectar sem perguntar</legend><label><input type="checkbox" data-autoconnect="serial" checked> USB</label><label><input type="checkbox" data-autoconnect="tcp"> Wi-Fi</label><label><input type="checkbox" data-autoconnect="ble"> Bluetooth LE</label><label title="Quando o mesmo rádio está cadastrado por mais de um meio, usa USB, depois Bluetooth e por último Wi-Fi, e troca sozinho quando um meio melhor fica disponível. A escolha manual no indicador continua valendo enquanto aquela conexão estiver ativa."><input type="checkbox" id="usbPriority" checked> Preferir USB, depois Bluetooth, depois Wi-Fi</label></fieldset></div></div></section>
 <section class="settingsPanel" id="settingsLora">
   <div class="card"><h3>Configuração do rádio Meshtastic</h3>
@@ -873,6 +909,8 @@ $('firstRunDialog').addEventListener('keydown',event=>{
    depois, via MutationObserver. Textos sem tradução ficam em português. */
 // #190: textos da etapa 2 do MeshCore (sem sobrescrever traduções existentes).
 for(const [lang,extra] of Object.entries({"en": {"MESHCORE": "MESHCORE", "Protocolo": "Protocol", "Só Meshtastic": "Meshtastic only", "Só MeshCore": "MeshCore only", "Destacar nós MeshCore (anel violeta)": "Highlight MeshCore nodes (violet ring)", "Caminhos dos contatos MeshCore": "MeshCore contact paths", "Meshtastic — completar e atualizar informações dos nós": "Meshtastic — complete and refresh node information", "MeshCore — telemetria e status periódicos": "MeshCore — periodic telemetry and status", "Mensagens automáticas (Meshtastic e MeshCore)": "Automatic messages (Meshtastic and MeshCore)", "Coleta MeshCore ativada (realiza transmissões RF)": "MeshCore collection enabled (performs RF transmissions)", "Máximo de pedidos por hora": "Maximum requests per hour", "Intervalo mínimo entre pedidos (segundos)": "Minimum interval between requests (seconds)", "Contatos monitorados": "Monitored contacts", "Contato": "Contact", "Pedido": "Request", "Telemetria": "Telemetry", "Status do repetidor": "Repeater status", "A cada (minutos, mín. 15)": "Every (minutes, min. 15)", "Senha (opcional)": "Password (optional)", "Adicionar contato": "Add contact", "Salvar coleta MeshCore": "Save MeshCore collection", "Coletar agora": "Collect now", "Últimas leituras": "Latest readings", "Nenhum contato monitorado.": "No monitored contacts.", "Nenhuma leitura ainda.": "No readings yet.", "Rádio MeshCore": "MeshCore radio", "Mudanças de caminho": "Path changes", "Canais": "Channels", "Gravar canal": "Save channel", "Anunciar agora (vizinhos)": "Advertise now (neighbours)", "Anunciar para toda a malha": "Advertise to the whole mesh", "Link do meu contato": "My contact link", "Contadores do rádio": "Radio counters", "Adicionar contatos novos automaticamente": "Add new contacts automatically", "Status": "Status", "Vizinhos": "Neighbours", "Traceroute": "Traceroute", "Login": "Login", "Comando…": "Command…", "Redescobrir caminho": "Rediscover path", "Zerar caminho": "Reset path", "Remover contato": "Remove contact", "Últimas respostas": "Latest replies", "Posição": "Slot", "Nome": "Name", "Prefixo": "Prefix", "Bytes": "Bytes", "Nós": "Nodes", "Quando": "When", "Antes": "Before", "Depois": "After", "Tipo": "Type", "Último anúncio": "Last advert", "Carregando MeshCore…": "Loading MeshCore…", "Rádio desconectado: mostrando os dados guardados.": "Radio disconnected: showing stored data.", "Mostrar dados de": "Show data from", "Todas as conexões": "All connections", "Vendo": "Viewing", "Informar PIN…": "Enter PIN…", "Pareando…": "Pairing…", "Apelido": "Nickname", "Apelido…": "Nickname…", "Dar apelido": "Set nickname", "Editar apelido": "Edit nickname", "Apelido (só neste app)": "Nickname (this app only)", "Diagnóstico": "Diagnostics", "Diagnóstico para suporte": "Support diagnostics", "Baixar diagnóstico (.zip)": "Download diagnostics (.zip)", "Baixar diagnóstico para o suporte (.zip)": "Download diagnostics for support (.zip)", "Conectando…": "Connecting…", "Tentar outro PIN…": "Try another PIN…", "Adicionado ✓": "Added ✓"}, "es": {"Protocolo": "Protocolo", "Só Meshtastic": "Solo Meshtastic", "Só MeshCore": "Solo MeshCore", "Destacar nós MeshCore (anel violeta)": "Resaltar nodos MeshCore (anillo violeta)", "Caminhos dos contatos MeshCore": "Rutas de los contactos MeshCore", "Meshtastic — completar e atualizar informações dos nós": "Meshtastic — completar y actualizar información de los nodos", "MeshCore — telemetria e status periódicos": "MeshCore — telemetría y estado periódicos", "Mensagens automáticas (Meshtastic e MeshCore)": "Mensajes automáticos (Meshtastic y MeshCore)", "Coleta MeshCore ativada (realiza transmissões RF)": "Recolección MeshCore activada (realiza transmisiones RF)", "Máximo de pedidos por hora": "Máximo de solicitudes por hora", "Intervalo mínimo entre pedidos (segundos)": "Intervalo mínimo entre solicitudes (segundos)", "Contatos monitorados": "Contactos monitoreados", "Contato": "Contacto", "Pedido": "Solicitud", "Telemetria": "Telemetría", "Status do repetidor": "Estado del repetidor", "A cada (minutos, mín. 15)": "Cada (minutos, mín. 15)", "Senha (opcional)": "Contraseña (opcional)", "Adicionar contato": "Agregar contacto", "Salvar coleta MeshCore": "Guardar recolección MeshCore", "Coletar agora": "Recolectar ahora", "Últimas leituras": "Últimas lecturas", "Nenhum contato monitorado.": "Ningún contacto monitoreado.", "Nenhuma leitura ainda.": "Aún no hay lecturas.", "Rádio MeshCore": "Radio MeshCore", "Mudanças de caminho": "Cambios de ruta", "Canais": "Canales", "Gravar canal": "Guardar canal", "Anunciar agora (vizinhos)": "Anunciar ahora (vecinos)", "Anunciar para toda a malha": "Anunciar a toda la malla", "Link do meu contato": "Enlace de mi contacto", "Contadores do rádio": "Contadores de la radio", "Adicionar contatos novos automaticamente": "Agregar contactos nuevos automáticamente", "Status": "Estado", "Vizinhos": "Vecinos", "Comando…": "Comando…", "Redescobrir caminho": "Redescubrir ruta", "Zerar caminho": "Reiniciar ruta", "Remover contato": "Quitar contacto", "Últimas respostas": "Últimas respuestas", "Posição": "Posición", "Nome": "Nombre", "Prefixo": "Prefijo", "Nós": "Nodos", "Quando": "Cuándo", "Antes": "Antes", "Depois": "Después", "Tipo": "Tipo", "Último anúncio": "Último anuncio", "Carregando MeshCore…": "Cargando MeshCore…", "Rádio desconectado: mostrando os dados guardados.": "Radio desconectada: mostrando los datos guardados.", "Mostrar dados de": "Mostrar datos de", "Todas as conexões": "Todas las conexiones", "Vendo": "Viendo", "Informar PIN…": "Ingresar PIN…", "Pareando…": "Emparejando…", "Apelido": "Apodo", "Apelido…": "Apodo…", "Dar apelido": "Poner apodo", "Editar apelido": "Editar apodo", "Apelido (só neste app)": "Apodo (solo en esta app)", "Diagnóstico": "Diagnóstico", "Diagnóstico para suporte": "Diagnóstico para soporte", "Baixar diagnóstico (.zip)": "Descargar diagnóstico (.zip)", "Baixar diagnóstico para o suporte (.zip)": "Descargar diagnóstico para soporte (.zip)", "Conectando…": "Conectando…", "Tentar outro PIN…": "Probar otro PIN…", "Adicionado ✓": "Agregado ✓"}}))for(const [k,v] of Object.entries(extra))if(!(k in I18N[lang]))I18N[lang][k]=v;
+// #220: Mesh Gateway em Ferramentas.
+for(const [lang,extra] of Object.entries({"en": {"ponte Meshtastic ⇄ MeshCore": "Meshtastic ⇄ MeshCore bridge"}, "es": {"ponte Meshtastic ⇄ MeshCore": "puente Meshtastic ⇄ MeshCore"}}))for(const [k,v] of Object.entries(extra))if(!(k in I18N[lang]))I18N[lang][k]=v;
 // #223: Atualização de firmware (rótulos principais; o restante do diálogo segue em português).
 for(const [lang,extra] of Object.entries({"en":{"RÁDIO":"RADIO","⬆ Atualização de firmware":"⬆ Firmware update","Atualização de firmware":"Firmware update","Verificar versão":"Check version","Gravar firmware":"Flash firmware","Fechar":"Close"},
  "es":{"RÁDIO":"RADIO","⬆ Atualização de firmware":"⬆ Actualización de firmware","Atualização de firmware":"Actualización de firmware","Verificar versão":"Verificar versión","Gravar firmware":"Grabar firmware","Fechar":"Cerrar"}}))
@@ -975,7 +1013,7 @@ setTimeout(scheduleOfficialSiteNotice,2600);
 
 function notify(txt,isError=false){txt=t(String(txt));const t_=$('toast');t_.textContent=txt;t_.style.display='block';t_.style.borderColor=isError?'#f48c8c':'#679ab8';clearTimeout(window._toastTimer);window._toastTimer=setTimeout(()=>t_.style.display='none',5600);}
 async function api(path,body){const o=body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-PT2VHF-CSRF':csrf},body:JSON.stringify(body)};const r=await fetch(path,o);const d=await r.json();if(!r.ok||d.success===false)throw Error(d.error||d.message||'HTTP '+r.status);return d;}
-const viewPaths={map:'/mapa',nodes:'/nos',traffic:'/trafego',messages:'/mensagens',stats:'/estatisticas',automations:'/automacoes',settings:'/configuracoes/conexoes',help:'/ajuda',about:'/sobre'};
+const viewPaths={map:'/mapa',nodes:'/nos',traffic:'/trafego',messages:'/mensagens',stats:'/estatisticas',automations:'/automacoes',gateway:'/ferramentas/mesh-gateway',settings:'/configuracoes/conexoes',help:'/ajuda',about:'/sobre'};
 let autoDirty=false,mcAutoDirty=false,msgAutoDirty=false;
 async function setView(next,updateUrl=true){
  if(view==='automations'&&next!==view&&automationDirtyItem()){
@@ -984,18 +1022,22 @@ async function setView(next,updateUrl=true){
  view=next;
  document.querySelectorAll('.view').forEach(n=>n.classList.toggle('active',n.id==='view'+next[0].toUpperCase()+next.slice(1)));
  document.querySelectorAll('.navbtn').forEach(n=>n.classList.toggle('active',n.dataset.view===next));
+ $('mapToolsBtn').classList.toggle('active',next==='gateway');
  if(next==='settings')showSettings('sources',false);
  if(updateUrl)history.replaceState({},'',viewPaths[next]||'/mapa');
  if(next==='map'){initMap();setTimeout(()=>map?.invalidateSize(),60);}
  if(next==='stats'){syncStatFilters();fetchStats(false);}
  if(next==='messages')renderChat();
+ if(next==='gateway')loadBridge(true);
  if(next==='automations')Promise.allSettled([loadAutomation(),loadMeshcoreAutomation(),loadMsgAuto()]).then(refreshAutomationHeads);
 }
 // Ferramentas (v0.6.62) fica no menu superior, mas abre um painel em vez de trocar de aba.
 document.querySelectorAll('.navbtn[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
+// Mesh Gateway saiu da aba Ponte de Configurações: o endereço antigo continua valendo.
+if(location.pathname==='/configuracoes/ponte')history.replaceState({},'','/ferramentas/mesh-gateway');
 const initialView=location.pathname.startsWith('/configuracoes')?'settings':
  (location.pathname.startsWith('/estatisticas/')?'stats':
- Object.fromEntries([['/mapa','map'],['/nos','nodes'],['/trafego','traffic'],['/mensagens','messages'],['/estatisticas','stats'],['/automacoes','automations'],['/configuracoes','settings'],['/ajuda','help'],['/sobre','about']])[location.pathname]||'map');
+ Object.fromEntries([['/mapa','map'],['/nos','nodes'],['/trafego','traffic'],['/mensagens','messages'],['/estatisticas','stats'],['/automacoes','automations'],['/ferramentas/mesh-gateway','gateway'],['/configuracoes','settings'],['/ajuda','help'],['/sobre','about']])[location.pathname]||'map');
 const initialSettingsPanel=Object.fromEntries([['conexoes','sources'],['fontes','sources'],['dispositivo','lora'],['retencoes','retention'],['mapa','map'],['sistema','system'],['alertas','alerts'],['geral','general'],['diagnostico','diagnostics']])[location.pathname.split('/')[2]]||'sources';
 const TRAFFIC_LABELS={
  TELEMETRY_APP:'Telemetria',POSITION_APP:'Posição',NODEINFO_APP:'Informações do nó',
@@ -2907,8 +2949,18 @@ function txStatusReason(){
    return 'Rádio desconectado; consulte Configurações → Conexões.';
  return 'O rádio está conectado, mas o driver não oferece envio de texto.';
 }
+// #220: mesma expressão do Mesh Gateway 0.3.0 para reconhecer mensagens repassadas.
+const BRIDGE_PREFIX_RE=/^\[[A-Z]{2,4}:[^\]]*\] /;
+function messageBridgeHtml(m){
+ if(m.state==='bridged')return '<span class="msgBridge" title="Transmitida pela ponte Meshtastic ⇄ MeshCore">⇄ ponte</span>';
+ if(m.direction!=='tx'&&BRIDGE_PREFIX_RE.test(String(m.text||'')))
+   return '<span class="msgBridge" title="Chegou de outra rede, repassada por uma ponte ou gateway">⇄ outra rede</span>';
+ return '';
+}
 function messageStateHtml(m){
  if(m.direction!=='tx')return '';
+ if(m.state==='bridged')
+   return '<span class="msgState bridged" title="Aceita pelo rádio local, enviada pela ponte; entrega desconhecida">✓</span>';
  if(['mesh_propagated','delivered','acknowledged'].includes(m.state))
    return '<span class="msgState delivered" title="Entrega ou propagação confirmada; leitura não confirmada">✓✓</span>';
  if(m.state==='accepted_by_radio')
@@ -2972,7 +3024,7 @@ function messageBubbleHtml(m,i,prev,channelChat,key){
  return '<div class="msgRow '+(tx?'tx':'rx')+(grouped?' grouped':'')+'"'+(who?' style="--who-h:'+who.hue+'"':'')+'>'+avatar+
   '<div tabindex="0" role="button" aria-label="Mensagem'+(who?' de '+esc(who.name):'')+'; abrir ações" data-msg-index="'+i+'" data-msg-key="'+esc(key)+
   '" class="bubble '+(tx?'tx':'rx')+(grouped?'':' first')+'">'+head+quoted+'<div>'+esc(quote?quote.body:m.text)+'</div><small>'+
-  messageTimeHtml(m.timestamp_ms,new Date(),m.radio_time_ms)+messageStateHtml(m)+'</small></div></div>';
+  messageTimeHtml(m.timestamp_ms,new Date(),m.radio_time_ms)+messageStateHtml(m)+messageBridgeHtml(m)+'</small></div></div>';
 }
 function messageTimeHtml(timestamp,now=new Date(),radioTimestamp=null){
  const info=messageTimeLabel(timestamp,now);
@@ -3513,15 +3565,15 @@ $('diagVerbose').onchange=async e=>{
 };
 document.querySelectorAll('.settingsTab').forEach(b=>b.onclick=()=>showSettings(b.dataset.panel));
 const kindTitles={serial:'USB/Serial',tcp:'Wi-Fi/TCP',ble:'Bluetooth LE',mqtt:'MQTT (RX)'};
-function renderSources(){const sources=state.sources;const status=state.connections;const card=$('sourceFormCard');if(card&&!$('sourceId').value)card.hidden=sources.length>0&&!sourceFormVisible;$('sourceCards').innerHTML=sources.map(s=>{const conn=status[String(s.id)]||{};const label=conn.status||(s.enabled?'Aguardando':'Desativada');const color=label==='connected'?'ok':label==='error'?'bad':label==='connecting'?'warn':'';return `<div class="sourceCard"><b>${esc(s.name)} <small class="badge">${esc(kindTitles[s.kind]||s.kind)}</small>${(s.config||{}).protocol==='meshcore'?' <small class="badge meshcoreBadge">MeshCore</small>':''}</b><p>ID ${s.id} · <span class="${color}">${esc(label)}</span> · ${Number(conn.packets||0)} pacotes nesta sessão</p>${conn.error?`<p class="bad">${esc(conn.error)}</p>`:''}<div class="sourceActions"><button data-action="edit" data-id="${s.id}">Editar</button><button data-action="enable" data-id="${s.id}" data-value="${s.enabled?'0':'1'}">${s.enabled?'Desativar':'Conectar'}</button><button data-action="delete" data-id="${s.id}" class="danger">Excluir</button></div></div>`;}).join('')||'<p class="muted">Nenhuma conexão cadastrada. Use o formulário abaixo para começar.</p>';$('sourceCards').querySelectorAll('button[data-action]').forEach(btn=>btn.onclick=async()=>{const id=Number(btn.dataset.id),action=btn.dataset.action;if(action==='edit')return editSource(id);try{if(action==='delete'){if(!confirm('Excluir esta fonte? O histórico coletado será preservado.'))return;await api('/api/sources/delete',{id});}else await api('/api/sources/enable',{id,enabled:btn.dataset.value==='1'});await refreshAll();notify('Conexão atualizada.');}catch(e){notify(e.message,true);}});}
+function renderSources(){const sources=state.sources;const status=state.connections;const card=$('sourceFormCard');if(card&&!$('sourceId').value)card.hidden=sources.length>0&&!sourceFormVisible;$('sourceCards').innerHTML=sources.map(s=>{const conn=status[String(s.id)]||{};const label=conn.status||(s.enabled?'Aguardando':'Desativada');const color=label==='connected'?'ok':label==='error'?'bad':label==='connecting'?'warn':'';return `<div class="sourceCard"><b>${esc(s.name)} <small class="badge">${esc(kindTitles[s.kind]||s.kind)}</small>${(s.config||{}).protocol==='meshcore'?' <small class="badge meshcoreBadge">MeshCore</small>':''}${(s.config||{}).bridge===true?' <small class="badge" title="Perfil usado pela ponte (publica no broker)">Ponte</small>':''}</b><p>ID ${s.id} · <span class="${color}">${esc(label)}</span> · ${Number(conn.packets||0)} pacotes nesta sessão</p>${conn.error?`<p class="bad">${esc(conn.error)}</p>`:''}<div class="sourceActions"><button data-action="edit" data-id="${s.id}">Editar</button><button data-action="enable" data-id="${s.id}" data-value="${s.enabled?'0':'1'}">${s.enabled?'Desativar':'Conectar'}</button><button data-action="delete" data-id="${s.id}" class="danger">Excluir</button></div></div>`;}).join('')||'<p class="muted">Nenhuma conexão cadastrada. Use o formulário abaixo para começar.</p>';$('sourceCards').querySelectorAll('button[data-action]').forEach(btn=>btn.onclick=async()=>{const id=Number(btn.dataset.id),action=btn.dataset.action;if(action==='edit')return editSource(id);try{if(action==='delete'){if(!confirm('Excluir esta fonte? O histórico coletado será preservado.'))return;await api('/api/sources/delete',{id});}else await api('/api/sources/enable',{id,enabled:btn.dataset.value==='1'});await refreshAll();notify('Conexão atualizada.');}catch(e){notify(e.message,true);}});}
 function resetSourceForm(){sourceFormVisible=false;$('sourceForm').reset();$('sourceId').value='';$('sourceName').value='';$('sourceKind').value='serial';$('sourceEnabled').checked=true;$('sourceFavoriteSync').checked=true;$('sourceProtocol').value='meshtastic';$('sourceBlePin').value='';$('sourceTcpPort').value='4403';$('mqttTopic').value='msh/+/2/e/#';$('sourceFormTitle').textContent='Adicionar conexão';showSourceFields();$('sourceFormCard').hidden=(state.sources||[]).length>0;}
 function showSourceFields(){const kind=$('sourceKind').value,meshcore=$('sourceProtocol').value==='meshcore';document.querySelectorAll('.src').forEach(el=>{el.style.display=el.classList.contains(kind)&&(!el.classList.contains('meshcorePin')||meshcore)?'flex':'none';});$('sourceTcpPort').value=$('sourceTcpPort').value||(kind==='tcp'?'4403':'1883');}
 $('sourceAddManual').onclick=()=>{resetSourceForm();sourceFormVisible=true;$('sourceFormCard').hidden=false;$('sourceName').focus();};
 $('sourceKind').onchange=()=>{$('sourceTcpPort').value=$('sourceKind').value==='tcp'?($('sourceProtocol').value==='meshcore'?5000:4403):1883;showSourceFields();};
 // #185: MeshCore usa a porta TCP 5000 e pode ter PIN no Bluetooth.
 $('sourceProtocol').onchange=()=>{if($('sourceKind').value==='tcp'&&['4403','5000',''].includes($('sourceTcpPort').value))$('sourceTcpPort').value=$('sourceProtocol').value==='meshcore'?5000:4403;showSourceFields();};$('sourceCancel').onclick=resetSourceForm;
-function editSource(id){const s=state.sources.find(x=>x.id===id);if(!s)return;$('sourceFormCard').hidden=false;sourceEditing=id;$('sourceId').value=id;$('sourceName').value=s.name;$('sourceKind').value=s.kind;showSourceFields();const c=s.config||{};$('sourcePort').value=c.port||'';$('sourceHost').value=c.host||'';$('sourceTcpPort').value=(s.kind==='tcp'?c.port: c.port)|| (s.kind==='tcp'?4403:1883);$('sourceAddress').value=c.address||'';$('mqttTopic').value=c.topic||'msh/+/2/e/#';$('mqttUsername').value=c.username||'';$('mqttPassword').value='';$('mqttTls').checked=Boolean(c.tls);$('sourceEnabled').checked=s.enabled;$('sourceFavoriteSync').checked=c.favorite_sync!==false;$('sourceProtocol').value=c.protocol==='meshcore'?'meshcore':'meshtastic';$('sourceBlePin').value=c.pin||'';showSourceFields();$('sourceFormTitle').textContent='Editar conexão: '+s.name;$('sourceForm').scrollIntoView({behavior:'smooth',block:'start'});}
-$('sourceForm').onsubmit=async e=>{e.preventDefault();const kind=$('sourceKind').value;const c=kind==='serial'?{port:$('sourcePort').value.trim()}:kind==='tcp'?{host:$('sourceHost').value.trim(),port:Number($('sourceTcpPort').value||4403)}:kind==='ble'?{address:$('sourceAddress').value.trim()}:{host:$('sourceHost').value.trim(),port:Number($('sourceTcpPort').value||1883),topic:$('mqttTopic').value.trim(),username:$('mqttUsername').value.trim(),tls:$('mqttTls').checked};if(kind==='mqtt'&&$('mqttPassword').value)c.password=$('mqttPassword').value;
+function editSource(id){const s=state.sources.find(x=>x.id===id);if(!s)return;$('sourceFormCard').hidden=false;sourceEditing=id;$('sourceId').value=id;$('sourceName').value=s.name;$('sourceKind').value=s.kind;showSourceFields();const c=s.config||{};$('sourcePort').value=c.port||'';$('sourceHost').value=c.host||'';$('sourceTcpPort').value=(s.kind==='tcp'?c.port: c.port)|| (s.kind==='tcp'?4403:1883);$('sourceAddress').value=c.address||'';$('mqttTopic').value=c.topic||'msh/+/2/e/#';$('mqttUsername').value=c.username||'';$('mqttPassword').value='';$('mqttTls').checked=Boolean(c.tls);$('mqttBridge').checked=c.bridge===true;$('sourceEnabled').checked=s.enabled;$('sourceFavoriteSync').checked=c.favorite_sync!==false;$('sourceProtocol').value=c.protocol==='meshcore'?'meshcore':'meshtastic';$('sourceBlePin').value=c.pin||'';showSourceFields();$('sourceFormTitle').textContent='Editar conexão: '+s.name;$('sourceForm').scrollIntoView({behavior:'smooth',block:'start'});}
+$('sourceForm').onsubmit=async e=>{e.preventDefault();const kind=$('sourceKind').value;const c=kind==='serial'?{port:$('sourcePort').value.trim()}:kind==='tcp'?{host:$('sourceHost').value.trim(),port:Number($('sourceTcpPort').value||4403)}:kind==='ble'?{address:$('sourceAddress').value.trim()}:{host:$('sourceHost').value.trim(),port:Number($('sourceTcpPort').value||1883),topic:$('mqttTopic').value.trim(),username:$('mqttUsername').value.trim(),tls:$('mqttTls').checked,bridge:$('mqttBridge').checked};if(kind==='mqtt'&&$('mqttPassword').value)c.password=$('mqttPassword').value;
 if(kind!=='mqtt'){c.favorite_sync=$('sourceFavoriteSync').checked;c.protocol=$('sourceProtocol').value;if(kind==='ble'&&c.protocol==='meshcore')c.pin=$('sourceBlePin').value.trim();}
 const payload={id:Number($('sourceId').value)||0,name:$('sourceName').value.trim(),kind,config:c,enabled:$('sourceEnabled').checked};try{await api('/api/sources/save',payload);notify('Conexão salva. Verifique o status.');resetSourceForm();await refreshAll();}catch(err){notify(err.message,true);}};
 $('refreshPorts').onclick=async()=>{try{const res=await api('/api/ports');$('serialOptions').innerHTML=res.data.map(p=>`<option value="${esc(p.device)}" label="${esc(p.description)}"></option>`).join('');notify(res.data.length+' porta(s) detectada(s).');}catch(e){notify(e.message,true);}};
@@ -4031,6 +4083,136 @@ async function refreshTaskQueue(){
  }catch(e){$('mapTaskSummary').textContent='Tarefas · falha ao consultar';}
 }
 setInterval(refreshTaskQueue,3000);
+// #220: ponte Meshtastic ⇄ MeshCore (Ferramentas → Mesh Gateway).
+let bridgeDraft=null,bridgeDirty=false,bridgeData=null;
+const BRIDGE_EP_LABEL={meshtastic:'Meshtastic',meshcore:'MeshCore',mqtt:'MQTT'};
+function bridgeParsePoint(text){const i=String(text).indexOf(':');return {ep:String(text).slice(0,i),ch:String(text).slice(i+1)};}
+function bridgeRoutesToDraft(routes){
+ return (routes||[]).map(r=>Array.isArray(r)?{type:'group',a:r.map(bridgeParsePoint)}:
+  {type:'oneway',a:[].concat(r.from).map(bridgeParsePoint),b:[].concat(r.to).map(bridgeParsePoint)});
+}
+function bridgeDraftToRoutes(){
+ const pt=p=>p.ep+':'+String(p.ch).trim();
+ return bridgeDraft.map(r=>r.type==='group'?r.a.map(pt):{from:r.a.map(pt),to:r.b.map(pt)});
+}
+function bridgePointHtml(p,ri,side,pi){
+ const eps=Object.entries(BRIDGE_EP_LABEL).map(([k,v])=>'<option value="'+k+'"'+(p.ep===k?' selected':'')+'>'+v+'</option>').join('');
+ let ch;
+ if(p.ep==='mqtt')ch='<input data-k="ch" value="'+esc(p.ch)+'" placeholder="publico" aria-label="Canal MQTT">';
+ else{
+  const vals=[...Array(8).keys()].map(String);
+  if(!vals.includes(String(p.ch)))vals.push(String(p.ch));
+  ch='<select data-k="ch" aria-label="Canal do rádio">'+vals.map(v=>'<option value="'+v+'"'+(String(p.ch)===v?' selected':'')+'>Canal '+v+'</option>').join('')+'</select>';
+ }
+ return '<div class="bridgePoint" data-r="'+ri+'" data-s="'+side+'" data-p="'+pi+'"><select data-k="ep" aria-label="Conexão">'+eps+'</select>'+ch+
+  '<button type="button" data-act="delpoint" title="Remover ponto">×</button></div>';
+}
+function renderBridgeRoutes(){
+ const box=$('bridgeRoutes');
+ box.innerHTML=bridgeDraft.length?bridgeDraft.map((r,ri)=>{
+  const side=(key,label)=>'<div class="bridgeSide">'+(label?'<b>'+label+'</b>':'')+(r[key]||[]).map((p,pi)=>bridgePointHtml(p,ri,key,pi)).join('')+
+   '<button type="button" data-act="addpoint" data-r="'+ri+'" data-s="'+key+'">+ ponto</button></div>';
+  return '<div class="bridgeRoute"><header>'+(r.type==='group'?'Grupo (todos os sentidos)':'Mão única')+
+   '<button type="button" class="danger" data-act="delroute" data-r="'+ri+'">Remover rota</button></header>'+
+   (r.type==='group'?side('a',''):side('a','De')+side('b','Para'))+'</div>';
+ }).join(''):'<p class="muted">Nenhuma rota. Adicione um grupo, por exemplo Meshtastic canal 0 ⇄ MeshCore canal 0.</p>';
+ box.querySelectorAll('.bridgePoint select,.bridgePoint input').forEach(el=>el.onchange=()=>{
+  const row=el.closest('.bridgePoint'),p=bridgeDraft[row.dataset.r][row.dataset.s][row.dataset.p];
+  if(el.dataset.k==='ep'){p.ep=el.value;p.ch=el.value==='mqtt'?'publico':'0';renderBridgeRoutes();}
+  else p.ch=el.value;bridgeDirty=true;
+ });
+ box.querySelectorAll('button[data-act]').forEach(b=>b.onclick=()=>{
+  const row=b.closest('.bridgePoint'),act=b.dataset.act;
+  if(act==='delroute')bridgeDraft.splice(Number(b.dataset.r),1);
+  else if(act==='addpoint')bridgeDraft[b.dataset.r][b.dataset.s].push({ep:'mqtt',ch:'publico'});
+  else if(act==='delpoint')bridgeDraft[row.dataset.r][row.dataset.s].splice(Number(row.dataset.p),1);
+  bridgeDirty=true;renderBridgeRoutes();
+ });
+}
+function bridgeSourceOptions(select,list,value,empty){
+ select.innerHTML='<option value="">'+empty+'</option>'+list.map(s=>'<option value="'+s.id+'"'+(Number(value)===s.id?' selected':'')+'>'+esc(s.name)+' ('+esc(connectionTypeLabel(s.kind))+')</option>').join('');
+}
+function fillBridgeForm(d){
+ const c=d.config,src=state.sources||[];
+ const radios=proto=>src.filter(s=>s.kind!=='mqtt'&&((s.config||{}).protocol==='meshcore'?'meshcore':'meshtastic')===proto);
+ $('bridgeEnabled').checked=!!c.enabled;
+ bridgeSourceOptions($('bridgeMt'),radios('meshtastic'),c.meshtastic_source,'— nenhum —');
+ bridgeSourceOptions($('bridgeMc'),radios('meshcore'),c.meshcore_source,'— nenhum —');
+ bridgeSourceOptions($('bridgeMqtt'),src.filter(s=>s.kind==='mqtt'&&(s.config||{}).bridge===true),c.mqtt_source,'— sem MQTT —');
+ $('bridgeTopic').value=c.mqtt_topic||'meshgateway';
+ $('bridgeGateway').value=c.gateway_id||d.suggested_gateway_id||'';
+ $('bridgeDedup').value=c.dedup_seconds;
+ $('bridgeSameNet').checked=!!c.mqtt_to_same_network;
+ $('bridgeLimits').innerHTML=['meshtastic','meshcore'].map(r=>{const l=c.limits[r];
+  const cell=(k,min,max)=>'<td><input type="number" data-radio="'+r+'" data-k="'+k+'" min="'+min+'" max="'+max+'" value="'+l[k]+'" style="width:80px"></td>';
+  return '<tr><th>'+BRIDGE_EP_LABEL[r]+'</th>'+cell('max_per_minute',1,60)+cell('burst',1,20)+cell('queue_size',1,200)+cell('max_bytes',16,228)+'</tr>';}).join('');
+ bridgeDraft=bridgeRoutesToDraft(c.routes);renderBridgeRoutes();bridgeDirty=false;
+}
+function bridgeCountersHtml(b){
+ const c=b.counters||{};
+ const item=(v,l,t)=>'<div title="'+t+'"><b>'+Number(v||0)+'</b>'+l+'</div>';
+ return '<div class="bridgeCounters">'+item(c.relayed,'repassadas','Mensagens transmitidas pela ponte (rádio ou MQTT)')+
+  item(c.rate_dropped,'descartadas por limite','Fila de envio cheia: a mensagem nova foi descartada')+
+  item(c.duplicates,'duplicadas','Mesma origem, autor e texto vistos há pouco')+
+  item(c.errors,'erros','Falhas ao transmitir no rádio (sem nova tentativa)')+
+  item(c.paused,'em rotas pausadas','Destino fora do ar quando a mensagem chegou')+'</div>';
+}
+function renderBridgeState(b){
+ if(!b){$('bridgeState').textContent='Ponte indisponível.';return;}
+ const src=id=>(state.sources||[]).find(s=>s.id===id);
+ const radio=(ep)=>{const r=b.radios?.[ep]||{};if(!r.used)return '';const s=src(r.source_id);
+  return '<li>'+BRIDGE_EP_LABEL[ep]+': '+esc(s?s.name:'—')+' — <span class="'+(r.connected?'ok':'bad')+'">'+(r.connected?'conectado':'fora do ar (rotas pausadas)')+'</span>'+
+   (b.queues?.[ep]?' · '+b.queues[ep]+' na fila':'')+'</li>';};
+ const m=b.mqtt;
+ const mq=m?'<li>MQTT '+esc(m.host+':'+m.port)+' ('+esc(m.topic)+'/#): <span class="'+(m.connected?'ok':'bad')+'">'+
+   (m.connected?'conectado':m.state==='error'?'erro — '+esc(m.error)+' · nova tentativa a cada 5 s':'conectando…')+'</span>'+
+   (m.queued?' · '+m.queued+' aguardando o broker (até 200)':'')+'</li>':'';
+ $('bridgeState').innerHTML='<p><b class="'+(b.running?'ok':'')+'">'+(b.running?'Ponte ligada':'Ponte desligada')+'</b>'+
+  (b.gateway_id?' · gateway_id <code>'+esc(b.gateway_id)+'</code>':'')+(b.error?' · <span class="bad">'+esc(b.error)+'</span>':'')+'</p>'+
+  (b.running?bridgeCountersHtml(b)+'<ul>'+radio('meshtastic')+radio('meshcore')+mq+'</ul>':'');
+ $('bridgeLog').innerHTML=(b.log||[]).map(x=>'<div class="'+esc(x.kind)+'">'+esc(new Date(x.ts).toLocaleTimeString('pt-BR'))+'  '+esc(x.line)+'</div>').join('')||'<span class="muted">Nada repassado nesta sessão.</span>';
+}
+async function loadBridge(fillForm){
+ try{const r=await api('/api/bridge');bridgeData=r.data;
+  if(fillForm||(!bridgeDirty&&!document.activeElement?.closest?.('#bridgeForm')))fillBridgeForm(bridgeData);
+  renderBridgeState(bridgeData);}
+ catch(e){$('bridgeState').textContent='Não foi possível ler a ponte: '+e.message;}
+}
+function updateBridgeIndicator(){
+ const b=state.bridge,pill=$('bridgeStatus');
+ if(!b||(!b.enabled&&!b.running)){pill.hidden=true;return;}
+ pill.hidden=false;
+ const c=b.counters||{},radios=Object.values(b.radios||{}).filter(r=>r.used);
+ const down=radios.some(r=>!r.connected)||(b.mqtt&&!b.mqtt.connected);
+ pill.dataset.state=b.running?(down?'warn':'active'):'off';
+ $('bridgeStatusText').textContent=(b.running?(down?'Ponte com falha':'Ponte ativa'):'Ponte inativa')+
+   ' · '+Number(c.relayed||0)+' rep · '+Number(c.rate_dropped||0)+' lim · '+Number(c.duplicates||0)+' dup · '+Number(c.errors||0)+' erro';
+ pill.title='Ponte Meshtastic ⇄ MeshCore'+(b.running?'':' (inativa)')+'\nRepassadas: '+Number(c.relayed||0)+
+   '\nDescartadas por limite: '+Number(c.rate_dropped||0)+'\nDuplicadas: '+Number(c.duplicates||0)+'\nErros: '+Number(c.errors||0)+
+   (down?'\nUma das conexões da ponte está fora do ar: as rotas dela ficam pausadas.':'')+'\nClique para abrir Ferramentas → Mesh Gateway.';
+}
+function openMeshGateway(){toggleToolsPanel(false);setView('gateway');}
+$('bridgeStatus').onclick=openMeshGateway;
+$('bridgeStatus').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openMeshGateway();}};
+$('mapToolGateway').onclick=openMeshGateway;
+$('bridgeAddGroup').onclick=()=>{bridgeDraft.push({type:'group',a:[{ep:'meshtastic',ch:'0'},{ep:'meshcore',ch:'0'}]});bridgeDirty=true;renderBridgeRoutes();};
+$('bridgeAddOneWay').onclick=()=>{bridgeDraft.push({type:'oneway',a:[{ep:'meshcore',ch:'1'}],b:[{ep:'meshtastic',ch:'1'}]});bridgeDirty=true;renderBridgeRoutes();};
+$('bridgeForm').oninput=()=>{bridgeDirty=true;};
+$('bridgeForm').onsubmit=async e=>{
+ e.preventDefault();
+ const limits={};document.querySelectorAll('#bridgeLimits input').forEach(i=>{limits[i.dataset.radio]=limits[i.dataset.radio]||{};limits[i.dataset.radio][i.dataset.k]=Number(i.value);});
+ const id=v=>v?Number(v):null;
+ const payload={enabled:$('bridgeEnabled').checked,meshtastic_source:id($('bridgeMt').value),meshcore_source:id($('bridgeMc').value),
+  mqtt_source:id($('bridgeMqtt').value),mqtt_topic:$('bridgeTopic').value.trim()||'meshgateway',gateway_id:$('bridgeGateway').value.trim(),
+  dedup_seconds:Number($('bridgeDedup').value||0),mqtt_to_same_network:$('bridgeSameNet').checked,limits,routes:bridgeDraftToRoutes()};
+ // Aviso do §5: canal 0 é o canal primário/público na configuração de fábrica das duas redes.
+ const publicRoute=payload.routes.some(r=>[].concat(Array.isArray(r)?r:[...[].concat(r.from),...[].concat(r.to)]).some(p=>/^(meshtastic|meshcore):0$/.test(p)));
+ if(payload.enabled&&publicRoute&&!confirm('As mensagens repassadas ocupam tempo no ar da outra rede.\n\nUma rota inclui o canal 0, que normalmente é o canal público. Ligar a ponte mesmo assim?'))return;
+ try{const r=await api('/api/bridge/config',payload);bridgeData=r.data;fillBridgeForm(bridgeData);renderBridgeState(bridgeData);
+  $('bridgeFormStatus').textContent=payload.enabled?'Ponte ligada e salva.':'Configuração salva (ponte desligada).';
+  notify(payload.enabled?'Ponte ligada.':'Configuração da ponte salva.');refreshAll();}
+ catch(err){$('bridgeFormStatus').textContent=err.message;notify(err.message,true);}
+};
 let windowReadySent=false;
 async function announceWindowReady(){
  if(windowReadySent)return;
@@ -5761,7 +5943,8 @@ $('usbPriority').onchange=async()=>{
  try{await api('/api/system/settings',{usb_priority:$('usbPriority').checked});notify('Preferência USB → BLE → Wi-Fi '+($('usbPriority').checked?'ativada.':'desativada.'));}
  catch(e){$('usbPriority').checked=!$('usbPriority').checked;notify(e.message,true);}
 };
-async function refreshAll(){try{const results=await Promise.all([api('/api/state'+viewQuery()),api('/api/nodes'),api('/api/packets'+viewQuery()),api('/api/messages'+viewQuery()),api('/api/links'),api('/api/nodes/sources'),api('/api/waypoints'),api('/api/communications'),api('/api/nodes/hops'),api('/api/nodes/pki')]);state=results[0];showFirstRunDialogOnce();updateRadioConnectionIndicator();syncAutodetectPrefs();
+async function refreshAll(){try{const results=await Promise.all([api('/api/state'+viewQuery()),api('/api/nodes'),api('/api/packets'+viewQuery()),api('/api/messages'+viewQuery()),api('/api/links'),api('/api/nodes/sources'),api('/api/waypoints'),api('/api/communications'),api('/api/nodes/hops'),api('/api/nodes/pki')]);state=results[0];showFirstRunDialogOnce();updateRadioConnectionIndicator();updateBridgeIndicator();syncAutodetectPrefs();
+if(view==='gateway')loadBridge(false);
 if(!window._themeFromSQLite && state.system && !settingsPending.has('system')){
  sysLoaded=false;renderSystem();window._themeFromSQLite=true;
 }nodeSources=results[5].data;refreshMapSourceOptions();if(!sysLoaded&&$('settingsSystem').classList.contains('active'))renderSystem();nodes=results[1].data;packets=results[2].data;messages=results[3].data;links=results[4].data;waypoints=results[6].data;communications=results[7].data;nodeHops=results[8].data;nodePki=results[9].data||[];applyViewSource();updateViewSourceChip();const count=state.counts||{},connections=Object.values(state.connections||{}).filter(x=>x.status==='connected');$('summaryNodes').textContent=count.nodes||0;$('summaryPackets').textContent=count.packets||0;$('summaryMessages').textContent=count.messages||0;$('summaryLinks').textContent=(Number(count.links)||0)+(Number(count.communications)||0);renderMap();zoomToNewestTraceroute();pulseNewPackets(packets);renderNodes();renderPackets();if(view==='stats'){syncStatFilters();renderStats();}if(view==='messages')renderChat();if(view==='settings'){if($('settingsSources').classList.contains('active'))renderSources();else if($('settingsRetention').classList.contains('active')&&!settingsPending.has('retention'))renderRetention();else if($('settingsLora').classList.contains('active'))renderLoraSources();else if($('settingsSystem').classList.contains('active'))renderSystem();}announceWindowReady();}catch(err){notify('Erro ao consultar banco/serviço: '+err.message,true);}}
