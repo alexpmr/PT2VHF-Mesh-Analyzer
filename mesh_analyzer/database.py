@@ -333,7 +333,8 @@ class Database:
         allowed = {"serial": {"port", "baudrate", "node_num", "favorite_sync", "protocol"},
                    "tcp": {"host", "port", "node_num", "favorite_sync", "protocol"},
                    "ble": {"address", "node_num", "favorite_sync", "protocol", "pin"},
-                   "mqtt": {"host", "port", "topic", "username", "password", "tls"}}[kind]
+                   # #220: "bridge" marca o perfil para o enlace da ponte (publica no broker).
+                   "mqtt": {"host", "port", "topic", "username", "password", "tls", "bridge"}}[kind]
         config = {k: v for k, v in config.items() if k in allowed} if existing and existing["kind"] == kind else {}
         for key, value in update.items():
             if key not in allowed:
@@ -367,6 +368,7 @@ class Database:
             config["port"] = int(config.get("port") or (8883 if config.get("tls") else 1883))
             if not 1 <= config["port"] <= 65535: raise ValueError("Porta MQTT inválida")
             config["tls"] = bool(config.get("tls"))
+            config["bridge"] = config.get("bridge") is True
         with self._lock, self._db:
             now = now_ms()
             if existing:
@@ -545,6 +547,47 @@ class Database:
             self._db.execute("INSERT INTO settings(key,value) VALUES(?,?) "
                              "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
                              (key, json.dumps(value)))
+
+    def bridge_settings(self):
+        """#220: configuração da ponte Meshtastic ⇄ MeshCore (desligada por padrão)."""
+        from .bridge import normalize_config
+        stored = self._setting("bridge", {})
+        try:
+            return normalize_config(stored if isinstance(stored, dict) else {})
+        except ValueError:
+            # Configuração gravada que deixou de valer (ex.: conexão excluída): fica desligada.
+            try:
+                return normalize_config(dict(stored, enabled=False))
+            except (ValueError, TypeError):
+                return normalize_config({})
+
+    def set_bridge_settings(self, changes):
+        from .bridge import normalize_config
+        if not isinstance(changes, dict):
+            raise ValueError("Configuração da ponte inválida")
+        current = self._setting("bridge", {})
+        merged = dict(current if isinstance(current, dict) else {})
+        merged.update(changes)
+        cfg = normalize_config(merged)
+        checks = (("meshtastic_source", "rádio Meshtastic"), ("meshcore_source", "rádio MeshCore"),
+                  ("mqtt_source", "perfil MQTT"))
+        for key, label in checks:
+            sid = cfg[key]
+            if not sid:
+                continue
+            src = self.source(sid)
+            if not src:
+                raise ValueError("A conexão escolhida como " + label + " não existe mais")
+            conf = src["config"] or {}
+            if key == "mqtt_source":
+                if src["kind"] != "mqtt" or conf.get("bridge") is not True:
+                    raise ValueError("Escolha um perfil MQTT com a opção \"usar para ponte (publicar)\" marcada")
+            else:
+                protocol = "meshcore" if key == "meshcore_source" else "meshtastic"
+                if src["kind"] == "mqtt" or str(conf.get("protocol") or "meshtastic") != protocol:
+                    raise ValueError("A conexão " + src["name"] + " não é um " + label)
+        self._set_setting("bridge", cfg)
+        return cfg
 
     def preferred_radio(self):
         """#152: rádio escolhido pelo usuário no seletor da barra superior."""
