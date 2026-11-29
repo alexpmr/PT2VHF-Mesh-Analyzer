@@ -46,7 +46,7 @@ const path=require('path');
   await page.evaluate(()=>{firstRunDialogChecked=true;try{dismissFirstRunDialog();}catch(e){}});
   const out={};
   await page.click('#mapToolsBtn');
-  out.firstTool=await page.evaluate(()=>$('mapToolsPanel').querySelector('.verTool').id);
+  out.tools=await page.evaluate(()=>[...$('mapToolsPanel').querySelectorAll('.verTool')].slice(0,2).map(x=>x.id));
   await page.click('#mapToolFirmware');
   await page.waitForFunction(()=>$('firmwareDialog').open);
   out.source=await page.evaluate(()=>$('fwSource').selectedOptions[0].textContent);
@@ -68,7 +68,7 @@ const path=require('path');
   out.phase=await page.evaluate(()=>$('fwPhase').textContent);
   out.progress=await page.evaluate(()=>$('fwProgress').value);
   if(process.env.MESH_DEBUG)console.log(JSON.stringify({out,posts,dialogs},null,1));
-  assert.equal(out.firstTool,'mapToolFirmware');
+  assert.deepEqual(out.tools,['mapToolGateway','mapToolFirmware']);  // Mesh Gateway (#220) primeiro, firmware logo depois
   assert(out.source.includes('Heltec casa'));
   assert(out.info.includes('2.5.6.abc1234')&&out.info.includes('2.7.26.54e0d8d'));
   assert(out.notes.includes('Lora led rx'));
