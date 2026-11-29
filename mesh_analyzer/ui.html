@@ -94,6 +94,12 @@ html[data-theme="light"] .msgHead b,html[data-theme="light"] .msgQuote b{color:h
 .nodeTimeline{margin-top:12px}.nodeTimeline h4{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.timelineRange{display:inline-flex;gap:4px}.timelineRange button{padding:3px 8px;font-size:11px}
 .chartGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}.chartBox{background:#0000001f;border-radius:8px;padding:8px}.chartBox b{font-size:12px}.chartBox small{color:var(--muted,#9fb2bf);font-size:10px;float:right}
 .chartBox svg{width:100%;height:80px;display:block}.availabilityBar{height:8px;border-radius:4px;background:#0000003a;overflow:hidden;min-width:80px}.availabilityBar i{display:block;height:100%}
+.firmwareDialog{width:min(760px,96vw);max-width:min(760px,96vw)}.firmwareDialog .formGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.firmwareDialog .fwWarn{border:1px solid #c0392b;background:#c0392b26;border-radius:8px;padding:8px 10px;margin:8px 0;white-space:pre-wrap}
+.firmwareDialog .fwConfirm{border:1px solid var(--accent);border-radius:8px;padding:8px 10px;margin:8px 0;white-space:pre-wrap;font-weight:600}
+.firmwareDialog .fwNotes{max-height:180px;overflow:auto;white-space:pre-wrap;font-size:11px;background:#0000002a;border-radius:8px;padding:8px}
+.firmwareDialog progress{width:100%;height:16px}.firmwareDialog .fwLog{max-height:150px;overflow:auto;font:11px ui-monospace,Consolas,monospace;white-space:pre-wrap}
+.firmwareDialog label.fwCheck{display:flex;gap:6px;align-items:flex-start;margin:4px 0}
 .terrainDialog{width:min(860px,96vw)}.terrainDialog svg{width:100%;height:260px;display:block;background:#0000001f;border-radius:8px}
 .alertBell{position:relative;border-radius:16px;padding:6px 10px;font-size:14px;line-height:1}.alertBell span{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:#e5484d;color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 4px}
 .alertBell span[hidden]{display:none}.alertPanel{position:fixed;z-index:9800;width:min(380px,calc(100vw - 24px));max-height:70vh;overflow:auto;background:var(--card,#1c2b38);color:var(--ink,#e8f0f4);border:1px solid #4f6577;border-radius:10px;box-shadow:0 12px 32px #0009;padding:8px}
@@ -456,6 +462,8 @@ try {
 <!-- Ferramentas: painel fora das abas, aberto pelo menu superior (v0.6.62). -->
 <div id="mapToolsPanel" role="group" aria-label="Ferramentas do mapa" hidden>
 <div class="verHead"><strong>FERRAMENTAS</strong></div>
+<div class="verSection">RÁDIO</div>
+<button type="button" id="mapToolFirmware" class="verTool">⬆ Atualização de firmware</button>
 <div class="verSection">PLANEJAMENTO DE RF</div>
 <button type="button" id="mapToolCoverage" class="verTool">📡 Análise de cobertura</button>
 <button type="button" id="mapToolLink" class="verTool">📏 Analisar enlace entre 2 pontos</button>
@@ -466,6 +474,34 @@ try {
 <button type="button" id="mapToolReport" class="verTool">📄 Relatório da malha (PDF)</button>
 <button type="button" id="mapToolDiagnostics" class="verTool">🩺 Diagnóstico para suporte (.zip)</button>
 </div>
+<dialog id="firmwareDialog" class="messageContextDialog firmwareDialog" aria-labelledby="fwTitle">
+<b id="fwTitle">Atualização de firmware</b>
+<p class="muted">Baixa o firmware oficial mais novo (Meshtastic: flasher.meshtastic.org; MeshCore: releases oficiais do GitHub) para o rádio conectado e grava pelo cabo USB. Nada é gravado sem a sua confirmação.</p>
+<div class="formGrid">
+<div class="field"><label for="fwSource">Rádio</label><select id="fwSource"></select></div>
+<div class="field"><label for="fwMode">Tipo de gravação</label><select id="fwMode"><option value="update">Atualizar (mantém a configuração)</option><option value="full">Apagar tudo e instalar (ESP32)</option></select></div>
+<div class="field" id="fwRoleField" hidden><label for="fwRole">Papel MeshCore</label><select id="fwRole"></select></div>
+<div class="field" id="fwModelField" hidden><label for="fwModel">Modelo do aparelho</label><select id="fwModel"></select></div>
+<div class="field" id="fwPortField" hidden><label for="fwPort">Porta USB para gravar</label><select id="fwPort"></select></div>
+<div class="field"><label class="fwCheck"><input type="checkbox" id="fwAlpha"> Mostrar versão alpha/beta (arriscado)</label></div>
+</div>
+<div class="actions"><button type="button" id="fwCheckBtn" class="primary">Verificar versão</button><button type="button" id="fwRefresh">Atualizar catálogo</button></div>
+<div id="fwInfo" role="status" aria-live="polite"></div>
+<div id="fwWarnings"></div>
+<details id="fwNotesBox" hidden><summary id="fwNotesTitle">Notas da versão</summary><div class="fwNotes" id="fwNotes"></div></details>
+<div id="fwConfirmBox" hidden>
+<div class="fwConfirm" id="fwConfirmText"></div>
+<label class="fwCheck"><input type="checkbox" id="fwBackupApp" checked> Fazer backup do Analyzer antes</label>
+<label class="fwCheck"><input type="checkbox" id="fwBackupRadio" checked> Salvar a configuração do rádio antes (arquivo com as chaves dos canais)</label>
+<label class="fwCheck" id="fwAcceptEraseRow" hidden><input type="checkbox" id="fwAcceptErase"> Entendo que a configuração, os canais e as chaves do rádio serão apagados</label>
+<label class="fwCheck" id="fwAcceptPreRow" hidden><input type="checkbox" id="fwAcceptPre"> Entendo que a versão alpha/beta pode ter defeitos</label>
+<label class="fwCheck" id="fwAcceptManualRow" hidden><input type="checkbox" id="fwAcceptManual"> Conferi a placa: o modelo escolhido é o do meu aparelho</label>
+<label class="fwCheck"><input type="checkbox" id="fwConfirmed"> Confirmo a gravação deste firmware neste rádio</label>
+<div class="actions"><button type="button" id="fwStart" class="danger" disabled>Gravar firmware</button></div>
+</div>
+<div id="fwProgressBox" hidden><progress id="fwProgress" max="100" value="0"></progress><div id="fwPhase" role="status" aria-live="polite"></div><p class="muted" id="fwRecovery"></p><div class="fwLog" id="fwLog"></div><div class="actions"><button type="button" id="fwCancel">Cancelar</button></div></div>
+<div class="actions"><button type="button" id="fwClose">Fechar</button></div>
+</dialog>
 <section class="view active" id="viewMap">
 <div id="playback">
 <div id="summary"><div class="metric"><b id="summaryNodes">0</b> nós</div><div class="metric"><b id="summaryPackets">0</b> pacotes</div><div class="metric"><b id="summaryMessages">0</b> mensagens</div><div class="metric"><b id="summaryLinks">0</b> relações observadas</div></div>
@@ -837,6 +873,10 @@ $('firstRunDialog').addEventListener('keydown',event=>{
    depois, via MutationObserver. Textos sem tradução ficam em português. */
 // #190: textos da etapa 2 do MeshCore (sem sobrescrever traduções existentes).
 for(const [lang,extra] of Object.entries({"en": {"MESHCORE": "MESHCORE", "Protocolo": "Protocol", "Só Meshtastic": "Meshtastic only", "Só MeshCore": "MeshCore only", "Destacar nós MeshCore (anel violeta)": "Highlight MeshCore nodes (violet ring)", "Caminhos dos contatos MeshCore": "MeshCore contact paths", "Meshtastic — completar e atualizar informações dos nós": "Meshtastic — complete and refresh node information", "MeshCore — telemetria e status periódicos": "MeshCore — periodic telemetry and status", "Mensagens automáticas (Meshtastic e MeshCore)": "Automatic messages (Meshtastic and MeshCore)", "Coleta MeshCore ativada (realiza transmissões RF)": "MeshCore collection enabled (performs RF transmissions)", "Máximo de pedidos por hora": "Maximum requests per hour", "Intervalo mínimo entre pedidos (segundos)": "Minimum interval between requests (seconds)", "Contatos monitorados": "Monitored contacts", "Contato": "Contact", "Pedido": "Request", "Telemetria": "Telemetry", "Status do repetidor": "Repeater status", "A cada (minutos, mín. 15)": "Every (minutes, min. 15)", "Senha (opcional)": "Password (optional)", "Adicionar contato": "Add contact", "Salvar coleta MeshCore": "Save MeshCore collection", "Coletar agora": "Collect now", "Últimas leituras": "Latest readings", "Nenhum contato monitorado.": "No monitored contacts.", "Nenhuma leitura ainda.": "No readings yet.", "Rádio MeshCore": "MeshCore radio", "Mudanças de caminho": "Path changes", "Canais": "Channels", "Gravar canal": "Save channel", "Anunciar agora (vizinhos)": "Advertise now (neighbours)", "Anunciar para toda a malha": "Advertise to the whole mesh", "Link do meu contato": "My contact link", "Contadores do rádio": "Radio counters", "Adicionar contatos novos automaticamente": "Add new contacts automatically", "Status": "Status", "Vizinhos": "Neighbours", "Traceroute": "Traceroute", "Login": "Login", "Comando…": "Command…", "Redescobrir caminho": "Rediscover path", "Zerar caminho": "Reset path", "Remover contato": "Remove contact", "Últimas respostas": "Latest replies", "Posição": "Slot", "Nome": "Name", "Prefixo": "Prefix", "Bytes": "Bytes", "Nós": "Nodes", "Quando": "When", "Antes": "Before", "Depois": "After", "Tipo": "Type", "Último anúncio": "Last advert", "Carregando MeshCore…": "Loading MeshCore…", "Rádio desconectado: mostrando os dados guardados.": "Radio disconnected: showing stored data.", "Mostrar dados de": "Show data from", "Todas as conexões": "All connections", "Vendo": "Viewing", "Informar PIN…": "Enter PIN…", "Pareando…": "Pairing…", "Apelido": "Nickname", "Apelido…": "Nickname…", "Dar apelido": "Set nickname", "Editar apelido": "Edit nickname", "Apelido (só neste app)": "Nickname (this app only)", "Diagnóstico": "Diagnostics", "Diagnóstico para suporte": "Support diagnostics", "Baixar diagnóstico (.zip)": "Download diagnostics (.zip)", "Baixar diagnóstico para o suporte (.zip)": "Download diagnostics for support (.zip)", "Conectando…": "Connecting…", "Tentar outro PIN…": "Try another PIN…", "Adicionado ✓": "Added ✓"}, "es": {"Protocolo": "Protocolo", "Só Meshtastic": "Solo Meshtastic", "Só MeshCore": "Solo MeshCore", "Destacar nós MeshCore (anel violeta)": "Resaltar nodos MeshCore (anillo violeta)", "Caminhos dos contatos MeshCore": "Rutas de los contactos MeshCore", "Meshtastic — completar e atualizar informações dos nós": "Meshtastic — completar y actualizar información de los nodos", "MeshCore — telemetria e status periódicos": "MeshCore — telemetría y estado periódicos", "Mensagens automáticas (Meshtastic e MeshCore)": "Mensajes automáticos (Meshtastic y MeshCore)", "Coleta MeshCore ativada (realiza transmissões RF)": "Recolección MeshCore activada (realiza transmisiones RF)", "Máximo de pedidos por hora": "Máximo de solicitudes por hora", "Intervalo mínimo entre pedidos (segundos)": "Intervalo mínimo entre solicitudes (segundos)", "Contatos monitorados": "Contactos monitoreados", "Contato": "Contacto", "Pedido": "Solicitud", "Telemetria": "Telemetría", "Status do repetidor": "Estado del repetidor", "A cada (minutos, mín. 15)": "Cada (minutos, mín. 15)", "Senha (opcional)": "Contraseña (opcional)", "Adicionar contato": "Agregar contacto", "Salvar coleta MeshCore": "Guardar recolección MeshCore", "Coletar agora": "Recolectar ahora", "Últimas leituras": "Últimas lecturas", "Nenhum contato monitorado.": "Ningún contacto monitoreado.", "Nenhuma leitura ainda.": "Aún no hay lecturas.", "Rádio MeshCore": "Radio MeshCore", "Mudanças de caminho": "Cambios de ruta", "Canais": "Canales", "Gravar canal": "Guardar canal", "Anunciar agora (vizinhos)": "Anunciar ahora (vecinos)", "Anunciar para toda a malha": "Anunciar a toda la malla", "Link do meu contato": "Enlace de mi contacto", "Contadores do rádio": "Contadores de la radio", "Adicionar contatos novos automaticamente": "Agregar contactos nuevos automáticamente", "Status": "Estado", "Vizinhos": "Vecinos", "Comando…": "Comando…", "Redescobrir caminho": "Redescubrir ruta", "Zerar caminho": "Reiniciar ruta", "Remover contato": "Quitar contacto", "Últimas respostas": "Últimas respuestas", "Posição": "Posición", "Nome": "Nombre", "Prefixo": "Prefijo", "Nós": "Nodos", "Quando": "Cuándo", "Antes": "Antes", "Depois": "Después", "Tipo": "Tipo", "Último anúncio": "Último anuncio", "Carregando MeshCore…": "Cargando MeshCore…", "Rádio desconectado: mostrando os dados guardados.": "Radio desconectada: mostrando los datos guardados.", "Mostrar dados de": "Mostrar datos de", "Todas as conexões": "Todas las conexiones", "Vendo": "Viendo", "Informar PIN…": "Ingresar PIN…", "Pareando…": "Emparejando…", "Apelido": "Apodo", "Apelido…": "Apodo…", "Dar apelido": "Poner apodo", "Editar apelido": "Editar apodo", "Apelido (só neste app)": "Apodo (solo en esta app)", "Diagnóstico": "Diagnóstico", "Diagnóstico para suporte": "Diagnóstico para soporte", "Baixar diagnóstico (.zip)": "Descargar diagnóstico (.zip)", "Baixar diagnóstico para o suporte (.zip)": "Descargar diagnóstico para soporte (.zip)", "Conectando…": "Conectando…", "Tentar outro PIN…": "Probar otro PIN…", "Adicionado ✓": "Agregado ✓"}}))for(const [k,v] of Object.entries(extra))if(!(k in I18N[lang]))I18N[lang][k]=v;
+// #223: Atualização de firmware (rótulos principais; o restante do diálogo segue em português).
+for(const [lang,extra] of Object.entries({"en":{"RÁDIO":"RADIO","⬆ Atualização de firmware":"⬆ Firmware update","Atualização de firmware":"Firmware update","Verificar versão":"Check version","Gravar firmware":"Flash firmware","Fechar":"Close"},
+ "es":{"RÁDIO":"RADIO","⬆ Atualização de firmware":"⬆ Actualización de firmware","Atualização de firmware":"Actualización de firmware","Verificar versão":"Verificar versión","Gravar firmware":"Grabar firmware","Fechar":"Cerrar"}}))
+ for(const [k,v] of Object.entries(extra))if(!(k in I18N[lang]))I18N[lang][k]=v;
 // v0.6.61: Ferramentas, análise de cobertura, relevo com corte e automações recolhidas.
 for(const [lang,extra] of Object.entries({"en": {"Ferramentas ▾": "Tools ▾", "FERRAMENTAS": "TOOLS", "PLANEJAMENTO DE RF": "RF PLANNING", "📡 Análise de cobertura": "📡 Coverage analysis", "RELEVO": "TERRAIN", "RELATÓRIOS E SUPORTE": "REPORTS AND SUPPORT", "📄 Relatório da malha (PDF)": "📄 Mesh report (PDF)", "🩺 Diagnóstico para suporte (.zip)": "🩺 Support diagnostics (.zip)", "Corte": "Cutoff", "Máx. (m)": "Max. (m)", "Opacidade": "Opacity", "Cor": "Color", "Análise de cobertura": "Coverage analysis", "Transmissor": "Transmitter", "O rádio cuja cobertura é simulada.": "The radio whose coverage is simulated.", "Nome": "Name", "Nó conhecido": "Known node", "— ponto no mapa —": "— point on map —", "Latitude, longitude": "Latitude, longitude", "Dispositivo": "Device", "Personalizado / manual": "Custom / manual", "Rádio conectado": "Connected radio", "Potência em watts": "Power in watts", "O dispositivo preenche potência e ganho típicos; ajuste para a sua antena e região.": "The device fills typical power and gain; adjust for your antenna and region.", "Potência (dBm)": "Power (dBm)", "Frequência (MHz)": "Frequency (MHz)", "Altura acima do solo (m)": "Height above ground (m)", "Ganho da antena (dBi)": "Antenna gain (dBi)", "Marcar no mapa": "Place on map", "Centralizar": "Center", "Raio de busca (km)": "Search radius (km)", "Ir para o ponto mais alto": "Snap to highest point", "Dica: arraste o pino verde para ajustar, ou digite as coordenadas.": "Tip: drag the green pin to fine-tune, or type the coordinates.", "Receptor": "Receiver", "Os nós que devem ouvir este transmissor. A sensibilidade vem do preset LoRa.": "The nodes that should hear this transmitter. Sensitivity comes from the LoRa preset.", "Preset LoRa": "LoRa preset", "Sensibilidade (dBm)": "Sensitivity (dBm)", "Perda no cabo (dB)": "Cable loss (dB)", "Ambiente": "Environment", "Premissas de terreno e atmosfera; os valores padrão servem para a maioria dos casos.": "Terrain and atmosphere assumptions; the defaults suit most cases.", "Clima de rádio": "Radio climate", "Altura de obstáculos (m)": "Clutter height (m)", "Refratividade (N)": "Refractivity (N)", "Equatorial": "Equatorial", "Continental subtropical": "Continental subtropical", "Marítimo subtropical": "Maritime subtropical", "Desértico": "Desert", "Continental temperado": "Continental temperate", "Marítimo temperado (terra)": "Maritime temperate (land)", "Marítimo temperado (mar)": "Maritime temperate (sea)", "Simulação": "Simulation", "Confiabilidade estatística e alcance máximo. Alcances maiores demoram mais.": "Statistical confidence and maximum range. Longer ranges take longer.", "% de locais": "% of locations", "% do tempo": "% of time", "Alcance máximo (km)": "Maximum range (km)", " Relevo em alta resolução (~38 m): mais detalhe, mais lento, até 40 km": " High-resolution terrain (~38 m): more detail, slower, up to 40 km", "Exibição": "Display", "As mudanças valem na hora para a cobertura já calculada.": "Changes apply instantly to the computed coverage.", "Mapa de calor": "Heatmap", "Contornos": "Contours", "Mínimo (dBm)": "Minimum (dBm)", "Máximo (dBm)": "Maximum (dBm)", "Escala de cores": "Color scale", "Transparência (%)": "Transparency (%)", "Arco-íris": "Rainbow", "Vermelho → verde": "Red → green", "Calcular cobertura": "Compute coverage", "Limpar": "Clear", "Resultado": "Result", "SINAL": "SIGNAL", "Contornos (10 dB)": "Contours (10 dB)", "Calculando…": "Computing…", "Clique no mapa (ou num nó) para posicionar o transmissor.": "Click the map (or a node) to place the transmitter.", "Ajuste os parâmetros e clique em Calcular cobertura.": "Adjust the parameters and click Compute coverage.", "Calculando a cobertura… áreas novas baixam o relevo e podem levar alguns segundos.": "Computing coverage… new areas download terrain and may take a few seconds.", "Nenhum nó conhecido com posição dentro da área coberta.": "No known node with a position inside the covered area.", "Escolha uma automação para ver e alterar as opções dela.": "Choose an automation to see and change its options.", "Ativada": "On", "Desativada": "Off", "Alterações descartadas.": "Changes discarded."}, "es": {"Ferramentas ▾": "Herramientas ▾", "FERRAMENTAS": "HERRAMIENTAS", "PLANEJAMENTO DE RF": "PLANIFICACIÓN RF", "📡 Análise de cobertura": "📡 Análisis de cobertura", "RELEVO": "RELIEVE", "RELATÓRIOS E SUPORTE": "INFORMES Y SOPORTE", "📄 Relatório da malha (PDF)": "📄 Informe de la malla (PDF)", "🩺 Diagnóstico para suporte (.zip)": "🩺 Diagnóstico para soporte (.zip)", "Corte": "Corte", "Máx. (m)": "Máx. (m)", "Opacidade": "Opacidad", "Cor": "Color", "Análise de cobertura": "Análisis de cobertura", "Transmissor": "Transmisor", "O rádio cuja cobertura é simulada.": "La radio cuya cobertura se simula.", "Nome": "Nombre", "Nó conhecido": "Nodo conocido", "— ponto no mapa —": "— punto en el mapa —", "Latitude, longitude": "Latitud, longitud", "Dispositivo": "Dispositivo", "Personalizado / manual": "Personalizado / manual", "Rádio conectado": "Radio conectada", "Potência em watts": "Potencia en vatios", "O dispositivo preenche potência e ganho típicos; ajuste para a sua antena e região.": "El dispositivo completa potencia y ganancia típicas; ajuste a su antena y región.", "Potência (dBm)": "Potencia (dBm)", "Frequência (MHz)": "Frecuencia (MHz)", "Altura acima do solo (m)": "Altura sobre el suelo (m)", "Ganho da antena (dBi)": "Ganancia de la antena (dBi)", "Marcar no mapa": "Marcar en el mapa", "Centralizar": "Centrar", "Raio de busca (km)": "Radio de búsqueda (km)", "Ir para o ponto mais alto": "Ir al punto más alto", "Dica: arraste o pino verde para ajustar, ou digite as coordenadas.": "Consejo: arrastre el pin verde para ajustar o escriba las coordenadas.", "Receptor": "Receptor", "Os nós que devem ouvir este transmissor. A sensibilidade vem do preset LoRa.": "Los nodos que deben oír este transmisor. La sensibilidad viene del preset LoRa.", "Preset LoRa": "Preset LoRa", "Sensibilidade (dBm)": "Sensibilidad (dBm)", "Perda no cabo (dB)": "Pérdida en el cable (dB)", "Ambiente": "Entorno", "Premissas de terreno e atmosfera; os valores padrão servem para a maioria dos casos.": "Supuestos de terreno y atmósfera; los valores por defecto sirven para la mayoría de los casos.", "Clima de rádio": "Clima de radio", "Altura de obstáculos (m)": "Altura de obstáculos (m)", "Refratividade (N)": "Refractividad (N)", "Equatorial": "Ecuatorial", "Continental subtropical": "Continental subtropical", "Marítimo subtropical": "Marítimo subtropical", "Desértico": "Desértico", "Continental temperado": "Continental templado", "Marítimo temperado (terra)": "Marítimo templado (tierra)", "Marítimo temperado (mar)": "Marítimo templado (mar)", "Simulação": "Simulación", "Confiabilidade estatística e alcance máximo. Alcances maiores demoram mais.": "Confiabilidad estadística y alcance máximo. Alcances mayores tardan más.", "% de locais": "% de lugares", "% do tempo": "% del tiempo", "Alcance máximo (km)": "Alcance máximo (km)", " Relevo em alta resolução (~38 m): mais detalhe, mais lento, até 40 km": " Relieve en alta resolución (~38 m): más detalle, más lento, hasta 40 km", "Exibição": "Visualización", "As mudanças valem na hora para a cobertura já calculada.": "Los cambios se aplican al instante a la cobertura calculada.", "Mapa de calor": "Mapa de calor", "Contornos": "Contornos", "Mínimo (dBm)": "Mínimo (dBm)", "Máximo (dBm)": "Máximo (dBm)", "Escala de cores": "Escala de colores", "Transparência (%)": "Transparencia (%)", "Arco-íris": "Arcoíris", "Vermelho → verde": "Rojo → verde", "Calcular cobertura": "Calcular cobertura", "Limpar": "Limpiar", "Resultado": "Resultado", "SINAL": "SEÑAL", "Contornos (10 dB)": "Contornos (10 dB)", "Calculando…": "Calculando…", "Clique no mapa (ou num nó) para posicionar o transmissor.": "Haga clic en el mapa (o en un nodo) para ubicar el transmisor.", "Ajuste os parâmetros e clique em Calcular cobertura.": "Ajuste los parámetros y haga clic en Calcular cobertura.", "Calculando a cobertura… áreas novas baixam o relevo e podem levar alguns segundos.": "Calculando la cobertura… las áreas nuevas descargan el relieve y pueden tardar unos segundos.", "Nenhum nó conhecido com posição dentro da área coberta.": "Ningún nodo conocido con posición dentro del área cubierta.", "Escolha uma automação para ver e alterar as opções dela.": "Elija una automatización para ver y cambiar sus opciones.", "Ativada": "Activada", "Desativada": "Desactivada", "Alterações descartadas.": "Cambios descartados."}}))for(const [k,v] of Object.entries(extra))if(!(k in I18N[lang]))I18N[lang][k]=v;
 // v0.6.62: marca/modelo, raio da cobertura, nós sem cobertura, Tráfego e preferência de conexão.
@@ -2046,13 +2086,92 @@ function placeToolsPanel(){
 function toggleToolsPanel(open){
  $('mapToolsPanel').hidden=!open;
  $('mapToolsBtn').setAttribute('aria-expanded',String(open));
- if(open){placeToolsPanel();$('mapToolCoverage').focus();}
+ if(open){placeToolsPanel();$('mapToolFirmware').focus();}
 }
 $('mapToolsBtn').onclick=()=>{toggleVisibilityPanel(false);toggleToolsPanel($('mapToolsPanel').hidden);};
 // O Relevo com corte é uma camada do mapa: ligá-lo de outra aba leva ao mapa.
 $('mapTerrain').addEventListener('change',()=>{if($('mapTerrain').checked&&view!=='map')setView('map');});
 $('mapToolReport').onclick=()=>{toggleToolsPanel(false);setView('stats');$('statsPDF').click();};
 $('mapToolDiagnostics').onclick=()=>{toggleToolsPanel(false);setView('settings');showSettings('diagnostics');};
+// --- Ferramentas → Atualização de firmware (#223) --------------------------------
+let fwCheck=null,fwTimer=null;
+const FW_PHASES={starting:'Preparando',backup:'Backup',download:'Baixando',closing:'Fechando a conexão',bootloader:'Bootloader',
+ waiting_bootloader:'Aguardando o bootloader',flashing:'Gravando',copying:'Copiando',reconnecting:'Reabrindo a conexão',
+ done:'Concluído',error:'Falhou',cancelled:'Cancelado'};
+function fwRadios(){return (state.sources||[]).filter(s=>s.kind!=='mqtt');}
+function fwFill(sel,items,value){sel.innerHTML=items.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.label)+'</option>').join('');if(value!==undefined&&value!==null)sel.value=value;}
+async function openFirmwareTool(){
+ toggleToolsPanel(false);
+ const radios=fwRadios(),con=state.connections||{};
+ fwFill($('fwSource'),radios.map(s=>({id:s.id,label:s.name+' · '+s.kind.toUpperCase()+(con[String(s.id)]?.status==='connected'?' · conectado':'')})),
+  (radios.find(s=>con[String(s.id)]?.status==='connected')||radios[0]||{}).id);
+ fwReset();$('firmwareDialog').showModal();
+ if(!radios.length){$('fwInfo').textContent='Cadastre e conecte um rádio em Configurações → Conexões.';return;}
+ try{const st=(await api('/api/firmware/status')).data;if(st.busy||['done','error','cancelled'].includes(st.phase))fwShowStatus(st);if(st.busy)fwPoll();}catch(e){}
+}
+function fwReset(){fwCheck=null;$('fwConfirmBox').hidden=true;$('fwNotesBox').hidden=true;$('fwWarnings').innerHTML='';$('fwInfo').textContent='';
+ ['fwConfirmed','fwAcceptErase','fwAcceptPre','fwAcceptManual'].forEach(id=>$(id).checked=false);$('fwStart').disabled=true;}
+function fwPayload(){return {source_id:Number($('fwSource').value),channel:$('fwAlpha').checked?'alpha':'stable',mode:$('fwMode').value,
+ model:$('fwModelField').hidden?null:($('fwModel').value||null),role:$('fwRoleField').hidden?null:($('fwRole').value||null)};}
+async function fwRunCheck(refresh){
+ const keepModel=!$('fwModelField').hidden&&$('fwModel').value;
+ fwReset();$('fwInfo').textContent='Consultando o catálogo oficial…';$('fwCheckBtn').disabled=true;
+ const body=fwPayload();if(!keepModel)body.model=null;if(refresh)body.refresh=true;
+ try{
+  const d=(await api('/api/firmware/check',body)).data;fwCheck=d;const id=d.identity||{};
+  const proto=id.protocol==='meshcore'?'MeshCore':'Meshtastic';
+  const hw=id.protocol==='meshcore'?(id.model||'modelo não informado'):(id.pio_env||id.hw_model||'modelo não informado');
+  $('fwInfo').innerHTML='<p><b>'+esc(proto)+'</b> · '+esc(hw)+' · instalada: <b>'+esc(id.firmware||'desconhecida')+'</b>'+(id.connected?'':' · <span class="warn">rádio desconectado</span>')+
+   '<br>Mais nova ('+(d.release.channel==='stable'?'estável':'alpha/beta')+'): <b>'+esc(d.release.version)+'</b>'+
+   (d.newer===false?' · o rádio já tem esta versão ou mais nova':'')+' · <a href="'+esc(d.release.page_url)+'" target="_blank" rel="noopener">página da versão</a></p>';
+  $('fwRoleField').hidden=!d.roles;if(d.roles)fwFill($('fwRole'),d.roles,d.role||body.role);
+  const options=d.options||(d.manual_model||d.candidates?.length>1?d.candidates:null);
+  $('fwModelField').hidden=!(options&&options.length)&&!keepModel;
+  if(options&&options.length)fwFill($('fwModel'),[{id:'',label:'— escolha o modelo —'}].concat(options),keepModel||d.selected?.id||'');
+  $('fwWarnings').innerHTML=(d.warnings||[]).map(w=>'<div class="fwWarn">⚠ '+esc(w)+'</div>').join('');
+  if(d.release.notes){$('fwNotes').textContent=d.release.notes;$('fwNotesTitle').textContent='Notas da versão '+d.release.version;$('fwNotesBox').hidden=false;}
+  if(d.plan){
+   $('fwConfirmText').textContent=d.confirmation+'\nArquivos: '+d.plan.writes.map(w=>w.name+(w.offset?' @ '+w.offset:'')).join(', ');
+   $('fwAcceptEraseRow').hidden=!d.plan.erases_config;$('fwAcceptPreRow').hidden=d.plan.channel==='stable';$('fwAcceptManualRow').hidden=!d.plan.manual_model;
+   $('fwPortField').hidden=!d.needs_port;
+   if(d.needs_port){try{const ports=(await api('/api/ports')).data;fwFill($('fwPort'),[{id:'',label:'— escolha a porta —'}].concat(ports.map(p=>({id:p.device,label:p.device+' · '+(p.description||'')}))));}catch(e){}}
+   $('fwConfirmBox').hidden=false;fwUpdateStart();
+  }
+ }catch(e){$('fwInfo').innerHTML='<div class="fwWarn">'+esc(e.message)+'</div>';}
+ finally{$('fwCheckBtn').disabled=false;}
+}
+function fwUpdateStart(){
+ const p=fwCheck?.plan;if(!p){$('fwStart').disabled=true;return;}
+ $('fwStart').disabled=!($('fwConfirmed').checked&&(!p.erases_config||$('fwAcceptErase').checked)&&(p.channel==='stable'||$('fwAcceptPre').checked)&&
+  (!p.manual_model||$('fwAcceptManual').checked)&&(!fwCheck.needs_port||$('fwPort').value));
+}
+['fwConfirmed','fwAcceptErase','fwAcceptPre','fwAcceptManual','fwPort'].forEach(id=>$(id).addEventListener('change',fwUpdateStart));
+['fwSource','fwMode','fwAlpha','fwRole'].forEach(id=>$(id).addEventListener('change',()=>{if(id==='fwSource'){$('fwModelField').hidden=true;$('fwRoleField').hidden=true;}fwReset();}));
+$('fwModel').addEventListener('change',()=>{if($('fwModel').value)fwRunCheck(false);});
+$('fwCheckBtn').onclick=()=>fwRunCheck(false);$('fwRefresh').onclick=()=>fwRunCheck(true);
+$('fwStart').onclick=async()=>{
+ const p=fwCheck?.plan;if(!p)return;
+ if(!confirm('Gravar o firmware '+p.version+' em '+p.display+'?\n\nNão desconecte o cabo nem feche o Analyzer até terminar.'))return;
+ try{
+  const st=(await api('/api/firmware/start',{token:fwCheck.token,confirmed:$('fwConfirmed').checked,accept_erase:$('fwAcceptErase').checked,
+   accept_prerelease:$('fwAcceptPre').checked,accept_manual_model:$('fwAcceptManual').checked,port:$('fwPortField').hidden?null:$('fwPort').value,
+   backup_app:$('fwBackupApp').checked,backup_radio:$('fwBackupRadio').checked})).data;
+  $('fwConfirmBox').hidden=true;fwShowStatus(st);fwPoll();
+ }catch(e){notify('Firmware: '+e.message,true);$('fwWarnings').innerHTML='<div class="fwWarn">'+esc(e.message)+'</div>';}
+};
+function fwShowStatus(st){
+ $('fwProgressBox').hidden=false;$('fwProgress').value=st.progress||0;
+ $('fwPhase').textContent=(FW_PHASES[st.phase]||st.phase)+' · '+(st.progress||0)+'% · '+(st.message||'');
+ $('fwRecovery').textContent=st.phase==='error'?(st.recovery||''):'';
+ $('fwLog').textContent=(st.log||[]).join('\n');$('fwLog').scrollTop=1e9;
+ $('fwCancel').hidden=!st.busy||['flashing','copying','reconnecting'].includes(st.phase);
+ $('fwClose').disabled=!!st.busy&&['flashing','copying'].includes(st.phase);
+}
+function fwPoll(){clearTimeout(fwTimer);fwTimer=setTimeout(async()=>{try{const st=(await api('/api/firmware/status')).data;fwShowStatus(st);
+ if(st.busy)fwPoll();else{notify(st.phase==='done'?'Firmware gravado.':'Firmware: '+(st.error||st.message),st.phase!=='done');}}catch(e){fwPoll();}},1000);}
+$('fwCancel').onclick=async()=>{try{fwShowStatus((await api('/api/firmware/cancel',{})).data);}catch(e){notify(e.message,true);}};
+$('fwClose').onclick=()=>$('firmwareDialog').close();
+$('mapToolFirmware').onclick=openFirmwareTool;
 document.addEventListener('pointerdown',ev=>{
  if(!$('mapToolsPanel').hidden&&!$('mapToolsPanel').contains(ev.target)&&
     !$('mapToolsBtn').contains(ev.target))toggleToolsPanel(false);

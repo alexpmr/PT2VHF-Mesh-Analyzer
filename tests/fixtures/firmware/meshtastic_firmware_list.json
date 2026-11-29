@@ -1,0 +1,37 @@
+{
+ "releases": {
+  "stable": [
+   {
+    "id": "v2.7.26.54e0d8d",
+    "title": "Meshtastic Firmware 2.7.26.54e0d8d Beta",
+    "page_url": "https://github.com/meshtastic/firmware/releases/tag/v2.7.26.54e0d8d",
+    "zip_url": "https://github.com/meshtastic/firmware/releases/download/v2.7.26.54e0d8d/firmware-2.7.26.54e0d8d.json",
+    "release_notes": "> [!WARNING]\r\n> If you encounter touch screen accuracy issues on a T-Deck, please run the screen calibration in MUI tools.\r\n\r\n## 🐛 Bug fixes and maintenance\r\n\r\n- Lora led rx by @jp-bennett in https://"
+   },
+   {
+    "id": "v2.7.15.567b8ea",
+    "title": "Meshtastic Firmware 2.7.15.567b8ea Beta",
+    "page_url": "https://github.com/meshtastic/firmware/releases/tag/v2.7.15.567b8ea",
+    "zip_url": "https://github.com/meshtastic/firmware/releases/download/v2.7.15.567b8ea/firmware-esp32-2.7.15.567b8ea.zip",
+    "release_notes": "> [!WARNING]\r\n> If you experience immediate bluetooth pairing failures or failure to fully boot after updating, this likely indicates that you need to perform a full erase and flash. Consider backing "
+   }
+  ],
+  "alpha": [
+   {
+    "id": "v2.8.2.d5f1619",
+    "title": "Meshtastic Firmware 2.8.2.d5f1619 Alpha",
+    "page_url": "https://github.com/meshtastic/firmware/releases/tag/v2.8.2.d5f1619",
+    "zip_url": "https://github.com/meshtastic/firmware/releases/download/v2.8.2.d5f1619/firmware-2.8.2.d5f1619.json",
+    "release_notes": "> [!IMPORTANT]\r\n> **XEdDSA signing policy has changed.** In Compatible mode, nodes no longer sign packets; AES-CCM now takes precedence, and Strict mode gains exemptions. Review your signing settings "
+   }
+  ]
+ },
+ "pullRequests": [
+  {
+   "id": "12544",
+   "title": "Fix to Rebroadcast Timings to Reduce Collision and Message Drop",
+   "page_url": "https://github.com/meshtastic/firmware/pull/12544",
+   "zip_url": "https://discord.com/invite/meshtastic"
+  }
+ ]
+}

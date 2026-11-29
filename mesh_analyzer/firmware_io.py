@@ -8,18 +8,15 @@ bootloader (toque de 1200 bps), copiar UF2 e chamar o esptool.
 from __future__ import annotations
 
 import hashlib
-import io
 import json
 import os
 from pathlib import Path
 import re
-import shutil
 import ssl
 import string
 import sys
 import time
 import urllib.request
-import zipfile
 
 from . import firmware
 
@@ -77,16 +74,16 @@ def fetch_json(url, opener=None, timeout=20):
     return json.loads(data.decode("utf-8"))
 
 
-def sha256_file(path):
-    h = hashlib.sha256()
+def sha256_file(path, algorithm="sha256"):
+    h = hashlib.new(algorithm)
     with open(path, "rb") as f:
         for chunk in iter(lambda: f.read(1 << 20), b""):
             h.update(chunk)
     return h.hexdigest()
 
 
-def verify_file(path, size=None, sha256=None):
-    """Confere tamanho e SHA-256 publicados; levanta ValueError se divergir."""
+def verify_file(path, size=None, sha256=None, md5=None):
+    """Confere tamanho, SHA-256 e md5 publicados; levanta ValueError se divergir."""
     path = Path(path)
     if size is not None and path.stat().st_size != int(size):
         raise ValueError("Tamanho do arquivo diferente do publicado")
@@ -95,6 +92,11 @@ def verify_file(path, size=None, sha256=None):
             raise ValueError("SHA-256 publicado inválido")
         if sha256_file(path) != str(sha256).lower():
             raise ValueError("SHA-256 divergente: o arquivo foi descartado")
+    if md5:
+        if not re.fullmatch(r"[0-9a-f]{32}", str(md5).lower()):
+            raise ValueError("md5 publicado inválido")
+        if sha256_file(path, "md5") != str(md5).lower():
+            raise ValueError("md5 divergente: o arquivo foi descartado")
     return True
 
 
@@ -105,8 +107,8 @@ def cache_dir(profile):
 
 
 def download(url, dest, size=None, sha256=None, report=None, cancelled=None,
-             opener=None, max_size=MAX_DOWNLOAD):
-    """Baixa ``url`` para ``dest`` (via .part) e confere tamanho/SHA-256.
+             opener=None, max_size=MAX_DOWNLOAD, md5=None):
+    """Baixa ``url`` para ``dest`` (via .part) e confere tamanho, SHA-256 e md5.
 
     Se ``dest`` já existe e confere, reaproveita o cache sem rede.
     """
@@ -114,8 +116,8 @@ def download(url, dest, size=None, sha256=None, report=None, cancelled=None,
     dest = Path(dest)
     if dest.is_file():
         try:
-            verify_file(dest, size, sha256)
-            if size is not None or sha256:
+            verify_file(dest, size, sha256, md5)
+            if sha256 or md5:
                 if report:
                     report(dest.stat().st_size, dest.stat().st_size)
                 return {"path": str(dest), "cached": True, "sha256": sha256_file(dest)}
@@ -125,6 +127,7 @@ def download(url, dest, size=None, sha256=None, report=None, cancelled=None,
     dest.parent.mkdir(parents=True, exist_ok=True)
     partial = Path(str(dest) + ".part")
     h = hashlib.sha256()
+    h5 = hashlib.md5()
     count = 0
     try:
         req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
@@ -143,6 +146,7 @@ def download(url, dest, size=None, sha256=None, report=None, cancelled=None,
                 if count > max_size:
                     raise ValueError("Arquivo de firmware maior que o limite seguro")
                 h.update(chunk)
+                h5.update(chunk)
                 out.write(chunk)
                 if report:
                     report(count, total or size or 0)
@@ -151,30 +155,12 @@ def download(url, dest, size=None, sha256=None, report=None, cancelled=None,
             raise ValueError("Tamanho do arquivo diferente do publicado")
         if sha256 and digest != str(sha256).lower():
             raise ValueError("SHA-256 divergente: o arquivo foi descartado")
+        if md5 and h5.hexdigest() != str(md5).lower():
+            raise ValueError("md5 divergente: o arquivo foi descartado")
         os.replace(partial, dest)
         return {"path": str(dest), "cached": False, "sha256": digest}
     finally:
         partial.unlink(missing_ok=True)
-
-
-def extract_from_zip(zip_path, member, dest):
-    """Extrai um único arquivo de um .zip de release, sem caminhos relativos."""
-    name = Path(member).name
-    if name != member or not re.fullmatch(r"[A-Za-z0-9_.+-]+", name):
-        raise ValueError("Nome de arquivo inválido no pacote")
-    with zipfile.ZipFile(zip_path) as zf:
-        matches = [i for i in zf.infolist() if Path(i.filename).name == name and not i.is_dir()]
-        if not matches:
-            raise LookupError("Arquivo " + name + " não está no pacote da versão")
-        info = matches[0]
-        if info.file_size > MAX_DOWNLOAD:
-            raise ValueError("Arquivo grande demais dentro do pacote")
-        dest = Path(dest)
-        tmp = Path(str(dest) + ".part")
-        with zf.open(info) as src, tmp.open("wb") as out:
-            shutil.copyfileobj(src, out)
-        os.replace(tmp, dest)
-    return str(dest)
 
 
 # --- bootloader e UF2 -----------------------------------------------------------
@@ -278,7 +264,13 @@ def copy_uf2(source, drive, report=None):
 
 # --- esptool --------------------------------------------------------------------
 
-class _ProgressLogger:
+try:  # esptool 5: loggers personalizados herdam de TemplateLogger
+    from esptool.logger import TemplateLogger as _LoggerBase
+except Exception:  # esptool ausente: a gravação ESP32 avisa na hora de usar
+    _LoggerBase = object
+
+
+class _ProgressLogger(_LoggerBase):
     """Logger do esptool 5 que repassa a barra de progresso e guarda as mensagens."""
 
     def __init__(self, report=None, lines=None):
@@ -330,31 +322,31 @@ class _ProgressLogger:
         self._add(message)
         raise RuntimeError(str(message))
 
-    def __getattr__(self, name):
-        return lambda *a, **k: None
 
 
 def run_esptool(argv, report=None, lines=None):
     """Executa o esptool no mesmo processo (funciona também no executável empacotado)."""
-    import esptool
-    from esptool.logger import log
-    custom = _ProgressLogger(report, lines)
-    previous = getattr(type(log), "instance", None)
     try:
-        log.set_logger(custom)
+        import esptool
+        from esptool.logger import log
+    except Exception as exc:
+        raise RuntimeError("esptool não está disponível neste aplicativo (" + type(exc).__name__ + ")")
+    custom = _ProgressLogger(report, lines)
+    try:
+        from esp_pylib.logger import EspLog
+        previous = EspLog.instance
     except Exception:
-        pass
+        EspLog, previous = None, None
+    log.set_logger(custom)
     try:
         esptool.main(list(argv))
     except SystemExit as exc:
         if exc.code not in (0, None):
             raise RuntimeError("esptool terminou com código " + str(exc.code))
     finally:
-        try:
-            if previous is not None:
-                log.set_logger(previous)
-        except Exception:
-            pass
+        # Devolve o logger padrão do esptool (o adaptador instalado não tem set_logger).
+        if EspLog is not None:
+            EspLog.instance = previous
     return custom.lines
 
 
@@ -374,9 +366,3 @@ def write_json(path, data):
     os.replace(tmp, path)
     return str(path)
 
-
-def read_bytes_limited(stream, limit):
-    data = stream.read(limit + 1)
-    if len(data) > limit:
-        raise ValueError("Conteúdo grande demais")
-    return io.BytesIO(data)
