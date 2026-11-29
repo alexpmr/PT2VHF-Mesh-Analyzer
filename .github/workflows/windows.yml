@@ -58,7 +58,7 @@ jobs:
         run: |
           npm install --prefix "$env:RUNNER_TEMP/mesh-ui-deps" playwright@1.58.2
           $env:NODE_PATH = "$env:RUNNER_TEMP/mesh-ui-deps/node_modules"
-          foreach ($name in 'test_ui_v0634','test_ui_v0636','test_ui_v0637','test_ui_v0638','test_ui_v0639','test_ui_v0640','test_ui_v0641','test_ui_v0645','test_ui_v0646','test_ui_v0647','test_ui_v0648','test_ui_v0651','test_ui_v0654','test_ui_v0655') {
+          foreach ($name in 'test_ui_v0634','test_ui_v0636','test_ui_v0637','test_ui_v0638','test_ui_v0639','test_ui_v0640','test_ui_v0641','test_ui_v0645','test_ui_v0646','test_ui_v0647','test_ui_v0648','test_ui_v0651','test_ui_v0654','test_ui_v0655','test_ui_firmware') {
             $out = node "scripts/$name.cjs" 2>&1 | Out-String
             $code = $LASTEXITCODE
             Write-Host $out
@@ -98,7 +98,7 @@ jobs:
       - name: Compilar EXE Windows 10/11 x64
         shell: pwsh
         run: |
-          python -m PyInstaller --noconfirm --clean --onefile --windowed --name PT2VHF-Mesh-Analyzer --icon branding/mesh-analyzer.ico --add-data 'branding/mesh_analyzer_logo.png.b64;branding' --add-data 'branding/mesh-analyzer.ico;branding' --add-data 'mesh_analyzer/ui.html;mesh_analyzer' --collect-submodules meshtastic --collect-submodules bleak --collect-submodules zeroconf --collect-submodules paho --collect-submodules pubsub --collect-all webview --hidden-import serial.tools.list_ports --collect-data certifi --collect-submodules truststore launch.py
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name PT2VHF-Mesh-Analyzer --icon branding/mesh-analyzer.ico --add-data 'branding/mesh_analyzer_logo.png.b64;branding' --add-data 'branding/mesh-analyzer.ico;branding' --add-data 'mesh_analyzer/ui.html;mesh_analyzer' --collect-submodules meshtastic --collect-submodules bleak --collect-submodules zeroconf --collect-submodules paho --collect-submodules pubsub --collect-all webview --collect-all esptool --collect-all esp_pylib --hidden-import serial.tools.list_ports --collect-data certifi --collect-submodules truststore launch.py
           if (!(Test-Path 'dist/PT2VHF-Mesh-Analyzer.exe')) { throw 'EXE ausente' }
           $archive = & python -c "import zipfile; from pathlib import Path; from PyInstaller.archive.readers import CArchiveReader; a=CArchiveReader('dist/PT2VHF-Mesh-Analyzer.exe'); print('1' if any('branding/mesh-analyzer.ico' in key.replace('\\','/') for key in a.toc.keys()) else '0')"
           if ($archive.Trim() -ne '1') { throw 'ICO nativo nao empacotado no EXE PyInstaller' }
@@ -108,6 +108,11 @@ jobs:
         run: |
           $p = Start-Process -FilePath 'dist/PT2VHF-Mesh-Analyzer.exe' -ArgumentList '--check-https' -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "EXE empacotado nao abriu HTTPS do site oficial (codigo $($p.ExitCode))" }
+      - name: Conferir esptool empacotado no EXE (#223)
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath 'dist/PT2VHF-Mesh-Analyzer.exe' -ArgumentList '--firmware-selftest' -Wait -PassThru -NoNewWindow
+          if ($p.ExitCode -ne 0) { throw 'esptool nao funciona no EXE empacotado' }
       - name: Testar atualizador com EXE Portable real
         shell: pwsh
         run: |
@@ -172,8 +177,10 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Compilar executável Linux x64
         run: |
-          python -m PyInstaller --noconfirm --clean --onefile --name PT2VHF-Mesh-Analyzer --add-data 'branding/mesh_analyzer_logo.png.b64:branding' --add-data 'mesh_analyzer/ui.html:mesh_analyzer' --collect-submodules meshtastic --collect-submodules bleak --collect-submodules zeroconf --collect-submodules paho --collect-submodules pubsub --hidden-import serial.tools.list_ports --collect-data certifi --collect-submodules truststore launch.py
+          python -m PyInstaller --noconfirm --clean --onefile --name PT2VHF-Mesh-Analyzer --add-data 'branding/mesh_analyzer_logo.png.b64:branding' --add-data 'mesh_analyzer/ui.html:mesh_analyzer' --collect-submodules meshtastic --collect-submodules bleak --collect-submodules zeroconf --collect-submodules paho --collect-submodules pubsub --collect-all esptool --collect-all esp_pylib --hidden-import serial.tools.list_ports --collect-data certifi --collect-submodules truststore launch.py
           test -x dist/PT2VHF-Mesh-Analyzer
+      - name: Conferir esptool empacotado no Linux (#223)
+        run: dist/PT2VHF-Mesh-Analyzer --firmware-selftest
       - name: Testar executável Linux (API local)
         run: |
           dist/PT2VHF-Mesh-Analyzer --headless --no-browser --port 8797 --data-dir "$RUNNER_TEMP/mesh-linux" &
@@ -256,7 +263,7 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Compilar aplicativo macOS (${{ matrix.arch }})
         run: |
-          python -m PyInstaller --noconfirm --clean --windowed --name "PT2VHF Mesh Analyzer" --osx-bundle-identifier br.pt2vhf.meshanalyzer --icon branding/mesh-analyzer.png --add-data 'branding/mesh_analyzer_logo.png.b64:branding' --add-data 'mesh_analyzer/ui.html:mesh_analyzer' --collect-submodules meshtastic --collect-submodules bleak --collect-submodules zeroconf --collect-submodules paho --collect-submodules pubsub --collect-all webview --hidden-import serial.tools.list_ports --collect-data certifi --collect-submodules truststore launch.py
+          python -m PyInstaller --noconfirm --clean --windowed --name "PT2VHF Mesh Analyzer" --osx-bundle-identifier br.pt2vhf.meshanalyzer --icon branding/mesh-analyzer.png --add-data 'branding/mesh_analyzer_logo.png.b64:branding' --add-data 'mesh_analyzer/ui.html:mesh_analyzer' --collect-submodules meshtastic --collect-submodules bleak --collect-submodules zeroconf --collect-submodules paho --collect-submodules pubsub --collect-all webview --collect-all esptool --collect-all esp_pylib --hidden-import serial.tools.list_ports --collect-data certifi --collect-submodules truststore launch.py
           app="dist/PT2VHF Mesh Analyzer.app"
           test -d "$app"
           # Bluetooth LE (bleak) exige a descrição de uso no Info.plist.
@@ -264,6 +271,8 @@ jobs:
           plutil -replace CFBundleShortVersionString -string "$(cat VERSION)" "$app/Contents/Info.plist"
           codesign --force --deep --sign - "$app"
           codesign --verify --deep "$app"
+      - name: Conferir esptool empacotado no macOS (#223)
+        run: '"dist/PT2VHF Mesh Analyzer.app/Contents/MacOS/PT2VHF Mesh Analyzer" --firmware-selftest'
       - name: Testar aplicativo macOS (API local)
         run: |
           "dist/PT2VHF Mesh Analyzer.app/Contents/MacOS/PT2VHF Mesh Analyzer" --headless --no-browser --port 8798 --data-dir "$RUNNER_TEMP/mesh-mac" &

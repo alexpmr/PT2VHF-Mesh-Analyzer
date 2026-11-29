@@ -58,7 +58,7 @@ const path=require('path');
    return {open:!$('messageSearchResults').hidden,mark:$('messageSearchResults').querySelector('mark')?.textContent};});
   // #174: canais secundários no seletor e no gerenciador.
   out.channels=await page.evaluate(async()=>{await refreshChannels();const opts=[...$('messageChannel').options].map(o=>o.textContent);
-   await openChannelManager();const d=document.querySelector('dialog.messageContextDialog');const txt=d.textContent;d.querySelector('[data-chan-close]').click();
+   await openChannelManager();const d=[...document.querySelectorAll('dialog.messageContextDialog')].find(x=>x.querySelector('[data-chan-close]'));const txt=d.textContent;d.querySelector('[data-chan-close]').click();
    return {opts:opts.slice(0,2),dialog:txt.includes('Equipe')&&!!d};});
   // #172/#173: cartão de mensagens automáticas.
   out.msgauto=await page.evaluate(async()=>{await setView('automations');await new Promise(r=>setTimeout(r,300));

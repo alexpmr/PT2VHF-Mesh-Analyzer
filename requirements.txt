@@ -9,6 +9,7 @@ meshcore>=2.3,<3  # #185: rádios MeshCore Companion (USB, BLE e TCP)
 # #218: HTTPS no app empacotado (macOS sem CAs no OpenSSL embutido).
 truststore>=0.10,<1  # CAs do sistema: Keychain (macOS), repositório do Windows, /etc/ssl (Linux)
 certifi>=2024.7.4  # CAs Mozilla como alternativa; sem teto para não congelar a lista de CAs
+esptool>=5.1,<6  # #223: gravação de firmware ESP32 (Ferramentas → Atualização de firmware), usado no mesmo processo
 # Offline technical PDF generation
 reportlab>=4.2,<5
 

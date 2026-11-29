@@ -174,6 +174,31 @@ def radios_available(db, sources):
 
 def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates=None, updater=None, shutdown=None, ready_event=None, automation=None, discovery=None, watcher=None, autoadd=None, restart=None, alerts=None, msgauto=None, bridge=None):
     elevation_cache=[]
+    firmware_service=[]
+    def firmware():
+        # #223: Ferramentas → Atualização de firmware.
+        if not firmware_service:
+            from .firmware_service import FirmwareService
+            firmware_service.append(FirmwareService(db,sources,profile_dir()))
+        return firmware_service[0]
+    def firmware_post(path,payload):
+        from .firmware_service import public_check
+        svc=firmware()
+        try:
+            if path=="/api/firmware/check":
+                if payload.get("refresh"):svc.refresh()
+                return public_check(svc.check(int(payload.get("source_id") or 0),
+                    channel=str(payload.get("channel") or "stable"),model=payload.get("model") or None,
+                    role=payload.get("role") or None,mode=str(payload.get("mode") or "update")))
+            if path=="/api/firmware/start":return svc.start(payload)
+            return svc.cancel()
+        except PermissionError as exc:
+            return {"success":False,"error":str(exc),"needs_confirmation":True}
+        except (urllib.error.URLError,TimeoutError,OSError) as exc:
+            reason=getattr(exc,"reason",exc)
+            text=str(reason)
+            if "CERTIFICATE_VERIFY_FAILED" in text:text="certificado HTTPS não reconhecido"
+            return {"success":False,"error":"Catálogo oficial de firmware indisponível: "+text[:160]}
     def elevations():
         # #179/#180: elevações do terreno com cache no SQLite.
         if not elevation_cache:
@@ -428,6 +453,8 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                     self._json({"success":True,"data":sources.radio_config(source_id)})
                 elif path == "/api/update/latest":
                     self._json(updates.status() if updates else latest_release())
+                elif path == "/api/firmware/status":
+                    self._json(firmware().status())
                 elif path == "/api/update/progress":
                     self._json(updater.status() if updater else {"success":False,"error":"Atualizador indisponível"})
                 elif path == "/api/update/notice":
@@ -666,6 +693,9 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                     self._json({"success":True,"settings":data})
                 elif path == "/api/preferences/map":
                     self._json({"success":True,"settings":db.save_ui_preferences(payload)})
+                elif path in ("/api/firmware/check","/api/firmware/start","/api/firmware/cancel"):
+                    result=firmware_post(path,payload)
+                    self._json(result,200 if result.get("success") else 409)
                 elif path == "/api/update/check":
                     self._json(updates.check(force=True) if updates else latest_release(force=True))
                 elif path == "/api/update/prepare":
@@ -988,10 +1018,17 @@ def main(argv=None):
     parser.add_argument("--headless",action="store_true",
                         help="Executar sem janela desktop (automação/testes)")
     parser.add_argument("--data-dir",default=None)
+    parser.add_argument("--firmware-selftest",action="store_true",
+                        help="Conferir se o esptool está empacotado e sair (#223)")
     parser.add_argument("--check-https",action="store_true",
                         help="Testar HTTPS até o site oficial e sair (diagnóstico/CI)")
     opts=parser.parse_args(argv)
     if opts.check_https:return check_https()
+    if opts.firmware_selftest:
+        from .firmware_io import run_esptool
+        lines=run_esptool(["version"])
+        if sys.stdout:print("firmware-selftest esptool "+" | ".join(lines))
+        return 0 if lines else 1
     # #160: no container o servidor escuta em 0.0.0.0 *dentro* do container
     # para o mapeamento de porta funcionar; a checagem de Host (só localhost)
     # e o token CSRF continuam valendo, então a rede local segue bloqueada.
