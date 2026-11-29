@@ -12,6 +12,7 @@ import signal
 import sys
 import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import webbrowser
@@ -20,6 +21,7 @@ from pathlib import Path
 
 from . import __version__
 from .database import Database, profile_dir
+from .net import reason as net_reason, ssl_context
 from .analytics import calculate, parse_filters
 from .transports import SourceManager, available_serial_ports
 
@@ -37,7 +39,7 @@ def latest_release(force=False):
         request = urllib.request.Request(
             OFFICIAL_API, headers={"User-Agent":"PT2VHF-Mesh-Analyzer/"+__version__,
                                    "Accept":"application/json"})
-        with urllib.request.urlopen(request, timeout=9) as response:
+        with urllib.request.urlopen(request, timeout=9, context=ssl_context()) as response:
             if response.geturl() != OFFICIAL_API:
                 raise ValueError("Redirecionamento não autorizado na API oficial")
             info = json.load(response)
@@ -120,7 +122,7 @@ class ReleaseMonitor:
                 self._result=result
                 self._error=None
             except Exception as exc:
-                self._error=str(exc)[:200]
+                self._error=net_reason(exc)[:200]
             self._at=time.time()
             return self.status()
         finally:
@@ -948,6 +950,33 @@ def run(host="127.0.0.1", port=8789, launch_browser=None, database=None,
             db.close()
 
 
+def check_https():
+    """#218: abrir a API oficial com o contexto TLS do app; 0 = certificado aceito."""
+    from .net import ssl_backend
+    from .updater import OFFICIAL_API
+    try:
+        import certifi
+        bundle=certifi.where()
+        bundle+=" (presente)" if os.path.isfile(bundle) else " (AUSENTE)"
+    except Exception as exc:
+        bundle="indisponível: "+str(exc)
+    print("TLS: CAs via "+ssl_backend()+"; certifi "+bundle,flush=True)
+    request=urllib.request.Request(OFFICIAL_API,headers={"User-Agent":"PT2VHF-Mesh-Analyzer/"+__version__})
+    try:
+        with urllib.request.urlopen(request,timeout=20,context=ssl_context()) as response:
+            response.read(256)
+    except urllib.error.HTTPError as exc:
+        # Resposta HTTP (ex.: 429 por limite de uso) só chega depois do
+        # handshake TLS com certificado verificado: o objetivo do teste foi atingido.
+        print("HTTPS ok (certificado verificado); servidor respondeu HTTP %d"%exc.code,flush=True)
+        return 0
+    except Exception as exc:
+        print("HTTPS falhou: "+net_reason(exc),flush=True)
+        return 2
+    print("HTTPS ok: "+OFFICIAL_API,flush=True)
+    return 0
+
+
 def main(argv=None):
     parser=argparse.ArgumentParser(description="PT2VHF Mesh Analyzer v"+__version__)
     container=in_container()
@@ -959,7 +988,10 @@ def main(argv=None):
     parser.add_argument("--headless",action="store_true",
                         help="Executar sem janela desktop (automação/testes)")
     parser.add_argument("--data-dir",default=None)
+    parser.add_argument("--check-https",action="store_true",
+                        help="Testar HTTPS até o site oficial e sair (diagnóstico/CI)")
     opts=parser.parse_args(argv)
+    if opts.check_https:return check_https()
     # #160: no container o servidor escuta em 0.0.0.0 *dentro* do container
     # para o mapeamento de porta funcionar; a checagem de Host (só localhost)
     # e o token CSRF continuam valendo, então a rede local segue bloqueada.

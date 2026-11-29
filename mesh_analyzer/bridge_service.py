@@ -26,6 +26,7 @@ from collections import deque
 from . import bridge as core
 from .bridge import BridgeCore, BridgeMessage, Outbox
 from .database import now_ms
+from .net import ssl_context
 
 LOG = logging.getLogger("pt2vhf.mesh.bridge")
 RADIO_ENDPOINTS = ("meshtastic", "meshcore")
@@ -118,7 +119,7 @@ class MqttBridgeLink:
         if self.username:
             client.username_pw_set(self.username, self.password)
         if self.tls:
-            client.tls_set()
+            client.tls_set_context(ssl_context())  # #218: CAs também no .app do macOS
         client.reconnect_delay_set(self.RECONNECT_S, self.RECONNECT_S)
         return client
 
