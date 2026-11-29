@@ -11,6 +11,7 @@ from typing import Any
 from .database import Database, now_ms
 from .node_roles import normalize_role, decoded_user
 from .topology import extract_topology
+from .net import ssl_context
 
 
 def number(value):
@@ -910,7 +911,7 @@ class SourceManager:
         connected=threading.Event()
         client=mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
         if conf.get("username"):client.username_pw_set(conf["username"],conf.get("password") or None)
-        if conf.get("tls"):client.tls_set()
+        if conf.get("tls"):client.tls_set_context(ssl_context())
         def on_connect(client,userdata,flags,reason_code,properties):
             if reason_code==0:
                 client.subscribe(conf["topic"],qos=0)

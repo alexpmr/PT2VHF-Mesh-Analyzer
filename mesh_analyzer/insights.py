@@ -15,6 +15,7 @@ import math
 import urllib.request
 
 from .database import now_ms
+from .net import reason, ssl_context
 from .topology import extract_topology
 
 REPEATER_ROLES = ("ROUTER", "REPEATER", "ROUTER_LATE", "ROUTER_CLIENT")
@@ -222,11 +223,11 @@ def _fetch_elevations(points):
     lons = ",".join("%.5f" % p[1] for p in points)
     url = "https://api.open-meteo.com/v1/elevation?latitude=" + lats + "&longitude=" + lons
     try:
-        with urllib.request.urlopen(url, timeout=15) as resp:
+        with urllib.request.urlopen(url, timeout=15, context=ssl_context()) as resp:
             values = [float(x) for x in json.loads(resp.read())["elevation"]]
     except Exception as exc:
         raise RuntimeError("Não foi possível consultar as elevações do terreno (Open-Meteo). "
-                           "Verifique a conexão com a internet.") from exc
+                           "Verifique a conexão com a internet. (" + reason(exc) + ")") from exc
     if len(values) != len(points):
         raise RuntimeError("Resposta de elevação incompleta")
     return values

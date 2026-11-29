@@ -12,7 +12,6 @@ import json
 import os
 from pathlib import Path
 import re
-import ssl
 import string
 import sys
 import time
@@ -26,26 +25,12 @@ MAX_JSON = 8 * 1024 * 1024
 
 
 def ssl_context():
-    """Contexto HTTPS com verificação sempre ligada (ver #218).
+    """Mesmo contexto HTTPS do resto do app (#218): truststore → certifi → padrão.
 
-    Usa as CAs do sistema; se o Python não tiver nenhuma (Python do python.org
-    no macOS sem ``Install Certificates.command``), usa o certifi quando
-    estiver instalado. Nunca desliga a verificação.
+    Verificação sempre ligada; ver ``mesh_analyzer/net.py``.
     """
-    ctx = ssl.create_default_context()
-    try:
-        empty = not ctx.cert_store_stats().get("x509_ca")
-    except Exception:
-        empty = False
-    if empty:
-        try:
-            import certifi
-            ctx.load_verify_locations(cafile=certifi.where())
-        except Exception:
-            pass
-    ctx.check_hostname = True
-    ctx.verify_mode = ssl.CERT_REQUIRED
-    return ctx
+    from .net import ssl_context as shared
+    return shared()
 
 
 class _NoUnapprovedRedirect(urllib.request.HTTPRedirectHandler):

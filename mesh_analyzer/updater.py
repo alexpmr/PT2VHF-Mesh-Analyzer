@@ -18,6 +18,8 @@ import time
 import urllib.request
 import zipfile
 
+from .net import ssl_context
+
 OFFICIAL_SITE = "https://www.pt2vhf.com"
 OFFICIAL_API = OFFICIAL_SITE + "/update.php?product=mesh"
 RELEASE_BASE = OFFICIAL_SITE + "/downloads/mesh-analyzer/"
@@ -262,7 +264,7 @@ def stream_verified(url, dest, expected_sha, max_size=MAX_SIZE, report=None, can
     count = 0
     try:
         req = urllib.request.Request(url,headers={"User-Agent":"PT2VHF-Mesh-Analyzer-updater"})
-        with urllib.request.urlopen(req,timeout=22) as resp, partial.open("wb") as out:
+        with urllib.request.urlopen(req,timeout=22,context=ssl_context()) as resp, partial.open("wb") as out:
             total = int(resp.headers.get("Content-Length",0))
             if total > max_size:raise ValueError("Pacote excede o tamanho seguro")
             while True:
@@ -393,7 +395,7 @@ class UpdateManager:
                     req=urllib.request.Request(COUNTER_API,data=body,headers={
                         "Content-Type":"application/x-www-form-urlencoded",
                         "User-Agent":"PT2VHF-Mesh-Analyzer-updater"})
-                    with urllib.request.urlopen(req,timeout=4) as response:
+                    with urllib.request.urlopen(req,timeout=4,context=ssl_context()) as response:
                         response.read(64)
             except Exception:
                 pass

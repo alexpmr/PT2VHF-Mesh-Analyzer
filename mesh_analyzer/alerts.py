@@ -10,7 +10,6 @@ from __future__ import annotations
 import json
 import logging
 import smtplib
-import ssl
 import threading
 import time
 import urllib.parse
@@ -18,6 +17,7 @@ import urllib.request
 from email.message import EmailMessage
 
 from .database import now_ms
+from .net import ssl_context
 
 LOG = logging.getLogger(__name__)
 REPEATER_ROLES = {"ROUTER", "REPEATER", "ROUTER_LATE", "ROUTER_CLIENT"}
@@ -252,7 +252,7 @@ class AlertCenter:
             tg = cfg["telegram"]
             data = urllib.parse.urlencode({"chat_id": tg["chat_id"], "text": text}).encode()
             url = "https://api.telegram.org/bot" + urllib.parse.quote(str(tg["token"]), safe=":") + "/sendMessage"
-            with urllib.request.urlopen(urllib.request.Request(url, data=data), timeout=15) as resp:
+            with urllib.request.urlopen(urllib.request.Request(url, data=data), timeout=15, context=ssl_context()) as resp:
                 if resp.status != 200:
                     raise RuntimeError("Telegram HTTP %d" % resp.status)
         elif channel == "email":
@@ -262,7 +262,7 @@ class AlertCenter:
             msg["From"] = em["sender"] or em["user"]
             msg["To"] = em["to"]
             msg.set_content(text)
-            context = ssl.create_default_context()
+            context = ssl_context()
             if em["security"] == "ssl":
                 server = smtplib.SMTP_SSL(em["host"], int(em["port"]), timeout=20, context=context)
             else:

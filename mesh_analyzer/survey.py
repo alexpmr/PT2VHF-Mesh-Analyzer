@@ -21,6 +21,7 @@ import time
 import urllib.request
 
 from .database import now_ms
+from .net import reason as _reason, ssl_context
 
 EARTH_R = 6371000.0
 K_FACTOR = 4 / 3
@@ -170,24 +171,9 @@ TILE_MAX_COUNT = 80           # por consulta; acima disso a zoom diminui
 USER_AGENT = "PT2VHF-Mesh-Analyzer (+https://github.com/alexpmr/PT2VHF-Mesh-Analyzer)"
 
 
-def _reason(exc):
-    """Motivo curto e legível de uma falha de rede."""
-    import urllib.error
-    if isinstance(exc, urllib.error.HTTPError):
-        return "HTTP %d%s" % (exc.code, " (limite de uso do serviço atingido)" if exc.code == 429 else "")
-    if isinstance(exc, urllib.error.URLError):
-        exc = exc.reason
-    text = str(exc) or type(exc).__name__
-    if "CERTIFICATE_VERIFY_FAILED" in text:
-        return "certificado HTTPS não reconhecido (" + text[:80] + ")"
-    if "timed out" in text.lower():
-        return "tempo esgotado"
-    return text[:120]
-
-
 def _http_get(url, timeout=20):
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(request, timeout=timeout) as resp:
+    with urllib.request.urlopen(request, timeout=timeout, context=ssl_context()) as resp:
         return resp.read()
 
 
