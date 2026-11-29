@@ -171,7 +171,7 @@ def radios_available(db, sources):
     return sources.available_radios(ble_seen=seen)
 
 
-def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates=None, updater=None, shutdown=None, ready_event=None, automation=None, discovery=None, watcher=None, autoadd=None, restart=None, alerts=None, msgauto=None):
+def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates=None, updater=None, shutdown=None, ready_event=None, automation=None, discovery=None, watcher=None, autoadd=None, restart=None, alerts=None, msgauto=None, bridge=None):
     elevation_cache=[]
     def elevations():
         # #179/#180: elevações do terreno com cache no SQLite.
@@ -275,7 +275,7 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
             if not self._local_host():return self._error("Host não autorizado",403)
             path=urllib.parse.urlsplit(self.path).path
             try:
-                if path in ("/","/mapa","/nos","/trafego","/mensagens","/estatisticas","/automacoes","/configuracoes","/ajuda") or path.startswith("/estatisticas/") or path.startswith("/configuracoes/"):
+                if path in ("/","/mapa","/nos","/trafego","/mensagens","/estatisticas","/automacoes","/configuracoes","/ajuda") or path.startswith("/estatisticas/") or path.startswith("/configuracoes/") or path.startswith("/ferramentas/"):
                     content=doc.replace("__CSRF_TOKEN__",html.escape(csrf,quote=True)).encode("utf-8")
                     self.send_response(200);self.send_header("Content-Type","text/html; charset=utf-8")
                     self.send_header("X-Frame-Options","DENY")
@@ -283,7 +283,12 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                     self.send_header("Cache-Control","no-cache")
                     self.send_header("Content-Length",str(len(content)));self.end_headers();self.wfile.write(content)
                 elif path == "/health":self._json({"success":True,"version":__version__,"database":"ok","update_nonce":os.environ.get("PT2VHF_UPDATE_NONCE",""),"ui_ready":bool(ready_event and ready_event.is_set())})
-                elif path == "/api/state":self._json({"success":True,"version":__version__,"sources":db.sources(),"connections":sources.snapshot(),"counts":db.stats(view_source(self.path)),"retention":db.retention(),"system":db.system_settings()})
+                elif path == "/api/state":self._json({"success":True,"version":__version__,"sources":db.sources(),"connections":sources.snapshot(),"counts":db.stats(view_source(self.path)),"retention":db.retention(),"system":db.system_settings(),
+                                                     "bridge":bridge.status() if bridge else None})
+                elif path == "/api/bridge":
+                    # #220: configuração, contadores e registro da ponte Meshtastic ⇄ MeshCore.
+                    if not bridge:raise RuntimeError("Ponte indisponível")
+                    self._json({"success":True,"data":bridge.status(log=True)})
                 elif path == "/api/nodes":self._json({"success":True,"data":db.node_rows()})
                 elif path == "/api/nodes/pki":self._json({"success":True,"data":db.node_pki_rows()})
                 elif path == "/api/nodes/hops":self._json({"success":True,"data":db.node_hop_rows()})
@@ -693,6 +698,10 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                     if not automation:raise ValueError("Automação indisponível")
                     self._json({"success":True,"result":automation.tick(
                         dry_run=payload.get("simulate") is True)})
+                elif path == "/api/bridge/config":
+                    if not bridge:raise RuntimeError("Ponte indisponível")
+                    bridge.save(payload)
+                    self._json({"success":True,"data":bridge.status(log=True)})
                 elif path == "/api/messages/send":
                     result=sources.send_text(payload.get("source_id"),payload.get("to_node"),payload.get("text"),payload.get("channel",0))
                     self._json(result,201)
@@ -737,9 +746,12 @@ def run(host="127.0.0.1", port=8789, launch_browser=None, database=None,
     RING.install()  # #198: últimas linhas de log para o diagnóstico
     from .meshcore_data import MeshCoreAutomation
     drivers.meshcore_auto=MeshCoreAutomation(db,drivers)
+    from .bridge_service import BridgeService
+    bridge=BridgeService(db,drivers)  # #220: desligada até o usuário ativar
     server=None
     done=threading.Event()
     try:
+        bridge.start()
         drivers.start()
         # Replay previously archived protobuf/JSON once in a bounded background
         # migration. The record key prevents the same packet from replaying twice.
@@ -804,6 +816,7 @@ def run(host="127.0.0.1", port=8789, launch_browser=None, database=None,
                 if server:
                     server.shutdown()
                     server.server_close()
+                bridge.stop()
                 drivers.close()
                 for t in list(drivers._threads.values()):
                     if t.is_alive() and t is not threading.current_thread():t.join(timeout=2)
@@ -841,7 +854,7 @@ def run(host="127.0.0.1", port=8789, launch_browser=None, database=None,
             else:kwargs["start_new_session"]=True
             subprocess.Popen(command,**kwargs)
             threading.Timer(0.5,request_shutdown).start()
-        handler=build_handler(db,drivers,csrf,doc,updates,updater,request_shutdown,ui_ready_event,automation,discovery,watcher,autoadd,request_restart,alerts,msgauto)
+        handler=build_handler(db,drivers,csrf,doc,updates,updater,request_shutdown,ui_ready_event,automation,discovery,watcher,autoadd,request_restart,alerts,msgauto,bridge)
         for attempt in range(60):
             try:
                 server=ThreadingHTTPServer((host,int(port)),handler)
@@ -931,6 +944,7 @@ def run(host="127.0.0.1", port=8789, launch_browser=None, database=None,
             if server:
                 server.shutdown()
                 server.server_close()
+            bridge.stop()
             drivers.close()
             db.close()
 
