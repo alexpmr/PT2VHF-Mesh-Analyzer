@@ -582,7 +582,8 @@ class SourceManager:
 
     def _radio_busy(self,id):
         """Caller holds self._lock. Outro rádio (que não seja o par da ponte) já está conectado."""
-        return any(k!=id and not self._coexists(id,k) and self._states.get(k,{}).get("status")=="connected"
+        pair=self.bridge_pair()
+        return any(k!=id and not (id in pair and k in pair) and self._states.get(k,{}).get("status")=="connected"
                    and (self.db.source(k) or {}).get("kind")!="mqtt" for k in self._interfaces)
 
     def _blocked_by_priority(self,id):

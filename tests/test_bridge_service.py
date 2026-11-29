@@ -389,3 +389,51 @@ class MqttLinkTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BridgeApiTests(unittest.TestCase):
+    def test_api_le_e_grava_com_csrf(self):
+        import urllib.error
+        import urllib.request
+        from http.server import ThreadingHTTPServer
+        from mesh_analyzer.app import build_handler
+        temp = tempfile.TemporaryDirectory()
+        db = Database(Path(temp.name) / "api.db")
+        mt = db.upsert_source({"name": "MT", "kind": "serial", "config": {"port": "COM1"}})["id"]
+        mc = db.upsert_source({"name": "MC", "kind": "tcp", "config": {"host": "h", "protocol": "meshcore"}})["id"]
+        sources = SourceManager(db)
+        service = BridgeService(db, sources, link_factory=FakeLink)
+        server = ThreadingHTTPServer(("127.0.0.1", 0), build_handler(db, sources, "csrf", "<html/>", bridge=service))
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        url = "http://127.0.0.1:%d" % server.server_address[1]
+        try:
+            with urllib.request.urlopen(url + "/api/bridge") as resp:
+                data = json.loads(resp.read())["data"]
+            self.assertFalse(data["enabled"])
+            self.assertTrue(data["suggested_gateway_id"].endswith("-analyzer"))
+            with urllib.request.urlopen(url + "/api/state") as resp:
+                self.assertFalse(json.loads(resp.read())["bridge"]["enabled"])
+            body = json.dumps({"enabled": True, "gateway_id": "pc-analyzer", "meshtastic_source": mt,
+                               "meshcore_source": mc, "routes": [["meshtastic:0", "meshcore:0"]]}).encode()
+            req = urllib.request.Request(url + "/api/bridge/config", data=body, method="POST",
+                                         headers={"Content-Type": "application/json"})
+            with self.assertRaises(urllib.error.HTTPError) as cm:
+                urllib.request.urlopen(req)
+            self.assertEqual(cm.exception.code, 403)
+            req.add_header("X-PT2VHF-CSRF", "csrf")
+            with urllib.request.urlopen(req) as resp:
+                self.assertTrue(json.loads(resp.read())["data"]["running"])
+            bad = urllib.request.Request(url + "/api/bridge/config", method="POST",
+                                         data=json.dumps({"routes": [["radio:0"]]}).encode(),
+                                         headers={"Content-Type": "application/json", "X-PT2VHF-CSRF": "csrf"})
+            with self.assertRaises(urllib.error.HTTPError) as cm:
+                urllib.request.urlopen(bad)
+            self.assertEqual(cm.exception.code, 400)
+            self.assertTrue(db.bridge_settings()["enabled"])
+        finally:
+            server.shutdown()
+            server.server_close()
+            service.stop()
+            sources.close()
+            db.close()
+            temp.cleanup()
