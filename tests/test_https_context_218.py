@@ -55,7 +55,9 @@ class SslContextTests(unittest.TestCase):
         env = {"SSL_CERT_FILE": "/nao/existe/cert.pem", "SSL_CERT_DIR": "/nao/existe/certs"}
         with mock.patch.dict(sys.modules, {"truststore": None}), \
                 mock.patch.dict("os.environ", env), \
-                mock.patch("ssl.get_default_verify_paths", return_value=MISSING):
+                mock.patch("ssl.get_default_verify_paths", return_value=MISSING), \
+                mock.patch.object(ssl.SSLContext, "_load_windows_store_certs",
+                                  lambda *a: None, create=True):  # Windows: repositório vazio
             # Sem o fallback, o contexto padrão ficaria vazio nesta situação.
             self.assertEqual(ssl.create_default_context().cert_store_stats()["x509_ca"], 0)
             ctx = net.ssl_context()
