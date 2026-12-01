@@ -135,6 +135,7 @@ class ReleaseMonitor:
         return {"success":True,"current":__version__,
                 # #230: OTA automático e o que ele está fazendo agora.
                 "auto_update":settings.get("auto_update",True) is not False,
+                "check_updates":settings.get("check_updates",True) is not False,
                 "auto":self.auto.status() if self.auto else None,
                 "latest":self._result.get("latest") if self._result else None,
                 "available":self._result.get("available") if self._result else None,
@@ -142,19 +143,27 @@ class ReleaseMonitor:
                     "https://www.pt2vhf.com/mesh",
                 "notes":self._result.get("notes","") if self._result else "",
                 "checked_at":self._at or None,
-                "next_check":self._at+minutes*60 if self._at else None,
+                "next_check":self._at+minutes*60 if self._at and settings.get("check_updates",True) is not False else None,
                 "interval_minutes":minutes,"error":self._error,
                 "direct_update":os.name=="nt" and not in_container(),
                 "container":in_container()}
 
     def _loop(self):
         while not self._stop.is_set():
-            delay=max(0,(self._at+self.db.system_settings()["update_minutes"]*60)-time.time()) if self._at else 1
+            settings=self.db.system_settings()
+            if settings.get("check_updates",True) is False:
+                # Busca automática desligada (igual ao SDR Tool 1.0.10): só "Verificar agora"
+                # consulta o site. Religar acorda este laço pelas Configurações.
+                self._wake.wait(60)
+                self._wake.clear()
+                continue
+            delay=max(0,(self._at+settings["update_minutes"]*60)-time.time()) if self._at else 1
             self._wake.wait(delay)
             self._wake.clear()
             if self._stop.is_set():break
-            due=not self._at or time.time()-self._at>=self.db.system_settings()["update_minutes"]*60
-            if due:self.check(force=True)
+            settings=self.db.system_settings()
+            due=not self._at or time.time()-self._at>=settings["update_minutes"]*60
+            if due and settings.get("check_updates",True) is not False:self.check(force=True)
 
 
 def view_source(path):
@@ -891,6 +900,8 @@ def run(host="127.0.0.1", port=8789, launch_browser=None, database=None,
         import base64
         from .branding import brand_image_data_uri
         doc=doc.replace("__PT2VHF_MESH_LOGO__",brand_image_data_uri())
+        from .branding import welcome_banner_data_uri
+        doc=doc.replace("__PT2VHF_WELCOME_BANNER__",welcome_banner_data_uri())
         ui_ready_event=threading.Event()
         shutdown_requested=threading.Event()
         shutdown_started=threading.Event()

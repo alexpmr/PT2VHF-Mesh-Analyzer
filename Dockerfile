@@ -20,7 +20,7 @@ RUN groupadd --system --gid 20 dialout 2>/dev/null || true \
 WORKDIR /app
 COPY launch.py VERSION CHANGELOG.md ./
 COPY mesh_analyzer ./mesh_analyzer
-COPY branding/mesh_analyzer_logo.png.b64 ./branding/
+COPY branding/mesh_analyzer_logo.png.b64 branding/welcome-banner.jpg ./branding/
 ENV PT2VHF_CONTAINER=1 \
     PT2VHF_MESH_DATA=/data \
     PT2VHF_HOST=0.0.0.0 \
