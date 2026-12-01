@@ -13,6 +13,8 @@ from typing import Any
 SOURCE_TYPES = {"serial", "tcp", "ble", "mqtt"}
 RETAIN_KEYS = ("nodes", "packets", "messages", "positions", "traces", "links", "events", "waypoints")
 DEFAULT_RETENTION = {key: 0 for key in RETAIN_KEYS}  # 0: never delete
+# #231: sons do aviso de mensagem recebida (sintetizados na interface, sem arquivos).
+MESSAGE_TONES = ("bip", "duplo", "sino", "cristal", "morse", "suave")
 
 
 def now_ms() -> int:
@@ -429,7 +431,8 @@ class Database:
             "soundDensity","soundMinInterval","soundMaxVoices","soundRouting","soundMessages",
             "soundAlerts","soundStereo","mapAnimateNodes","mapHighlightSource","mapHighlightRelay",
             "mapPulseSeconds","mapAnimationSpeed","mapType","mapRadar","mapRadarOpacity",
-            "mapTerrain","terrainCut","terrainMax","terrainOpacity","terrainColor"}
+            "mapTerrain","terrainCut","terrainMax","terrainOpacity","terrainColor",
+            "msgSoundEnabled","msgSoundPrivate","msgSoundChannel","msgSoundTone","msgSoundVolume"}
         # v0.6.61: o Relevo sombreado foi removido; a preferência antiga é descartada.
         options={k:v for k,v in options.items() if k!="mapHillshade"}
         if set(options)-allowed:raise ValueError("Opção de mapa desconhecida")
@@ -439,12 +442,14 @@ class Database:
             if isinstance(v,str) and len(v)>100:raise ValueError("Valor muito longo em "+k)
         if "mapWindow" in options and options["mapWindow"] not in ("all","1h","12h","24h","7d","30d"):
             raise ValueError("Período do mapa inválido")
+        if "msgSoundTone" in options and options["msgSoundTone"] not in MESSAGE_TONES:
+            raise ValueError("Som de mensagem inválido")
         if "mapType" in options and options["mapType"] not in ("osm","topo","satellite","light","dark"):
             raise ValueError("Tipo de mapa inválido")
         for name,low,high in (("mapMinObservations",1,99999),("mapBrightness",20,150),
              ("mapTerrainMaxSetting",100,9000),("mapRfWidth",1,12),
              ("mapInternetWidth",1,12),("soundVolume",0,100),
-             ("soundMinInterval",40,1000),("soundMaxVoices",1,12),
+             ("soundMinInterval",40,1000),("soundMaxVoices",1,12),("msgSoundVolume",0,100),
              ("terrainCut",0,9000),("terrainMax",100,9000),("terrainOpacity",20,100),
              ("mapRadarOpacity",10,100)):
             if name in options:
@@ -633,6 +638,30 @@ class Database:
         with self._lock,self._db:
             self._db.execute("INSERT INTO settings(key,value) VALUES('retention',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (json.dumps(updated),))
         return updated
+
+    # #229: botão "Limpar" por categoria. Tabelas fixas por categoria; o nome da
+    # tabela nunca vem do cliente. Favoritos, conexões, configurações e retenções ficam.
+    PURGE_TABLES = {"nodes": ("nodes", "node_sources"), "packets": ("packets", "rf_samples"),
+                    "messages": ("messages",), "positions": ("positions",), "traces": ("traces",),
+                    "links": ("links",), "events": ("events",), "waypoints": ("waypoints",)}
+
+    def retention_counts(self):
+        """Quantos registros cada categoria de retenção tem agora (para a confirmação)."""
+        with self._lock:
+            return {key: sum(int(self._db.execute("SELECT COUNT(*) FROM " + table).fetchone()[0])
+                             for table in tables if table != "node_sources")
+                    for key, tables in self.PURGE_TABLES.items()}
+
+    def purge(self, category):
+        """Apaga todos os registros de uma categoria, sem considerar o prazo."""
+        if not isinstance(category, str) or category not in self.PURGE_TABLES:
+            raise ValueError("Categoria de limpeza desconhecida")
+        removed = {}
+        with self._lock, self._db:
+            for table in self.PURGE_TABLES[category]:
+                removed[table] = self._db.execute("DELETE FROM " + table).rowcount
+        removed.pop("node_sources", None)
+        return removed
 
     def cleanup(self):
         removed = {}

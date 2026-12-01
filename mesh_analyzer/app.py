@@ -489,6 +489,7 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                 elif path == "/api/preferences/map":
                     self._json({"success":True,"settings":db.ui_preferences()})
                 elif path == "/api/retention":self._json({"success":True,"data":db.retention()})
+                elif path == "/api/retention/counts":self._json({"success":True,"data":db.retention_counts()})
                 elif path == "/api/stats":self._json({"success":True,"counts":db.stats(),"connections":sources.snapshot()})
                 elif path == "/api/analytics":
                     query=urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
@@ -712,6 +713,9 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                                 "state":sources.snapshot().get(str(active),{})})
                 elif path == "/api/retention/cleanup":
                     self._json({"success":True,"removed":db.cleanup()})
+                elif path == "/api/retention/purge":
+                    # #229: apaga toda a categoria; a categoria é validada pela lista fixa.
+                    self._json({"success":True,"removed":db.purge(payload.get("category"))})
                 elif path == "/api/system/settings":
                     data=db.set_system_settings(payload)
                     if updates:updates.changed()
