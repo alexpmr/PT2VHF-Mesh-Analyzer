@@ -118,7 +118,7 @@ const path=require('path');
   out.badTone=await page.evaluate(async()=>{try{await api('/api/preferences/map',{msgSoundTone:'../x.wav'});return 'aceito';}catch(e){return 'recusado';}});
   assert.equal(out.badTone,'recusado');
   // Traduções.
-  out.en=await page.evaluate(()=>{applyLanguage('en');return {clear:document.querySelector('[data-purge="messages"]').textContent,
+  out.en=await page.evaluate(()=>{renderRetention();applyLanguage('en');return {clear:document.querySelector('[data-purge="messages"]').textContent,
    title:$('msgSoundCard').querySelector('h3').textContent,test:$('msgSoundTest').textContent};});
   assert.deepEqual(out.en,{clear:'Clear',title:'Sound on incoming message',test:'Test sound'});
   await page.evaluate(()=>applyLanguage('pt'));
