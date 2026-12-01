@@ -1,5 +1,10 @@
 ## Pendentes (próxima versão)
 
+- **Backlog (30/11/2026): Configurações → Retenções** (#229).
+  - Seletores de prazo com a largura das opções, não da coluna inteira.
+  - Botão "Limpar" ao lado de cada seletor: apaga todos os registros da categoria (mensagens, nós etc.),
+    com confirmação, para começar do zero sem apagar o banco à mão.
+
 - **Backlog (29/10/2026, sugestões aprovadas):**
   - Cobertura prevista × real: sobrepor na Análise de cobertura os nós realmente ouvidos (SNR/RSSI
     diretos) e mostrar acertos/erros da previsão; usar para calibrar a altura de obstáculos.
