@@ -286,7 +286,8 @@ def stream_verified(url, dest, expected_sha, max_size=MAX_SIZE, report=None, can
 
 
 class UpdateManager:
-    """Single download and explicit install confirmation, shared between clients."""
+    """Single verified download shared between clients; installed on user
+    confirmation or, with auto_update on, by AutoUpdater (#230)."""
     def __init__(self,profile,monitor,executable=None):
         self.profile=Path(profile)
         self.monitor=monitor
@@ -510,3 +511,183 @@ class UpdateManager:
 
             self._phase="installing"
             return self.status()
+
+
+RETRY_FAIL_S = 6 * 3600
+
+
+class AutoUpdater:
+    """#230: OTA automático no padrão do SDR Tool.
+
+    Com a opção ligada (padrão), baixa a versão nova do site oficial, confere
+    tamanho e SHA-256, fecha, instala e reabre sozinho. Enquanto houver operação
+    em andamento, a instalação fica adiada ("instala ao ficar livre"). Depois de
+    uma falha, espera RETRY_FAIL_S antes de tentar a mesma versão de novo. Só
+    atua no Windows empacotado; Linux, macOS e container continuam com o aviso.
+    """
+    TICK_S = 30
+
+    def __init__(self, manager, monitor, enabled, busy_reason, direct, shutdown=None, clock=time.time):
+        self.manager = manager
+        self.monitor = monitor
+        self.enabled = enabled
+        self.busy_reason = busy_reason
+        self.direct = direct
+        self.shutdown = shutdown
+        self.clock = clock
+        self._lock = threading.RLock()
+        self._state = "idle"
+        self._detail = ""
+        self._started = None
+        self._stop = threading.Event()
+        self._thread = None
+        self.import_runner_failure()
+
+    @property
+    def failed_path(self):
+        return self.manager.profile / "update_failed.json"
+
+    def failed(self):
+        try:
+            obj = json.loads(self.failed_path.read_text(encoding="utf-8"))
+            if isinstance(obj, dict) and isinstance(obj.get("version"), str):
+                return obj
+        except (OSError, TypeError, ValueError):
+            pass
+        return None
+
+    def record_failure(self, version, error, at=None):
+        try:
+            self.manager.profile.mkdir(parents=True, exist_ok=True)
+            self.failed_path.write_text(json.dumps({
+                "version": str(version), "at": float(at if at is not None else self.clock()),
+                "error": str(error or "")[:240]}, ensure_ascii=False), encoding="utf-8")
+        except OSError:
+            pass
+        self.manager._record_update_error("auto", "v" + str(version) + ": " + str(error or ""))
+
+    def import_runner_failure(self):
+        """A falha do auxiliar externo (app já fechado) vira espera antes de nova tentativa.
+
+        Sem isso, o app reaberto com a versão antiga tentaria a mesma versão na hora, em laço.
+        """
+        path = self.manager.profile / "update_complete.json"
+        try:
+            obj = json.loads(path.read_text(encoding="utf-8-sig"))
+        except (OSError, TypeError, ValueError):
+            return
+        if not isinstance(obj, dict) or obj.get("status") != "failed":
+            return
+        version = obj.get("version")
+        if not isinstance(version, str) or not VERSION_RE.fullmatch(version):
+            return
+        if version == self.monitor.status().get("current"):
+            return
+        at = obj.get("updated_at")
+        at = float(at) if isinstance(at, (int, float)) and at > 0 else self.clock()
+        known = self.failed()
+        if not known or known.get("version") != version or float(known.get("at") or 0) < at:
+            self.record_failure(version, obj.get("error") or "Instalação não confirmada", at)
+
+    def status(self):
+        with self._lock:
+            out = {"state": self._state, "detail": self._detail}
+        failed = self.failed()
+        if failed:
+            out["failed_version"] = failed.get("version")
+            out["retry_at"] = float(failed.get("at") or 0) + RETRY_FAIL_S
+        return out
+
+    def _set(self, state, detail=""):
+        with self._lock:
+            self._state = state
+            self._detail = str(detail or "")[:200]
+
+    def tick(self):
+        if not self.enabled():
+            self._started = None
+            return self._set("off")
+        if not self.direct():
+            return self._set("manual")
+        info = self.monitor.status()
+        version = info.get("latest")
+        if info.get("error") or not info.get("available") or not version:
+            return self._set("idle")
+        failed = self.failed()
+        if failed and failed.get("version") == version and \
+                self.clock() - float(failed.get("at") or 0) < RETRY_FAIL_S:
+            return self._set("waiting_retry", failed.get("error") or "")
+        progress = self.manager.status()
+        phase = progress.get("phase")
+        mine = self._started == version and progress.get("version") == version
+        if phase == "downloading":
+            return self._set("downloading" if mine else "manual_download")
+        if phase == "installing":
+            return self._set("installing")
+        if mine and phase in ("error", "cancelled"):
+            self._started = None
+            self.record_failure(version, progress.get("error") or "Download cancelado")
+            return self._set("waiting_retry", progress.get("error") or "Download cancelado")
+        if phase == "verified" and not mine:
+            # Download iniciado pelo usuário: a própria interface instala.
+            return self._set("manual_download")
+        busy = self.busy_reason()
+        if phase == "verified":
+            if busy:
+                return self._set("deferred", busy)
+            try:
+                self.manager.launch()
+            except Exception as exc:
+                self._started = None
+                self.record_failure(version, str(exc))
+                return self._set("waiting_retry", str(exc))
+            self._set("installing")
+            if self.shutdown:
+                threading.Timer(0.8, self.shutdown).start()
+            return None
+        try:
+            self.manager.start(version)
+        except Exception as exc:
+            self.record_failure(version, str(exc))
+            return self._set("waiting_retry", str(exc))
+        self._started = version
+        return self._set("downloading")
+
+    def start(self):
+        if self._thread is not None:
+            return
+        self._thread = threading.Thread(target=self._loop, name="auto-update", daemon=True)
+        self._thread.start()
+
+    def stop(self):
+        self._stop.set()
+
+    def _loop(self):
+        # Dá tempo para a primeira verificação no site e para a tela de abertura.
+        while not self._stop.wait(self.TICK_S):
+            try:
+                self.tick()
+            except Exception as exc:
+                self._set("idle", str(exc))
+
+
+def changelog_path():
+    base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1]))
+    return base / "CHANGELOG.md"
+
+
+def whats_new(version, path=None):
+    """#230: título e itens da versão em execução, lidos do CHANGELOG empacotado."""
+    try:
+        text = Path(path or changelog_path()).read_text(encoding="utf-8")
+    except OSError:
+        return None
+    head = re.compile(r"^# v" + re.escape(str(version)) + r"\s*(?:[—-]\s*(.*))?$", re.M)
+    found = head.search(text)
+    if not found:
+        return None
+    end = re.search(r"^# v\d", text[found.end():], re.M)
+    body = text[found.end(): found.end() + end.start() if end else len(text)]
+    clean = re.sub(r"\*\*|`", "", body).strip()
+    clean = re.sub(r"\s*\(#\d+(?:, #\d+)*\)", "", clean)
+    return {"version": str(version), "title": (found.group(1) or "").strip(), "notes": clean[:6000]}

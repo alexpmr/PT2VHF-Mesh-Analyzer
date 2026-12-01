@@ -1,4 +1,4 @@
-"""v0.6.60: aviso do site oficial sempre na abertura, sem atrapalhar o aviso de versão nova."""
+"""v0.6.60/#230: tela de boas-vindas sempre na abertura, sem atrapalhar o aviso de versão nova."""
 import unittest
 from pathlib import Path
 
@@ -21,9 +21,10 @@ class OfficialSiteNotice(unittest.TestCase):
 
     def test_update_prompt_waits_for_notice(self):
         prompt=HTML[HTML.index("function maybePromptUpdate(info){"):HTML.index("function showUpdateDialog(")]
-        self.assertIn("officialSiteNoticeOpen()){setTimeout(()=>maybePromptUpdate(monitorState),5000);return;}",prompt)
-        # Em sequência: ao fechar o aviso, o aviso de versão nova abre na hora.
-        self.assertIn("function closeOfficialSiteNotice(){$('officialSiteNotice').classList.remove('open');maybePromptUpdate(monitorState);}",HTML)
+        self.assertIn("officialSiteNoticeOpen()||whatsNewOpen()||",prompt)
+        # #230: ao fechar as boas-vindas vêm as novidades (1x) e depois o aviso de versão nova.
+        self.assertIn("function closeOfficialSiteNotice(){$('officialSiteNotice').classList.remove('open');welcomeDone=true;showWhatsNewOnce();}",HTML)
+        self.assertIn("maybePromptUpdate(monitorState);showFirstRunDialogOnce();",HTML)
         self.assertIn("function officialSiteNoticeOpen(){return $('officialSiteNotice').classList.contains('open');}",HTML)
 
     def test_version(self):

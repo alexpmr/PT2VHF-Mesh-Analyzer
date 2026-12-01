@@ -74,7 +74,9 @@ class PostUpdateStateTests(unittest.TestCase):
 
     def test_ui_distinguishes_unverified_install_from_failure(self):
         html=(ROOT/"mesh_analyzer"/"ui.html").read_text(encoding="utf-8")
-        self.assertIn("['installed','failed','unverified']",html)
+        # #230: sucesso vira o popup de novidades; falha/não confirmada abre o diálogo.
+        self.assertIn("if(n&&n.status==='installed')installedNotice=n;",html)
+        self.assertIn("else if(n&&['failed','unverified'].includes(n.status))pendingUpdateNotice=n;",html)
         self.assertIn("const failed=info.status==='failed',unverified=info.status==='unverified'",html)
         self.assertIn("instalada; reinício automático não confirmado",html)
         self.assertIn("Isso não significa que a instalação falhou.",html)

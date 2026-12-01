@@ -98,6 +98,7 @@ class ReleaseMonitor:
         self._result=None
         self._error=None
         self._thread=None
+        self.auto=None
 
     def start(self):
         if self._thread is not None:return
@@ -129,8 +130,12 @@ class ReleaseMonitor:
             self._lock.release()
 
     def status(self):
-        minutes=self.db.system_settings()["update_minutes"]
+        settings=self.db.system_settings()
+        minutes=settings["update_minutes"]
         return {"success":True,"current":__version__,
+                # #230: OTA automático e o que ele está fazendo agora.
+                "auto_update":settings.get("auto_update",True) is not False,
+                "auto":self.auto.status() if self.auto else None,
                 "latest":self._result.get("latest") if self._result else None,
                 "available":self._result.get("available") if self._result else None,
                 "release_url":self._result.get("release_url") if self._result else
@@ -216,6 +221,25 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
             from .survey import Elevations
             elevation_cache.append(Elevations(db,cache_dir=profile_dir()/"terrain-tiles"))
         return elevation_cache[0]
+    surveys_running=[0]
+    surveys_lock=threading.Lock()
+    def busy_reason():
+        """#230: a atualização automática espera estas operações terminarem."""
+        if firmware_service and firmware_service[0].busy():
+            return "gravação de firmware em andamento"
+        try:
+            if bridge and bridge.status().get("running"):
+                return "Mesh Gateway ativo"
+        except Exception:
+            pass
+        if surveys_running[0]:
+            return "análise de cobertura em andamento"
+        try:
+            if any(r.get("state") in ("sending","awaiting_reply") for r in sources.queries.status()):
+                return "rádio enviando consultas"
+        except Exception:
+            pass
+        return None
     terrain_tiles=[]
     def coverage_tiles():
         # Análise de cobertura: os mesmos tiles de relevo (e o mesmo cache em disco) do survey.
@@ -484,6 +508,12 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                     self._json(updater.status() if updater else {"success":False,"error":"Atualizador indisponível"})
                 elif path == "/api/update/notice":
                     self._json(updater.notice() if updater else {"success":True,"notice":None})
+                elif path == "/api/whats-new":
+                    # #230: novidades desta versão, mostradas uma única vez.
+                    from .updater import whats_new
+                    info=whats_new(__version__)
+                    self._json({"success":True,"data":info,
+                                "seen":db._setting("whats_new_seen")==__version__})
                 elif path == "/api/system/settings":
                     self._json({"success":True,"settings":db.system_settings()})
                 elif path == "/api/preferences/map":
@@ -640,8 +670,12 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                     self._json({"success":True,"result":auto.tick()})
                 elif path == "/api/survey/coverage":
                     from . import coverage
-                    self._json({"success":True,"data":coverage.coverage(coverage_tiles(),payload.get("center"),
-                        payload.get("params") or {})})
+                    with surveys_lock:surveys_running[0]+=1
+                    try:result=coverage.coverage(coverage_tiles(),payload.get("center"),
+                        payload.get("params") or {})
+                    finally:
+                        with surveys_lock:surveys_running[0]-=1
+                    self._json({"success":True,"data":result})
                 elif path == "/api/survey/highest":
                     from . import coverage
                     self._json({"success":True,"data":coverage.highest_point(coverage_tiles(),payload.get("center"),
@@ -738,6 +772,9 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                     self._json(updater.launch())
                     # The external updater only proceeds once every handle closes.
                     threading.Timer(0.8,shutdown).start()
+                elif path == "/api/whats-new/ack":
+                    db._set_setting("whats_new_seen",__version__)
+                    self._json({"success":True})
                 elif path == "/api/update/ack":
                     self._json(updater.dismiss() if updater else {"success":True})
                 elif path == "/api/device/apply":
@@ -774,6 +811,7 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
             except Exception as exc:
                 LOG.exception("Falha no POST %s",path)
                 self._error("Falha interna: "+type(exc).__name__,500)
+    Handler.busy_reason=staticmethod(busy_reason)
     return Handler
 
 
@@ -868,6 +906,7 @@ def run(host="127.0.0.1", port=8789, launch_browser=None, database=None,
                 if shutdown_complete.is_set():return
                 done.set()
                 updates.stop()
+                if updates.auto:updates.auto.stop()
                 watcher.close()
                 alerts.close()
                 msgauto.close()
@@ -924,6 +963,13 @@ def run(host="127.0.0.1", port=8789, launch_browser=None, database=None,
                 if not os.environ.get("PT2VHF_RESTARTED") or attempt==59:raise
                 time.sleep(0.5)
         server.daemon_threads=True
+        from .updater import AutoUpdater
+        auto_updater=AutoUpdater(updater,updates,
+            enabled=lambda:db.system_settings()["auto_update"],
+            busy_reason=handler.busy_reason,
+            direct=lambda:bool(getattr(sys,"frozen",False)) and os.name=="nt" and not in_container(),
+            shutdown=request_shutdown)
+        updates.auto=auto_updater
         address="http://127.0.0.1:"+str(server.server_address[1])
         updater.health_url=address+"/health"
         updater.restart_arguments=['--data-dir',str(data),'--port',str(server.server_address[1]),'--no-browser']
@@ -936,6 +982,7 @@ def run(host="127.0.0.1", port=8789, launch_browser=None, database=None,
                 except Exception:LOG.exception("Falha no job de retenção")
         threading.Thread(target=janitor,name="retention-cleaner",daemon=True).start()
         updates.start()
+        auto_updater.start()
         alerts.start()
         msgauto.start()
         drivers.meshcore_auto.start()
