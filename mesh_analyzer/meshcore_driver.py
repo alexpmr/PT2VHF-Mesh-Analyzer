@@ -510,7 +510,8 @@ class MeshCoreInterface:
             self.self_info["manual_add_contacts"] = not bool(enabled)
         return {"auto_add": not bool(self.self_info.get("manual_add_contacts"))}
 
-    def channels(self):
+    def channels(self, include_secret=False):
+        """Canais do rádio. ``include_secret`` só para o backup em arquivo (#227); nunca para a interface."""
         out = []
         count = int(self.device_info.get("max_channels") or 8)
         for idx in range(min(count, 40)):
@@ -522,9 +523,41 @@ class MeshCoreInterface:
                 break
             data = _payload(event) or {}
             name = str(data.get("channel_name") or "")
-            out.append({"index": idx, "name": name, "hash": data.get("channel_hash"),
-                        "empty": not name and not any(bytes(data.get("channel_secret") or b""))})
+            secret = bytes(data.get("channel_secret") or b"")
+            row = {"index": idx, "name": name, "hash": data.get("channel_hash"),
+                   "empty": not name and not any(secret)}
+            if include_secret and any(secret):
+                row["secret"] = secret.hex()
+            out.append(row)
         return out
+
+    def apply_setting(self, kind, *args):
+        """#227: grava um item da restauração do backup. Erro do rádio vira RuntimeError (sem valores)."""
+        cmd = self._mc.commands
+        if kind == "name":
+            coro, update = cmd.set_name(str(args[0])), {"name": str(args[0])}
+        elif kind == "coords":
+            coro, update = cmd.set_coords(float(args[0]), float(args[1])), {"adv_lat": args[0], "adv_lon": args[1]}
+        elif kind == "radio":
+            freq, bw, sf, cr = args
+            coro = cmd.set_radio(float(freq), float(bw), int(sf), int(cr))
+            update = {"radio_freq": freq, "radio_bw": bw, "radio_sf": int(sf), "radio_cr": int(cr)}
+        elif kind == "tx_power":
+            coro, update = cmd.set_tx_power(int(args[0])), {"tx_power": int(args[0])}
+        elif kind == "other":
+            coro, update = cmd.set_other_params_from_infos(dict(args[0])), dict(args[0])
+        elif kind == "channel":
+            index, name, secret = args
+            coro = cmd.set_channel(int(index), str(name), bytes.fromhex(secret) if secret else None)
+            update = None
+        else:
+            raise ValueError("Item de configuração desconhecido")
+        result = self._run(coro, 15)
+        if _type_name(result) == "ERROR":
+            raise RuntimeError("O rádio recusou a alteração")
+        if update:
+            self.self_info.update(update)
+        return True
 
     def set_channel(self, index, name):
         name = str(name or "").strip()

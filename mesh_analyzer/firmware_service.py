@@ -14,14 +14,18 @@ injetáveis para os testes simulados.
 """
 from __future__ import annotations
 
+import hashlib
+import secrets
 import threading
 import time
 from pathlib import Path
 
 from . import firmware as fw
 from . import firmware_io as fio
+from . import radio_backup as rb
 
 CATALOG_TTL_S = 15 * 60
+RESTORE_TTL_S = 10 * 60
 RECOVERY = {
     "esp32": ("Se o rádio não ligar: segure o botão BOOT, conecte o cabo USB, solte o BOOT e "
               "tente de novo com \"Apagar tudo\". O bootloader do ESP32 fica na ROM e não se perde."),
@@ -62,6 +66,8 @@ class FirmwareService:
         self._lock = threading.RLock()
         self._cache = {}
         self._plans = {}
+        self._restore_plans = {}
+        self._restoring = False
         self._cancel = threading.Event()
         self._thread = None
         self._state = {"phase": "idle", "progress": 0, "message": "", "error": "", "log": []}
@@ -255,6 +261,8 @@ class FirmwareService:
         with self._lock:
             if self.busy():
                 raise RuntimeError("Já existe uma gravação de firmware em andamento")
+            if self._restoring:
+                raise RuntimeError("Há uma restauração de configuração em andamento")
             plan = self._plans.get(str(payload.get("token") or ""))
             if not plan:
                 raise PermissionError("Plano de gravação expirado; verifique a versão de novo")
@@ -329,15 +337,14 @@ class FirmwareService:
     def _backup(self, job):
         self._set("backup", 2, "Guardando backup antes de gravar")
         stamp = time.strftime("%Y%m%d-%H%M%S")
-        folder = self.profile / "firmware" / "backups"
         if job["backup_app"]:
             info = self.export_backup(self.db, self.profile)
             self._log("Backup do Analyzer: " + str(info.get("file")))
         if job["backup_radio"]:
             data = self.radio_snapshot(job["ident"]["source_id"])
             if data:
-                path = fio.write_json(folder / ("radio-" + str(job["ident"]["source_id"]) + "-" + stamp + ".json"), data)
-                self._set(radio_backup=path)
+                path = rb.write_backup(self.profile, job["ident"]["source_id"], data, stamp)
+                self._set(radio_backup=path, radio_backup_file=Path(path).name)
                 self._log("Configuração do rádio salva em " + path)
             else:
                 self._log("Configuração do rádio indisponível (rádio desconectado); seguindo sem ela")
@@ -348,14 +355,19 @@ class FirmwareService:
             iface = self.sources._interfaces.get(int(source_id))
         if iface is None:
             return None
-        snap = {"app": "PT2VHF Mesh Analyzer", "created": time.strftime("%Y-%m-%dT%H:%M:%S"),
-                "warning": "Contém as chaves dos canais. Não compartilhe."}
+        ident = rb.radio_identity(iface)
+        snap = {"app": "PT2VHF Mesh Analyzer", "format": rb.FORMAT, "created": time.strftime("%Y-%m-%dT%H:%M:%S"),
+                "warning": "Contém as chaves dos canais. Não compartilhe.",
+                "identity": {k: ident[k] for k in ("node_num", "model", "firmware", "name")}}
         if getattr(iface, "is_meshcore", False):
             snap["protocol"] = "meshcore"
             snap["self_info"] = dict(getattr(iface, "self_info", {}) or {})
             snap["device_info"] = dict(getattr(iface, "device_info", {}) or {})
             try:
-                snap["channels"] = iface.channels()
+                try:
+                    snap["channels"] = iface.channels(include_secret=True)
+                except TypeError:
+                    snap["channels"] = iface.channels()
             except Exception as exc:
                 snap["channels_error"] = type(exc).__name__
             return snap
@@ -366,7 +378,8 @@ class FirmwareService:
             for key in ("localConfig", "moduleConfig"):
                 msg = getattr(node, key, None)
                 if msg is not None:
-                    snap[key] = MessageToDict(msg)
+                    # Formato 2 (#227): valores padrão explícitos, para a restauração saber o que repor.
+                    snap[key] = MessageToDict(msg, always_print_fields_with_no_presence=True)
             snap["channels"] = [MessageToDict(c) for c in (getattr(node, "channels", None) or [])]
             meta = getattr(iface, "metadata", None)
             if meta is not None:
@@ -378,6 +391,114 @@ class FirmwareService:
         if isinstance(nodes, dict) and own in nodes:
             snap["owner"] = (nodes[own] or {}).get("user")
         return snap
+
+    # --- backups e restauração (#227) -----------------------------------------
+    def backups(self):
+        return {"success": True, "data": {"backups": rb.listing(self.profile)}}
+
+    def backup_path(self, name):
+        path = rb.path_for(self.profile, name)
+        if not path.is_file():
+            raise ValueError("Backup não encontrado")
+        return path
+
+    def delete_backup(self, payload):
+        path = self.backup_path(payload.get("file"))
+        if payload.get("confirmed") is not True:
+            raise PermissionError("Confirme para apagar o arquivo de backup")
+        path.unlink()
+        self.db.log("Backup de configuração do rádio apagado: " + path.name)
+        return self.backups()
+
+    def _restore_context(self, payload):
+        if self.busy():
+            raise RuntimeError("Espere a gravação de firmware terminar para restaurar a configuração")
+        name = str(payload.get("file") or "")
+        data, raw = rb.load(self.profile, name)
+        sid = int(payload.get("source_id") or 0)
+        src = self.db.source(sid)
+        if not src or src.get("kind") == "mqtt":
+            raise ValueError("Escolha uma conexão de rádio (USB, Bluetooth ou Wi-Fi)")
+        with self.sources._lock:
+            iface = self.sources._interfaces.get(sid)
+        if iface is None:
+            raise ValueError("Conecte o rádio para restaurar a configuração (ele pode levar até 1 minuto para voltar)")
+        current, saved = rb.radio_identity(iface), rb.backup_identity(data)
+        mismatch = rb.compare(saved, current)
+        same = not mismatch
+        if data["protocol"] == "meshcore":
+            plan = rb.meshcore_plan(iface, data, same)
+        else:
+            plan = rb.meshtastic_plan(iface, data, same)
+        return {"name": name, "data": data, "digest": hashlib.sha256(raw).hexdigest(), "sid": sid, "iface": iface,
+                "current": current, "mismatch": mismatch, "same": same, "plan": plan}
+
+    def restore_preview(self, payload):
+        ctx = self._restore_context(payload)
+        token = secrets.token_hex(32)
+        with self._lock:
+            now = self.clock()
+            self._restore_plans = {t: v for t, v in self._restore_plans.items() if now - v["at"] < RESTORE_TTL_S}
+            self._restore_plans[token] = {"at": now, "file": ctx["name"], "sid": ctx["sid"], "digest": ctx["digest"],
+                                          "node": ctx["current"]["node_num"], "same": ctx["same"]}
+        cur = ctx["current"]
+        data = {"token": token, "file": ctx["name"], "summary": rb.summary(ctx["data"]),
+                "radio": {"node": rb.node_label(cur["node_num"]), "model": cur["model"], "firmware": cur["firmware"],
+                          "name": cur["name"], "protocol": cur["protocol"]},
+                "same_radio": ctx["same"], "mismatch": ctx["mismatch"],
+                "warning": "" if ctx["same"] else rb.OTHER_RADIO,
+                "apply": rb.plan_items(ctx["plan"], ctx["data"]["protocol"]),
+                "unchanged": ctx["plan"]["unchanged"], "skipped": ctx["plan"]["skipped"],
+                "legacy": bool(ctx["plan"].get("legacy"))}
+        return {"success": True, "data": data}
+
+    def restore(self, payload):
+        with self._lock:
+            if self._restoring:
+                raise RuntimeError("Já existe uma restauração em andamento")
+            ticket = self._restore_plans.get(str(payload.get("token") or ""))
+            if not ticket or self.clock() - ticket["at"] >= RESTORE_TTL_S:
+                raise PermissionError("Pré-visualização expirada; abra a restauração de novo")
+            if payload.get("confirmed") is not True:
+                raise PermissionError("Confirme a restauração da configuração")
+            self._restoring = True
+        try:
+            ctx = self._restore_context(payload)
+            if (ctx["name"], ctx["sid"], ctx["digest"], ctx["current"]["node_num"]) != (
+                    ticket["file"], ticket["sid"], ticket["digest"], ticket["node"]):
+                raise PermissionError("O backup ou o rádio mudou desde a pré-visualização; abra a restauração de novo")
+            if not ctx["same"] and payload.get("accept_other_radio") is not True:
+                raise PermissionError("Este backup é de outro rádio (" + "; ".join(ctx["mismatch"])
+                                      + "). Confirme explicitamente para aplicar mesmo assim.")
+            with self._lock:
+                self._restore_plans.pop(str(payload.get("token")), None)
+            protocol = ctx["data"]["protocol"]
+            lock = getattr(self.sources, "_config_lock", None) or threading.RLock()
+            with lock:
+                if protocol == "meshcore":
+                    transaction, steps, ok = rb.apply_meshcore(ctx["iface"], ctx["plan"])
+                else:
+                    transaction, steps, ok = rb.apply_meshtastic(ctx["iface"], ctx["plan"])
+            applied = [s["item"] for s in steps if s["state"] == "write_requested"]
+            failed = [s["item"] for s in steps if s["state"] == "error"]
+            text = ("Restauração do backup " + ctx["name"] + (" (outro rádio)" if not ctx["same"] else "") + ": "
+                    + str(len(applied)) + " item(ns) enviados" + (", " + str(len(failed)) + " com falha" if failed else "")
+                    + (", " + str(len(ctx["plan"]["skipped"])) + " pulados" if ctx["plan"]["skipped"] else ""))
+            self.db.log(text, "info" if ok else "error", ctx["sid"])
+            self._log(text)
+            note = ("Comandos enviados ao rádio" + (" em uma transação" if transaction else "")
+                    + ". O rádio pode reiniciar; reconecte e confira a configuração.")
+            if not ok:
+                note = ("A restauração parou no item com falha. Os itens anteriores podem já ter sido aplicados"
+                        + ("; como a transação não foi confirmada, reiniciar o rádio descarta o que ficou pendente"
+                           if transaction else "") + ". Reconecte e confira.")
+            return {"success": ok, "error": "" if ok else note, "data": {"state": "write_requested" if ok else "partial_or_failed",
+                                            "transaction": transaction, "steps": steps, "applied": applied,
+                                            "skipped": ctx["plan"]["skipped"], "unchanged": ctx["plan"]["unchanged"],
+                                            "same_radio": ctx["same"], "note": note}}
+        finally:
+            with self._lock:
+                self._restoring = False
 
     def _download(self, plan):
         paths = {}
