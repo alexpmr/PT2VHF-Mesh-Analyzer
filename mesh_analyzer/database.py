@@ -409,7 +409,9 @@ class Database:
                        # prioridade sobre Wi-Fi/BLE. #164: Bluetooth sem PIN também é pareado
                        # e incluído sem clique; Wi-Fi mantém o aviso por padrão.
                        "device_autoconnect": {"serial": True, "tcp": False, "ble": True},
-                       "usb_priority": True}
+                       "usb_priority": True,
+                       # #230: OTA automático (baixa, confere, fecha, instala e reabre).
+                       "auto_update": True}
 
     def ui_preferences(self):
         """Validated persisted map presentation options, independent of browser."""
@@ -494,6 +496,7 @@ class Database:
         data["device_autoconnect"] = {k: auto[k] if type(auto.get(k)) is bool else defaults[k]
                                       for k in ("serial", "tcp", "ble")}
         data["usb_priority"] = data["usb_priority"] is not False
+        data["auto_update"] = data["auto_update"] is not False
         return data
 
     def set_system_settings(self, changes):
@@ -508,6 +511,8 @@ class Database:
             raise ValueError("Opção do navegador deve ser sim ou não")
         if "update_minutes" in changes and (type(changes["update_minutes"]) is not int or not 5 <= changes["update_minutes"] <= 1440):
             raise ValueError("Intervalo de atualização: 5 a 1440 minutos")
+        if "auto_update" in changes and type(changes["auto_update"]) is not bool:
+            raise ValueError("Atualização automática deve ser sim ou não")
         if "theme" in changes and (not isinstance(changes["theme"], str) or
                                    changes["theme"] not in ("dark", "gray", "light")):
             raise ValueError("Tema deve ser Escuro, Cinza ou Claro")

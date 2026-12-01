@@ -18,7 +18,7 @@ RUN groupadd --system --gid 20 dialout 2>/dev/null || true \
  && useradd --system --uid 1000 --gid dialout --home-dir /data --no-create-home mesh \
  && mkdir -p /data && chown mesh:dialout /data
 WORKDIR /app
-COPY launch.py VERSION ./
+COPY launch.py VERSION CHANGELOG.md ./
 COPY mesh_analyzer ./mesh_analyzer
 COPY branding/mesh_analyzer_logo.png.b64 ./branding/
 ENV PT2VHF_CONTAINER=1 \
