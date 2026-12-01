@@ -1,9 +1,5 @@
 ## Pendentes (próxima versão)
 
-- **Backlog (30/11/2026): abertura e OTA no padrão do SDR Tool** (#230).
-  - Ao perceber versão nova, baixa, confere SHA-256, fecha, instala e reabre sozinho; adia se houver operação em andamento.
-  - Tela de abertura (splash) como a do SDR Tool.
-
 - **Backlog (29/10/2026, sugestões aprovadas):**
   - Cobertura prevista × real: sobrepor na Análise de cobertura os nós realmente ouvidos (SNR/RSSI
     diretos) e mostrar acertos/erros da previsão; usar para calibrar a altura de obstáculos.
@@ -13,6 +9,12 @@
   - PDF da cobertura reaproveitando o último cálculo, sem recalcular.
   - Testes de interface no Chrome também no job Linux do CI (hoje só no Windows, no fim do build).
   - Fluxo por pull request na `main` (a regra existe e os envios diretos passam por cima dela).
+
+## v0.6.66 — Implementado nesta entrega
+
+- OTA automático no padrão do SDR Tool, ligado por padrão no Windows: baixa, confere tamanho e SHA-256, fecha, instala e reabre; adia durante operações em andamento; espera 6 h após falha (#230).
+- Tela de boas-vindas a cada abertura e popup "Novidades da versão" uma vez por versão (#230).
+- Pendente: teste manual do OTA automático no Windows com uma release real (Setup e Portable).
 
 ## v0.6.65 — Implementado nesta entrega
 
