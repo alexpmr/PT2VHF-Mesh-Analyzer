@@ -1,5 +1,9 @@
 ## Pendentes (próxima versão)
 
+- **Backlog (30/11/2026): abertura e OTA no padrão do SDR Tool** (#230).
+  - Ao perceber versão nova, baixa, confere SHA-256, fecha, instala e reabre sozinho; adia se houver operação em andamento.
+  - Tela de abertura (splash) como a do SDR Tool.
+
 - **Backlog (30/11/2026): Configurações → Retenções** (#229).
   - Seletores de prazo com a largura das opções, não da coluna inteira.
   - Botão "Limpar" ao lado de cada seletor: apaga todos os registros da categoria (mensagens, nós etc.),
