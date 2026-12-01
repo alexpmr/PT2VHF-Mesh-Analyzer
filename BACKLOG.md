@@ -4,11 +4,6 @@
   - Ao perceber versão nova, baixa, confere SHA-256, fecha, instala e reabre sozinho; adia se houver operação em andamento.
   - Tela de abertura (splash) como a do SDR Tool.
 
-- **Backlog (30/11/2026): Configurações → Retenções** (#229).
-  - Seletores de prazo com a largura das opções, não da coluna inteira.
-  - Botão "Limpar" ao lado de cada seletor: apaga todos os registros da categoria (mensagens, nós etc.),
-    com confirmação, para começar do zero sem apagar o banco à mão.
-
 - **Backlog (29/10/2026, sugestões aprovadas):**
   - Cobertura prevista × real: sobrepor na Análise de cobertura os nós realmente ouvidos (SNR/RSSI
     diretos) e mostrar acertos/erros da previsão; usar para calibrar a altura de obstáculos.
@@ -18,6 +13,13 @@
   - PDF da cobertura reaproveitando o último cálculo, sem recalcular.
   - Testes de interface no Chrome também no job Linux do CI (hoje só no Windows, no fim do build).
   - Fluxo por pull request na `main` (a regra existe e os envios diretos passam por cima dela).
+
+## v0.6.65 — Implementado nesta entrega
+
+- Restaurar a configuração do rádio a partir do backup salvo antes da atualização de firmware, com seção Backups (#227).
+- Retenções: seletores do tamanho das opções e botão "Limpar" por categoria (#229).
+- Som ao receber mensagem em Configurações → Alertas: liga/desliga, privadas e canal, 6 sons, volume e teste (#231).
+- Continua pendente: abertura e OTA automático no padrão do SDR Tool (#230).
 
 ## v0.6.62 — Implementado nesta entrega
 
