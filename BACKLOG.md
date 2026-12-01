@@ -1,5 +1,11 @@
 ## Pendentes (próxima versão)
 
+- **Backlog (01/12/2026): tela de abertura igual à do SDR Tool** (#235).
+  - A 0.6.66 ainda mostra a caixa de texto "Feito por radioamadores, para radioamadores"; o esperado é a splash
+    do SDR Tool v1.0.10 (`pt2vhf/ui/welcome_splash.py`): banner "Powered by www.PT2VHF.com" com os ícones dos
+    7 apps, clicável, e rodapé com link, nome e versão do app, contagem regressiva de 10 s com barra e Fechar.
+  - Depois dela segue a sequência da #230: Novidades da versão (1x) → atualização → primeira conexão.
+
 - **Backlog (29/10/2026, sugestões aprovadas):**
   - Cobertura prevista × real: sobrepor na Análise de cobertura os nós realmente ouvidos (SNR/RSSI
     diretos) e mostrar acertos/erros da previsão; usar para calibrar a altura de obstáculos.
