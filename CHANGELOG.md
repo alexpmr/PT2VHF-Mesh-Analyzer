@@ -1,3 +1,9 @@
+# v0.6.67 — Tela de abertura do SDR Tool e busca automática opcional
+
+- **Tela de abertura igual à do PT2VHF SDR Tool** (#235). O banner **Powered by www.PT2VHF.com** com os programas PT2VHF (APRS Client, SAT Tool, QSL Manager, SDR Tool, Mesh Analyzer, Prop Tool e Prog Tool) aparece a cada abertura; clicar nele abre o site. Embaixo ficam o link, o nome e a versão do app. Sem contador de tempo: a tela fecha pelo botão **Fechar**, no meio, embaixo. Depois dela vêm as novidades da versão (uma vez) e o aviso de atualização.
+- **Procurar versão nova automaticamente**, como no SDR Tool 1.0.10. Em **Configurações → Sistema → Atualizações**, vem ligada; desmarcada, o app só consulta o site quando você clica em **Verificar agora**. A atualização automática continua valendo para o que for encontrado.
+- Esta é a primeira versão que a 0.6.66 recebe pela atualização automática no Windows.
+
 # v0.6.66 — Atualização automática e nova tela de abertura
 
 - **Atualização automática no Windows** (#230, #234). Quando o site oficial publica uma versão nova, o app baixa o pacote, confere o tamanho e o SHA-256, fecha, instala e reabre sozinho (instalador e portátil). Enquanto houver gravação de firmware, Mesh Gateway ativo, análise de cobertura ou consultas do rádio em envio, a instalação espera e o topo mostra **Instala ao ficar livre**. Se algo falhar, a versão atual continua funcionando e a mesma versão só é tentada de novo depois de 6 horas. Vem **ligada**; dá para desligar em **Configurações → Sistema → Atualizações**, e então o app volta a perguntar **Atualizar agora / Depois**. No macOS, no Linux e no container continua só o aviso com o link de download. **O ciclo completo ainda precisa de teste manual no Windows com a próxima versão publicada.**

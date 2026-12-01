@@ -193,7 +193,7 @@ class WhatsNewTests(unittest.TestCase):
 
 class StartupUiTests(unittest.TestCase):
     def test_welcome_then_whats_new_once_then_update(self):
-        self.assertIn("Feito por radioamadores, para radioamadores", HTML)
+        self.assertIn('src="__PT2VHF_WELCOME_BANNER__"', HTML)
         self.assertIn("welcomeDone=true;showWhatsNewOnce();", HTML)
         self.assertIn("api('/api/whats-new/ack',{})", HTML)
         self.assertIn("if(result.data&&(!result.seen||installedNotice)){", HTML)

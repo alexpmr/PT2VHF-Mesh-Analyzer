@@ -25,8 +25,8 @@ class BrandingTests(unittest.TestCase):
 
     def test_html_uses_one_logo_for_header_and_favicon(self):
         markup = (ROOT/"mesh_analyzer"/"ui.html").read_text(encoding="utf-8")
-        # Cabeçalho, favicon e tela de boas-vindas (#230).
-        self.assertEqual(markup.count("__PT2VHF_MESH_LOGO__"), 3)
+        # Cabeçalho e favicon; a abertura usa o banner do SDR Tool (#235).
+        self.assertEqual(markup.count("__PT2VHF_MESH_LOGO__"), 2)
         self.assertIn('rel="icon" type="image/png"', markup)
         self.assertIn('class="logo" src="__PT2VHF_MESH_LOGO__"', markup)
 

@@ -1,13 +1,5 @@
 ## Pendentes (próxima versão)
 
-- **Backlog (01/12/2026): tela de abertura igual à do SDR Tool** (#235).
-  - A 0.6.66 ainda mostra a caixa de texto "Feito por radioamadores, para radioamadores"; o esperado é a splash
-    do SDR Tool v1.0.10 (`pt2vhf/ui/welcome_splash.py`): banner "Powered by www.PT2VHF.com" com os ícones dos
-    7 apps, clicável, com link e nome/versão do app.
-  - Diferente do SDR (pedido de 01/12/2026): **sem contador de tempo** (sem barra nem fechamento automático) e
-    botão **Fechar centralizado, embaixo** do banner.
-  - Depois dela segue a sequência da #230: Novidades da versão (1x) → atualização → primeira conexão.
-
 - **Backlog (29/10/2026, sugestões aprovadas):**
   - Cobertura prevista × real: sobrepor na Análise de cobertura os nós realmente ouvidos (SNR/RSSI
     diretos) e mostrar acertos/erros da previsão; usar para calibrar a altura de obstáculos.
@@ -17,6 +9,12 @@
   - PDF da cobertura reaproveitando o último cálculo, sem recalcular.
   - Testes de interface no Chrome também no job Linux do CI (hoje só no Windows, no fim do build).
   - Fluxo por pull request na `main` (a regra existe e os envios diretos passam por cima dela).
+
+## v0.6.67 — Implementado nesta entrega
+
+- Tela de abertura igual à do SDR Tool v1.0.10: banner "Powered by www.PT2VHF.com", clicável, com link, nome e versão do app; sem contador de tempo e com o botão Fechar centralizado embaixo (#235).
+- Opção "Procurar versão nova automaticamente", como no SDR Tool 1.0.10: desligada, só procura em Verificar agora.
+- Primeira versão recebida pelo OTA automático da 0.6.66: conferir no Windows que baixa, fecha, instala e reabre sozinho (Setup e Portable).
 
 ## v0.6.66 — Implementado nesta entrega
 

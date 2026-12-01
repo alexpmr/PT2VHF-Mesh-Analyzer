@@ -448,8 +448,17 @@ html[data-theme] #sourceSaveButton{background:#f3cf48!important;color:#17202a!im
 #officialSiteNotice h2{font-size:20px;margin:0 0 12px}
 #officialSiteNotice p{line-height:1.65;margin:0 0 15px}
 #officialSiteNotice a{color:#72d2ff;font-weight:bold;text-decoration:underline;overflow-wrap:anywhere}
-#officialSiteNotice .actions,#whatsNewDialog .actions{display:flex;justify-content:flex-end}
-#officialSiteNotice .welcomeLogo{display:block;width:64px;height:64px;margin:0 0 12px;border-radius:12px}
+#whatsNewDialog .actions{display:flex;justify-content:flex-end}
+/* #235: abertura igual à do SDR Tool, sem contador e com Fechar centralizado embaixo. */
+#officialSiteNotice .welcomeSplash{width:min(1000px,94vw);max-height:94vh;overflow:auto;padding:12px 12px 14px;background:#081323;border-color:#33506c}
+#officialSiteNotice #welcomeBannerLink{display:block;line-height:0;border-radius:8px;overflow:hidden}
+#officialSiteNotice #welcomeBanner{display:block;width:100%;height:auto;max-height:calc(94vh - 120px);object-fit:contain;background:#081323}
+#officialSiteNotice #welcomeBannerMissing{font-size:22px;font-weight:700;color:#f08a24;text-align:center;margin:24px 0}
+#officialSiteNotice .welcomeFooter{display:flex;gap:10px;align-items:baseline;justify-content:center;flex-wrap:wrap;margin:10px 0 8px;font-size:13px;color:#8fa9c4;line-height:1.4}
+#officialSiteNotice .welcomeFooter a{color:#6cc7ff}
+#officialSiteNotice .actions{display:flex;justify-content:center}
+#officialSiteNotice .actions button{min-width:120px;background:#183047;border:1px solid #33506c;color:#fff}
+.srOnly{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 #whatsNewDialog{position:fixed;inset:0;z-index:9914;display:none;align-items:center;justify-content:center;padding:16px;background:#040a11d6}
 #whatsNewDialog.open{display:flex}
 #whatsNewDialog .officialSiteNoticeBox{width:min(640px,96vw);max-height:88vh;overflow:auto;background:var(--card,#192c37);color:var(--ink,#eff6f9);border:1px solid #708a99;border-radius:13px;box-shadow:0 20px 60px #000b;padding:24px}
@@ -476,7 +485,7 @@ try {
 </head>
 <body>
 <div id="app">
-<header><div class="brand"><img class="logo" src="__PT2VHF_MESH_LOGO__" alt="Logo PT2VHF Mesh Analyzer" width="58" height="58"><div><h1>PT2<span class="brand-vhf">VHF</span> Mesh Analyzer <span class="brand-version">v0.6.66</span></h1><small>por Alex, PT2VHF · Cliente Meshtastic independente</small><span class="brand-tagline">Explore · Analise · Conecte</span></div></div>
+<header><div class="brand"><img class="logo" src="__PT2VHF_MESH_LOGO__" alt="Logo PT2VHF Mesh Analyzer" width="58" height="58"><div><h1>PT2<span class="brand-vhf">VHF</span> Mesh Analyzer <span class="brand-version">v0.6.67</span></h1><small>por Alex, PT2VHF · Cliente Meshtastic independente</small><span class="brand-tagline">Explore · Analise · Conecte</span></div></div>
 <nav id="nav" aria-label="Navegação principal">
 <button class="navbtn active" data-view="map">Mapa</button><button class="navbtn" data-view="messages">Mensagens</button><button class="navbtn" data-view="nodes">Nós</button><button class="navbtn" data-view="traffic">Tráfego</button><button class="navbtn" data-view="stats">Estatísticas</button><button class="navbtn" data-view="automations">Automações</button><button type="button" class="navbtn navTools" id="mapToolsBtn" aria-controls="mapToolsPanel" aria-haspopup="true" aria-expanded="false">Ferramentas ▾</button><button class="navbtn" data-view="settings">Configurações</button><button class="navbtn" data-view="help">Ajuda</button><button class="navbtn" data-view="about">Sobre</button>
 </nav><div class="activityGroup" aria-label="Atividade de rádio em tempo real">
@@ -763,6 +772,7 @@ try {
   <input type="number" id="updateInterval" min="5" max="1440" value="15" step="1" style="width:85px"> minutos
   <button id="updateCheck">Verificar agora</button>
   <a id="updateLink" href="https://www.pt2vhf.com/mesh" target="_blank" rel="noopener noreferrer">Site oficial</a></div>
+  <label title="Desmarcado: só procura quando você clicar em Verificar agora."><input type="checkbox" id="systemCheckUpdates" checked> Procurar versão nova automaticamente</label>
   <label title="Windows: ao encontrar uma versão nova no site oficial, baixa, confere o tamanho e o SHA-256, fecha, instala e reabre sozinho. Espera terminar gravação de firmware, Mesh Gateway, análise de cobertura e envios do rádio. Desligado: pergunta Atualizar agora / Depois. Linux e macOS: só o aviso com o link de download."><input type="checkbox" id="systemAutoUpdate" checked> Atualizar automaticamente</label>
   <p id="updateStatus" class="muted">Aguardando verificação da versão no site oficial.</p>
   <p id="updateSchedule" class="muted"></p>
@@ -798,7 +808,7 @@ try {
 <div class="field"><label for="alertMailTo">Enviar para</label><input id="alertMailTo"></div>
 <div class="actions span2"><button type="submit" class="primary">Salvar alertas</button><button type="button" id="alertTestTg">Testar Telegram</button><button type="button" id="alertTestMail">Testar e-mail</button><span id="alertFormStatus" class="muted" role="status"></span></div>
 </form><p class="muted">Token e senha ficam no banco local do aplicativo e nunca são mostrados de volta na tela.</p></div><div class="card" id="msgSoundCard"><h3>Som ao receber mensagem</h3><p class="muted">Toca um som quando chega uma mensagem nova pelo rádio ou pelo MQTT. Não toca para mensagens enviadas por você nem para o histórico. Salve em "Salvar configurações".</p><div class="formGrid"><div class="field span2"><label><input type="checkbox" id="msgSoundEnabled" checked> Tocar som ao receber mensagem</label></div><div class="field"><label><input type="checkbox" id="msgSoundPrivate" checked> Mensagens privadas</label><label><input type="checkbox" id="msgSoundChannel"> Mensagens de canal</label></div><div class="field"><label for="msgSoundTone">Som</label><select id="msgSoundTone"><option value="bip">Bip</option><option value="duplo">Bip duplo</option><option value="sino">Sino</option><option value="cristal">Cristal</option><option value="morse">Morse (R)</option><option value="suave">Suave</option></select></div><div class="field"><label for="msgSoundVolume">Volume (%)</label><input id="msgSoundVolume" type="range" min="0" max="100" value="60"></div><div class="actions span2"><button type="button" id="msgSoundTest">Testar som</button></div></div></div></section>
-<section class="settingsPanel" id="settingsGeneral"><div class="card"><h3>Configuração e segurança</h3><p><b>PT2VHF Mesh Analyzer v0.6.66</b> — Windows 10/11.</p><p>Banco de dados e configuração: <code>%LOCALAPPDATA%\PT2VHF-Mesh-Analyzer\mesh-analyzer.sqlite3</code>.</p><p>A interface web local escuta apenas em <code>127.0.0.1:8789</code>. Alterações exigem token CSRF local. O MQTT recebe envelopes Meshtastic binários e mensagens criptografadas só podem ser interpretadas com as chaves apropriadas.</p><p>O catálogo e a interface foram recriados de maneira independente, visualmente próximos do Traffic Analyzer. Relatórios completos, radar, mapas adicionais, ranking RF avançado, PDF e automações não estão concluídos na primeira versão.</p></div></section><section class="settingsPanel" id="settingsDiagnostics"><div class="card"><h3>Diagnóstico para suporte</h3>
+<section class="settingsPanel" id="settingsGeneral"><div class="card"><h3>Configuração e segurança</h3><p><b>PT2VHF Mesh Analyzer v0.6.67</b> — Windows 10/11.</p><p>Banco de dados e configuração: <code>%LOCALAPPDATA%\PT2VHF-Mesh-Analyzer\mesh-analyzer.sqlite3</code>.</p><p>A interface web local escuta apenas em <code>127.0.0.1:8789</code>. Alterações exigem token CSRF local. O MQTT recebe envelopes Meshtastic binários e mensagens criptografadas só podem ser interpretadas com as chaves apropriadas.</p><p>O catálogo e a interface foram recriados de maneira independente, visualmente próximos do Traffic Analyzer. Relatórios completos, radar, mapas adicionais, ranking RF avançado, PDF e automações não estão concluídos na primeira versão.</p></div></section><section class="settingsPanel" id="settingsDiagnostics"><div class="card"><h3>Diagnóstico para suporte</h3>
 <p class="muted">Gera um arquivo .zip para enviar ao suporte quando algo não funciona. Ele é gerado na hora, fica só neste computador e você decide para quem mandar.</p>
 <p><b>O que vai no arquivo:</b> versões do aplicativo, do sistema e das bibliotecas; conexões cadastradas e o estado de cada uma; Bluetooth (modelo do adaptador, rádios vistos com sinal, pareamento no sistema e as últimas tentativas); portas USB; eventos dos últimos 7 dias e o log desta execução; configurações; números do banco de dados.</p>
 <p><b>O que não vai:</b> texto de mensagens, posições dos nós, senhas, PIN, chaves de canal e credenciais MQTT.</p>
@@ -821,7 +831,7 @@ try {
 <div class="card"><h3>PT2VHF Mesh Analyzer</h3><p>por Alex, PT2VHF · Cliente Meshtastic independente.</p>
 <p>Veja também a seção <b>Ajuda</b> para as instruções de uso do aplicativo.</p></div>
 </div></section>
-<section class="view" id="viewHelp"><div class="panels"><div class="card"><h3>PT2VHF Mesh Analyzer — Ajuda rápida</h3><p>1. Abra <b>Configurações → Conexões</b> e cadastre o rádio ligado por COM, IP ou Bluetooth.</p><p>2. Habilite a conexão. Quando ativa, o tráfego recebido é registrado no SQLite.</p><p>3. Use <b>Mensagens</b> para conversar no canal ou com um nó específico. O ACK do rádio não equivale à confirmação de leitura.</p><p>4. Ajuste <b>Configurações → Retenções</b> para definir por quanto tempo o histórico permanece salvo.</p><p>5. Uma fonte MQTT pode registrar envelopes capturados; ela não retransmite para RF e pode receber payload criptografado ilegível sem chave.</p><p><b>Observação:</b> Mapa-base OSM/topográfico/satélite requer internet; os dados RF e a análise local continuam independentes.</p><p>por Alex, PT2VHF — v0.6.66.</p></div></div></section>
+<section class="view" id="viewHelp"><div class="panels"><div class="card"><h3>PT2VHF Mesh Analyzer — Ajuda rápida</h3><p>1. Abra <b>Configurações → Conexões</b> e cadastre o rádio ligado por COM, IP ou Bluetooth.</p><p>2. Habilite a conexão. Quando ativa, o tráfego recebido é registrado no SQLite.</p><p>3. Use <b>Mensagens</b> para conversar no canal ou com um nó específico. O ACK do rádio não equivale à confirmação de leitura.</p><p>4. Ajuste <b>Configurações → Retenções</b> para definir por quanto tempo o histórico permanece salvo.</p><p>5. Uma fonte MQTT pode registrar envelopes capturados; ela não retransmite para RF e pode receber payload criptografado ilegível sem chave.</p><p><b>Observação:</b> Mapa-base OSM/topográfico/satélite requer internet; os dados RF e a análise local continuam independentes.</p><p>por Alex, PT2VHF — v0.6.67.</p></div></div></section>
 </div>
 <div class="nodeDetailOverlay" id="nodeDetailOverlay" role="dialog" aria-modal="true" aria-label="Informações do nó"><div class="nodeDetail" id="nodeDetailWindow"><div class="nodeDetailHeader" id="nodeDetailHeader"><strong id="nodeDetailTitle">Detalhes do nó</strong><button id="nodeRename" type="button" title="Apelido pessoal: fica só neste app e não muda o nome do rádio">Apelido…</button><button id="nodeDetailExpand">Expandir</button><button id="nodeDetailReset">Reposicionar</button><button id="nodeDetailClose">Fechar</button></div><div id="nodeDetailBody" class="nodeDetailBody"></div></div></div>
 <div id="messageNoConnectionDialog" role="dialog" aria-modal="true"
@@ -837,11 +847,13 @@ try {
  </div>
 </div>
 <div id="officialSiteNotice" role="dialog" aria-modal="true" aria-labelledby="officialSiteNoticeTitle" aria-describedby="officialSiteNoticeText">
-  <div class="officialSiteNoticeBox">
-    <img class="welcomeLogo" src="__PT2VHF_MESH_LOGO__" alt="" width="64" height="64">
-    <h2 id="officialSiteNoticeTitle">Feito por radioamadores, para radioamadores</h2>
-    <p id="officialSiteNoticeText">Obrigado por usar o PT2VHF Mesh Analyzer! Conheça também as outras aplicações gratuitas desenvolvidas para a comunidade: APRS Client, APRS Android, Prop Tool, SDR Tool, Sat Tool, Prog Tool, QSL Manager e mais. Downloads e atualizações oficiais somente pelo site.</p>
-    <p><a id="officialSiteNoticeLink" href="https://www.pt2vhf.com/mesh" target="_blank" rel="noopener noreferrer">www.PT2VHF.com</a></p>
+  <div class="officialSiteNoticeBox welcomeSplash">
+    <h2 id="officialSiteNoticeTitle" class="srOnly">Powered by www.PT2VHF.com</h2>
+    <a id="welcomeBannerLink" href="https://www.pt2vhf.com" target="_blank" rel="noopener noreferrer" title="www.PT2VHF.com">
+      <img id="welcomeBanner" src="__PT2VHF_WELCOME_BANNER__" alt="Powered by www.PT2VHF.com: APRS Client, SAT Tool, QSL Manager, SDR Tool, Mesh Analyzer, Prop Tool e Prog Tool" width="1200" height="675">
+    </a>
+    <p id="welcomeBannerMissing" hidden>Powered by www.PT2VHF.com</p>
+    <p id="officialSiteNoticeText" class="welcomeFooter"><a id="officialSiteNoticeLink" href="https://www.pt2vhf.com/mesh" target="_blank" rel="noopener noreferrer">www.PT2VHF.com</a> <span id="welcomeAppName">PT2VHF Mesh Analyzer</span></p>
     <div class="actions"><button type="button" id="officialSiteNoticeClose">Fechar</button></div>
   </div>
 </div>
@@ -955,6 +967,8 @@ for(const [lang,extra] of Object.entries({"en": {"Ferramentas ▾": "Tools ▾",
 for(const [lang,extra] of Object.entries({"en": {"Marca": "Brand", "Modelo": "Model", "Rádio do ponto A": "Radio at point A", "Rádio do ponto B": "Radio at point B", "Raio da cobertura (km)": "Coverage radius (km)", "Baixar PDF": "Download PDF", "Buscar ponto mais alto num raio de (km)": "Search highest point within (km)", "Ir para o ponto mais alto": "Snap to highest point", "← Voltar à cobertura": "← Back to coverage", "Conteúdo": "Content", "Ver JSON completo": "Show full JSON", "Sem campos decodificados.": "No decoded fields.", "Preferir USB, depois Bluetooth, depois Wi-Fi": "Prefer USB, then Bluetooth, then Wi-Fi", "sem dados": "no data", "ouvido depois do ping": "heard after the ping", "até 100 km (40 km em alta resolução); raios maiores demoram mais": "up to 100 km (40 km in high resolution); larger radii take longer", "Confiabilidade estatística do resultado.": "Statistical confidence of the result.", "Contorno vermelho no mapa. Clique num nó para abrir a análise de enlace.": "Red outline on the map. Click a node to open the link analysis.", "[criptografado]": "[encrypted]", "Personalizado / manual": "Custom / manual"}, "es": {"Marca": "Marca", "Modelo": "Modelo", "Rádio do ponto A": "Radio del punto A", "Rádio do ponto B": "Radio del punto B", "Raio da cobertura (km)": "Radio de cobertura (km)", "Baixar PDF": "Descargar PDF", "Buscar ponto mais alto num raio de (km)": "Buscar el punto más alto en un radio de (km)", "Ir para o ponto mais alto": "Ir al punto más alto", "← Voltar à cobertura": "← Volver a la cobertura", "Conteúdo": "Contenido", "Ver JSON completo": "Ver JSON completo", "Sem campos decodificados.": "Sin campos decodificados.", "Preferir USB, depois Bluetooth, depois Wi-Fi": "Preferir USB, luego Bluetooth, luego Wi-Fi", "sem dados": "sin datos", "ouvido depois do ping": "oído después del ping", "até 100 km (40 km em alta resolução); raios maiores demoram mais": "hasta 100 km (40 km en alta resolución); radios mayores tardan más", "Confiabilidade estatística do resultado.": "Confiabilidad estadística del resultado.", "Contorno vermelho no mapa. Clique num nó para abrir a análise de enlace.": "Contorno rojo en el mapa. Haga clic en un nodo para abrir el análisis de enlace.", "[criptografado]": "[cifrado]", "Personalizado / manual": "Personalizado / manual"}}))for(const [k,v] of Object.entries(extra))if(!(k in I18N[lang]))I18N[lang][k]=v;
 // v0.6.65: botão Limpar nas Retenções (#229) e som de mensagem recebida (#231).
 for(const [lang,extra] of Object.entries({"en":{"Limpar":"Clear","Apagar todos os registros desta categoria":"Delete every record in this category","Nada para limpar em":"Nothing to clear in","Apagar todos os registros desta categoria?":"Delete every record in this category?","Esta ação não pode ser desfeita. Configurações, conexões e favoritos não são apagados.":"This cannot be undone. Settings, connections and favorites are kept.","Limpeza concluída":"Cleanup finished","Som ao receber mensagem":"Sound on incoming message","Toca um som quando chega uma mensagem nova pelo rádio ou pelo MQTT. Não toca para mensagens enviadas por você nem para o histórico. Salve em \"Salvar configurações\".":"Plays a sound when a new message arrives over the radio or MQTT. It does not play for messages you send or for history. Save with \"Save settings\".","Tocar som ao receber mensagem":"Play a sound on incoming message","Mensagens privadas":"Direct messages","Mensagens de canal":"Channel messages","Som":"Sound","Bip":"Beep","Bip duplo":"Double beep","Sino":"Bell","Cristal":"Crystal","Morse (R)":"Morse (R)","Suave":"Soft","Testar som":"Test sound","Áudio indisponível neste navegador.":"Audio is not available in this browser.","Som de mensagem bloqueado pelo navegador: clique na janela para liberar o áudio.":"Message sound blocked by the browser: click the window to enable audio."},"es":{"Limpar":"Limpiar","Apagar todos os registros desta categoria":"Borrar todos los registros de esta categoría","Nada para limpar em":"Nada que limpiar en","Apagar todos os registros desta categoria?":"¿Borrar todos los registros de esta categoría?","Esta ação não pode ser desfeita. Configurações, conexões e favoritos não são apagados.":"No se puede deshacer. La configuración, las conexiones y los favoritos se conservan.","Limpeza concluída":"Limpieza terminada","Som ao receber mensagem":"Sonido al recibir mensaje","Toca um som quando chega uma mensagem nova pelo rádio ou pelo MQTT. Não toca para mensagens enviadas por você nem para o histórico. Salve em \"Salvar configurações\".":"Reproduce un sonido cuando llega un mensaje nuevo por la radio o por MQTT. No suena con los mensajes que usted envía ni con el historial. Guarde con \"Guardar configuración\".","Tocar som ao receber mensagem":"Reproducir sonido al recibir mensaje","Mensagens privadas":"Mensajes privados","Mensagens de canal":"Mensajes de canal","Som":"Sonido","Bip":"Bip","Bip duplo":"Bip doble","Sino":"Campana","Cristal":"Cristal","Morse (R)":"Morse (R)","Suave":"Suave","Testar som":"Probar sonido","Áudio indisponível neste navegador.":"Audio no disponible en este navegador.","Som de mensagem bloqueado pelo navegador: clique na janela para liberar o áudio.":"Sonido de mensaje bloqueado por el navegador: haga clic en la ventana para habilitar el audio."}}))for(const [k,v] of Object.entries(extra))if(!(k in I18N[lang]))I18N[lang][k]=v;
+// #235: busca automática de versão nova (SDR Tool 1.0.10).
+for(const [lang,extra] of Object.entries({"en": {"Procurar versão nova automaticamente": "Check for new versions automatically", "Desmarcado: só procura quando você clicar em Verificar agora.": "Unchecked: only checks when you click Check now.", "Verificar versão": "Check version", "Busca automática de versão nova ligada.": "Automatic check for new versions on.", "Busca automática desligada: só procura ao clicar em Verificar agora.": "Automatic check off: only checks when you click Check now."}, "es": {"Procurar versão nova automaticamente": "Buscar versiones nuevas automáticamente", "Desmarcado: só procura quando você clicar em Verificar agora.": "Desmarcado: solo busca cuando hace clic en Verificar ahora.", "Verificar versão": "Verificar versión", "Busca automática de versão nova ligada.": "Búsqueda automática de versiones nuevas activada.", "Busca automática desligada: só procura ao clicar em Verificar agora.": "Búsqueda automática desactivada: solo busca al hacer clic en Verificar ahora."}}))for(const [k,v] of Object.entries(extra))if(!(k in I18N[lang]))I18N[lang][k]=v;
 // #230: OTA automático.
 for(const [lang,extra] of Object.entries({"en": {"Atualizar automaticamente": "Update automatically", "Windows: ao encontrar uma versão nova no site oficial, baixa, confere o tamanho e o SHA-256, fecha, instala e reabre sozinho. Espera terminar gravação de firmware, Mesh Gateway, análise de cobertura e envios do rádio. Desligado: pergunta Atualizar agora / Depois. Linux e macOS: só o aviso com o link de download.": "Windows: when a new version is found on the official website, it downloads it, checks its size and SHA-256, closes, installs and reopens by itself. It waits for firmware flashing, Mesh Gateway, coverage analysis and radio sends to finish. Off: asks Update now / Later. Linux and macOS: only the notice with the download link.", "Instala ao ficar livre": "Installs when idle", "Atualizando...": "Updating...", "Novidades da versão": "What's new in version", "Atualização automática ligada: versões novas são instaladas sozinhas quando o app estiver livre.": "Automatic update on: new versions are installed by themselves when the app is idle.", "Atualização automática desligada: o app vai perguntar antes de atualizar.": "Automatic update off: the app will ask before updating."}, "es": {"Atualizar automaticamente": "Actualizar automáticamente", "Windows: ao encontrar uma versão nova no site oficial, baixa, confere o tamanho e o SHA-256, fecha, instala e reabre sozinho. Espera terminar gravação de firmware, Mesh Gateway, análise de cobertura e envios do rádio. Desligado: pergunta Atualizar agora / Depois. Linux e macOS: só o aviso com o link de download.": "Windows: al encontrar una versión nueva en el sitio oficial, la descarga, comprueba el tamaño y el SHA-256, cierra, instala y vuelve a abrir solo. Espera a que terminen la grabación de firmware, Mesh Gateway, el análisis de cobertura y los envíos de la radio. Desactivado: pregunta Actualizar ahora / Después. Linux y macOS: solo el aviso con el enlace de descarga.", "Instala ao ficar livre": "Se instala al quedar libre", "Atualizando...": "Actualizando...", "Novidades da versão": "Novedades de la versión", "Atualização automática ligada: versões novas são instaladas sozinhas quando o app estiver livre.": "Actualización automática activada: las versiones nuevas se instalan solas cuando la aplicación está libre.", "Atualização automática desligada: o app vai perguntar antes de atualizar.": "Actualización automática desactivada: la aplicación preguntará antes de actualizar."}}))for(const [k,v] of Object.entries(extra))if(!(k in I18N[lang]))I18N[lang][k]=v;
 const LANGS=['pt','en','es'];
@@ -1016,14 +1030,11 @@ function applyLanguage(lang,persistCache=true){
 }
 applyLanguage(uiLang,false);
 
-/* #230: abertura no padrão PT2VHF (SDR Tool). Tela de boas-vindas a cada abertura do
+/* #230/#235: abertura igual à do PT2VHF SDR Tool (banner "Powered by www.PT2VHF.com", sem
+   contador, Fechar centralizado embaixo). Tela de boas-vindas a cada abertura do
    aplicativo (sem "não mostrar novamente"), no idioma salvo. Ao fechar, as novidades desta
    versão aparecem uma única vez; depois, o resultado/aviso de atualização. */
-const OFFICIAL_NOTICE_TRANSLATIONS={
- pt:{title:'Feito por radioamadores, para radioamadores',body:'Obrigado por usar o PT2VHF Mesh Analyzer! Conheça também as outras aplicações gratuitas desenvolvidas para a comunidade: APRS Client, APRS Android, Prop Tool, SDR Tool, Sat Tool, Prog Tool, QSL Manager e mais. Downloads e atualizações oficiais somente pelo site.',close:'Fechar'},
- en:{title:'Made by radio amateurs, for radio amateurs',body:'Thank you for using PT2VHF Mesh Analyzer! Check out the other free applications built for the community: APRS Client, APRS Android, Prop Tool, SDR Tool, Sat Tool, Prog Tool, QSL Manager and more. Official downloads and updates only from the website.',close:'Close'},
- es:{title:'Hecho por radioaficionados, para radioaficionados',body:'¡Gracias por usar PT2VHF Mesh Analyzer! Conozca también las otras aplicaciones gratuitas desarrolladas para la comunidad: APRS Client, APRS Android, Prop Tool, SDR Tool, Sat Tool, Prog Tool, QSL Manager y más. Descargas y actualizaciones oficiales solo en el sitio web.',close:'Cerrar'}
-};
+const OFFICIAL_NOTICE_TRANSLATIONS={pt:{close:'Fechar'},en:{close:'Close'},es:{close:'Cerrar'}};
 const WHATS_NEW_TRANSLATIONS={
  pt:{title:'Novidades da versão ',done:'Atualização concluída com sucesso.',close:'Fechar'},
  en:{title:"What's new in version ",done:'Update completed successfully.',close:'Close'},
@@ -1037,9 +1048,11 @@ function showOfficialSiteNotice(){
  }
  officialNoticePresented=true;
  const text=OFFICIAL_NOTICE_TRANSLATIONS[uiLang]||OFFICIAL_NOTICE_TRANSLATIONS.pt;
- $('officialSiteNoticeTitle').textContent=text.title;
- $('officialSiteNoticeText').textContent=text.body;
  $('officialSiteNoticeClose').textContent=text.close;
+ // Nome e versão do app no rodapé, como no SDR Tool; sem contador: fecha só pelo botão.
+ $('welcomeAppName').textContent='PT2VHF Mesh Analyzer '+(document.querySelector('.brand-version')?.textContent||'');
+ const banner=$('welcomeBanner');
+ if(!banner.getAttribute('src')||banner.getAttribute('src').startsWith('__')){banner.parentElement.hidden=true;$('welcomeBannerMissing').hidden=false;}
  $('officialSiteNotice').classList.add('open');
  $('officialSiteNoticeClose').focus();
 }
@@ -4148,6 +4161,7 @@ function updateVersionState(info){
  // #146: rótulo sem número de versão; verde/laranja só após verificação
  // bem-sucedida. As versões ficam no título e nos detalhes da atualização.
  if(info.error){btn.classList.add('error');label='Verificação indisponível';}
+ else if(!info.checked_at&&info.check_updates===false){label='Verificar versão';}
  else if(!info.checked_at){btn.classList.add('waiting');label='Verificando...';}
  else if(info.available&&autoUpdateHandles(info)&&info.auto.state==='deferred'){btn.classList.add('available');label='Instala ao ficar livre';}
  else if(info.available&&autoUpdateHandles(info)&&['downloading','installing'].includes(info.auto.state)){btn.classList.add('waiting');label='Atualizando...';}
@@ -4165,12 +4179,13 @@ function updateVersionState(info){
   if(a.state==='installing'&&!autoInstallNotified){autoInstallNotified=true;notify('Instalando v'+info.latest+'. O Mesh Analyzer vai fechar e reabrir sozinho.');}
  }
  if(document.activeElement!==$('systemAutoUpdate'))$('systemAutoUpdate').checked=info.auto_update!==false;
+ if(document.activeElement!==$('systemCheckUpdates'))$('systemCheckUpdates').checked=info.check_updates!==false;
  $('updateStatus').textContent=info.error?'Verificação indisponível: '+info.error:
  info.available?'Nova versão '+info.latest+' disponível, instalada '+info.current+'. Clique no indicador para atualizar diretamente.':
  info.checked_at?'Versão '+info.current+' atualizada.':'Aguardando resposta do site oficial.';
  $('updateLink').href=info.release_url||'https://www.pt2vhf.com/mesh';
  $('updateSchedule').textContent=(info.checked_at?'Última: '+new Date(info.checked_at*1000).toLocaleString('pt-BR'):'Sem verificação')+
- (info.next_check?' · Próxima: '+new Date(info.next_check*1000).toLocaleString('pt-BR'):'')+
+ (info.check_updates===false?' · Busca automática desligada':info.next_check?' · Próxima: '+new Date(info.next_check*1000).toLocaleString('pt-BR'):'')+
  ' · '+(info.interval_minutes||15)+' min';
 }
 async function checkUpdates(manual=false){
@@ -4187,6 +4202,14 @@ async function checkUpdates(manual=false){
  }finally{checkingManually=false;}
 }
 $('updateCheck').onclick=()=>checkUpdates(true);
+$('systemCheckUpdates').onchange=async()=>{
+ const on=$('systemCheckUpdates').checked;
+ try{
+  await api('/api/system/settings',{check_updates:on});
+  notify(on?'Busca automática de versão nova ligada.':'Busca automática desligada: só procura ao clicar em Verificar agora.');
+  checkUpdates(false);
+ }catch(e){$('systemCheckUpdates').checked=!on;notify(e.message,true);}
+};
 $('systemAutoUpdate').onchange=async()=>{
  const on=$('systemAutoUpdate').checked;
  try{

@@ -17,3 +17,20 @@ def brand_image_data_uri() -> str:
     if hashlib.sha256(raw).hexdigest() != SHA256:
         raise RuntimeError("Logo PT2VHF Mesh Analyzer com integridade inválida.")
     return "data:image/png;base64," + text
+
+
+# #235: banner "Powered by www.PT2VHF.com" da tela de abertura, o mesmo do PT2VHF SDR Tool v1.0.10.
+BANNER_SHA256 = "e32bbad39d666df8e6f58d007f431d8f1594b8710616807100a9d789a141e8f8"
+BANNER = Path(__file__).resolve().parent.parent / "branding" / "welcome-banner.jpg"
+
+
+@lru_cache(maxsize=1)
+def welcome_banner_data_uri() -> str:
+    """Banner embutido na página (sem rede). Vazio se faltar no pacote: a tela usa o texto de reserva."""
+    try:
+        raw = BANNER.read_bytes()
+    except OSError:
+        return ""
+    if hashlib.sha256(raw).hexdigest() != BANNER_SHA256:
+        return ""
+    return "data:image/jpeg;base64," + base64.b64encode(raw).decode("ascii")

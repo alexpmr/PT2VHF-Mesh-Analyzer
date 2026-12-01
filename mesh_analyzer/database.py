@@ -411,7 +411,9 @@ class Database:
                        "device_autoconnect": {"serial": True, "tcp": False, "ble": True},
                        "usb_priority": True,
                        # #230: OTA automático (baixa, confere, fecha, instala e reabre).
-                       "auto_update": True}
+                       "auto_update": True,
+                       # Como no SDR Tool 1.0.10: desligado, só procura em "Verificar agora".
+                       "check_updates": True}
 
     def ui_preferences(self):
         """Validated persisted map presentation options, independent of browser."""
@@ -497,6 +499,7 @@ class Database:
                                       for k in ("serial", "tcp", "ble")}
         data["usb_priority"] = data["usb_priority"] is not False
         data["auto_update"] = data["auto_update"] is not False
+        data["check_updates"] = data["check_updates"] is not False
         return data
 
     def set_system_settings(self, changes):
@@ -511,6 +514,8 @@ class Database:
             raise ValueError("Opção do navegador deve ser sim ou não")
         if "update_minutes" in changes and (type(changes["update_minutes"]) is not int or not 5 <= changes["update_minutes"] <= 1440):
             raise ValueError("Intervalo de atualização: 5 a 1440 minutos")
+        if "check_updates" in changes and type(changes["check_updates"]) is not bool:
+            raise ValueError("Procurar versão nova deve ser sim ou não")
         if "auto_update" in changes and type(changes["auto_update"]) is not bool:
             raise ValueError("Atualização automática deve ser sim ou não")
         if "theme" in changes and (not isinstance(changes["theme"], str) or
