@@ -1,4 +1,4 @@
-/* #237 Chromium: lista de conversas como no WhatsApp/Telegram.
+/* #237 e #238 Chromium: lista de conversas como no WhatsApp/Telegram e detalhes da entrega.
    Favoritos ordenados pela mensagem mais recente, prévia com a última mensagem (a API devolve
    da mais nova para a mais antiga) e aviso de sincronização separado do nome do contato.
    API real em pasta temporária; nós, mensagens e conexão simulados. */
@@ -26,6 +26,7 @@ const path=require('path');
   if(process.env.MESH_LEAFLET_PATH)await page.route('**/leaflet.js',r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync(process.env.MESH_LEAFLET_PATH,'utf8')}));
   const json=(r,body)=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)});
   await page.route('**/api/devices/autoadd',r=>json(r,{success:true,data:{first_run:false,running:false,phase:'done',results:[],added:[]}}));
+  await page.route('**/api/whats-new',r=>json(r,{success:true,data:null,seen:true}));
   // Rádio USB 1 conectado, para o aviso de sincronização pendente valer para ele.
   await page.route(/\/api\/state(\?|$)/,async r=>{const res=await r.fetch();const body=await res.json();
    body.sources=[{id:1,kind:'serial',name:'USB',enabled:true,config:{}}];
@@ -68,9 +69,33 @@ const path=require('path');
   out.after=await read();
   assert.deepEqual(out.after.pinned.map(x=>x.key),['channel:0','node:'+ALFA,'node:'+BRAVO]);
   assert.equal(out.after.pinned[1].preview,'alfa chegou agora');
+
+  // #238: "Detalhes da entrega" no menu da mensagem, com saltos, último retransmissor e traceroute.
+  const sent=[];let deliveryId=null;
+  await page.route(/\/api\/messages\/delivery\?/,r=>{deliveryId=Number(new URL(r.request().url()).searchParams.get('id'));
+   json(r,{success:true,message_id:deliveryId,direction:'rx',basis:'rx',hops:2,hop_start:3,snr:6.25,rssi:-5,via_mqtt:false,
+    relay:{node:0x111111aa,candidates:[0x111111aa,0x222222aa],ambiguous:true,byte:0xaa,names:{[String(0x111111aa)]:'Repetidor Serra',[String(0x222222aa)]:'Repetidor Vale'}},
+    traceroute_target:THAYS});});
+  await page.route('**/api/queries/send',r=>{sent.push(JSON.parse(r.request().postData()));json(r,{success:true,request_id:'x'});});
+  await page.click('#contacts [data-chat="node:'+THAYS+'"]');
+  await page.waitForFunction(()=>document.querySelectorAll('#bubbles [data-msg-index]').length===2);
+  await page.locator('#bubbles [data-msg-index]').last().click();
+  await page.click('#messageDeliveryAction');
+  await page.waitForSelector('#messageDeliveryDialog.open');
+  out.delivery=await page.evaluate(()=>$('messageDeliveryBody').textContent);
+  const thaysLast=rows.filter(m=>m.from_node===THAYS).at(-1).id;
+  assert.equal(deliveryId,thaysLast,'consulta a mensagem clicada');
+  assert(out.delivery.includes('2 de 3 permitidos'),'saltos usados: '+out.delivery);
+  assert(out.delivery.includes('ambíguo (byte 0xaa): Repetidor Serra, Repetidor Vale'),'retransmissor ambíguo avisado: '+out.delivery);
+  assert(out.delivery.includes('provável: Repetidor Serra'),out.delivery);
+  assert(out.delivery.includes('6.25 dB')&&out.delivery.includes('-5 dBm'),out.delivery);
+  await page.click('#messageDeliveryTrace');
+  await page.waitForFunction(()=>!$('messageDeliveryDialog').classList.contains('open'));
+  await page.waitForTimeout(500);
+  assert.deepEqual(sent,[{source_id:1,node:THAYS,kind:'traceroute'}],'Ver rota envia traceroute ao remetente');
   assert.deepEqual(errors,[],'sem erros de JavaScript');
   console.log(JSON.stringify(out));
-  console.log('PT2VHF #237 UI OK: favoritos por mensagem recente, prévia da última e selo de sincronização.');
+  console.log('PT2VHF #237/#238 UI OK: lista de conversas e detalhes da entrega.');
  }finally{
   if(browser)await browser.close();
   server.kill();
