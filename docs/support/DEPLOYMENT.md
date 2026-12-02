@@ -10,7 +10,8 @@ arquivos para a hospedagem, e nenhuma credencial da Hostinger deve ser colocada 
 | Código do módulo no aplicativo | Implementado |
 | Chave de assinatura de produção | **Não criada** |
 | Chave pública em `trust.TRUSTED_KEYS` | **Vazio**: o módulo fica desabilitado e não acessa a rede |
-| `support.json` e `.sig` no site | **Não publicados** |
+| Pasta `api/` no site | Preparada no branch `support-api` do repositório `PT2VHF-Site` (`.htaccess` e `.gitattributes`); **ainda não publicada** |
+| `support.json` e `.sig` no site | **Não publicados** (os dois endereços respondem 404) |
 | Chave Pix e nome do beneficiário | **A definir pelo mantenedor** |
 | Buy Me a Coffee | Endereço confirmado: `https://buymeacoffee.com/pt2vhf` |
 | GitHub Sponsors | `https://github.com/sponsors/alexpmr` |
@@ -46,25 +47,32 @@ barra final.
 
 ## Como publicar uma versão
 
-1. Envie os dois arquivos para uma pasta de preparo (por exemplo `public_html/api/novo/`).
-2. Baixe-os de volta e confira, na sua máquina:
+O site é publicado pela integração Git da Hostinger: o repositório `PT2VHF-Site` inteiro vai
+para `public_html` a cada push na `main`. Por isso os dois arquivos entram pela pasta `api/`
+daquele repositório, **no mesmo commit**. O passo a passo completo está em
+`docs/support-api.md` do repositório do site. Em resumo:
+
+1. Copie `support.json` e `support.json.sig` para a pasta `api/` do repositório do site.
+2. Confira a assinatura a partir do que o Git guardou, e não do arquivo de origem:
 
    ```bash
-   curl -fsS -o baixado.json https://www.pt2vhf.com/api/novo/support.json
-   curl -fsS -o baixado.sig  https://www.pt2vhf.com/api/novo/support.json.sig
-   python3 tools/pt2vhf_support_signer.py verify baixado.json baixado.sig
+   git add api/support.json api/support.json.sig
+   git show :api/support.json > conferir.json
+   git show :api/support.json.sig > conferir.sig
+   python3 tools/pt2vhf_support_signer.py verify conferir.json conferir.sig
    ```
 
-   Isso detecta transferência em modo texto, conversão de fim de linha ou arquivo truncado.
-3. Mova os dois para `public_html/api/`, um logo depois do outro.
-4. Repita a conferência nos endereços definitivos e apague a pasta de preparo.
+3. Faça um único commit com os dois arquivos e envie para a `main` do site.
+4. Baixe os dois arquivos dos endereços públicos e repita o `verify`.
 
-Entre a troca do primeiro e do segundo arquivo, um aplicativo que consulte o site vê um par
-que não combina, recusa e mostra as contribuições como indisponíveis até a próxima tentativa
-(em torno de um minuto). Por isso a troca deve ser rápida.
+O `api/.gitattributes` do site (`* -text`) impede o Git de converter o fim de linha. Sem ele,
+um `support.json` salvo no Windows seria alterado ao entrar no repositório e a assinatura
+deixaria de valer no servidor. Não abra nem salve o `support.json` depois de assinado, nem
+pelo painel da Hostinger nem pelo editor do GitHub: um byte diferente invalida a assinatura.
 
-Envie em **modo binário** (SFTP ou o gerenciador de arquivos). Não abra nem salve o
-`support.json` em editores do painel: um byte diferente invalida a assinatura.
+Se os dois arquivos ficarem desencontrados por algum tempo, um aplicativo que consulte o site
+vê um par que não combina, recusa e mostra as contribuições como indisponíveis até a próxima
+tentativa (em torno de um minuto).
 
 ## Recomendações para a Hostinger
 
@@ -77,21 +85,23 @@ Conta:
 - Manter o WordPress ou outros sistemas da conta atualizados: uma falha neles dá acesso de
   escrita à mesma pasta.
 
-Servidor (`public_html/api/.htaccess`), como sugestão a validar no ambiente real:
+Servidor (`api/.htaccess` no repositório do site), **ainda não validado no ambiente real**:
 
 ```apache
 Options -Indexes
 <FilesMatch "^support\.json(\.sig)?$">
-  Header set Cache-Control "public, max-age=300"
+  ForceType "application/json; charset=utf-8"
+  Header set Content-Type "application/json; charset=utf-8"
+  Header set Cache-Control "no-cache"
   Header set X-Content-Type-Options "nosniff"
-  ForceType application/json
 </FilesMatch>
 ```
 
 - HTTPS com certificado válido e renovação automática; TLS 1.2 ou superior.
 - Sem regras de redirecionamento para esses dois arquivos.
-- Se houver CDN ou cache na frente, mantenha o tempo de cache curto (5 minutos): em um
-  incidente, a configuração de emergência precisa chegar rápido.
+- O site fica atrás da CDN da Hostinger. O `no-cache` (o mesmo do `updates.json`) faz a CDN e
+  os clientes revalidarem a cada consulta: os dois arquivos precisam combinar, e em um
+  incidente a configuração de emergência precisa chegar na hora.
 - Não é necessário CORS: o aplicativo baixa os arquivos pelo backend, não pela página.
 
 Nada disso substitui a assinatura. Mesmo com a hospedagem comprometida, uma configuração sem

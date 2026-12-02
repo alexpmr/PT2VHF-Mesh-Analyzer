@@ -104,6 +104,9 @@ simulação do ambiente, não o CI.**
 | Ponta a ponta sem simular a API: configuração assinada com chave descartável → backend → tela → QR Code lido de volta do canvas com decodificador independente (jsQR) | Chrome real + Pyodide | QR Code igual ao Pix Copia e Cola; CRC16 conferido por implementação independente; campo de valor presente só quando há valor; os dois links abertos pelo backend só com o nome do meio; nenhuma requisição externa ligada ao apoio |
 | Os 18 `scripts/test_ui_*.cjs` que já existiam | Chrome real, mesmo arranjo | 16 passaram. `test_ui_v0638` e `test_ui_v0641` falham **com o mesmo erro no `main`** neste arranjo (dependem de tarefas em segundo plano do backend) |
 | BR Code contra o exemplo do manual do Banco Central | Pyodide | Igual byte a byte (`...63041D3D`) |
+| Suíte inteira, CPython nativo | **CI** (run 46925300061, commit `bf3c3cb`): Windows, Linux, macOS x64 e macOS arm64 | **789 testes, todos passaram** nos quatro sistemas (6 pulados no Windows, 8 nos demais; os pulados já existiam: `amqtt`, `pypdf`, portable e PowerShell). Os 105 testes do módulo rodaram e nenhum falhou. `cryptography` instalada: 51.0.0 |
+| Empacotamento (PyInstaller, `.deb`, DMG, container) | **CI**, mesmo run | Linux, macOS x64, macOS arm64 e container: **concluídos**. Windows: **não executado** (o job parou antes, no teste de interface abaixo) |
+| Testes de interface no Chrome | **CI**, Windows, mesmo run | Os 15 testes anteriores da lista do workflow passaram. `test_ui_v0668` (da versão anterior) **falhou** duas vezes com `route.fetch: connect ECONNREFUSED 127.0.0.1:8825`; por isso `test_ui_v0700` **não chegou a rodar no CI** |
 
 Durante a verificação no Chrome apareceu e foi corrigida uma falha do próprio teste de
 interface: ao reabrir a tela, ele lia os botões da abertura anterior antes de a resposta nova
@@ -111,10 +114,18 @@ chegar. Agora ele espera a seção Pix ficar visível.
 
 ## Limites da validação
 
-- **Não rodou em CPython nativo nem no CI**, porque nada foi enviado ao GitHub. A execução nos
-  quatro sistemas do workflow é a referência e ainda precisa acontecer.
-- **Build não executado**: PyInstaller, instaladores e container só rodam no CI. Em especial,
-  falta confirmar que o executável empacotado inclui `cryptography` e `mesh_analyzer.support`.
+- **Falha do `test_ui_v0668` no CI do Windows**: a rota de `/api/state` do teste chamava
+  `route.fetch()` sem tratar erro, e uma consulta recusada derrubava o Node (mesma fragilidade
+  já corrigida em v0637, v0647 e v0648, #196). Reproduzido localmente no Chrome recusando só a
+  primeira consulta: o teste original cai com o mesmo erro, o corrigido passa. A correção está
+  no commit seguinte ao da versão. **Por que o runner recusou a conexão não foi determinado**,
+  e a correção ainda precisa ser confirmada por uma nova execução do CI.
+- **Build do Windows não executado**: EXE, portable e instalador ficaram de fora do run acima.
+  Falta também confirmar, abrindo um executável gerado, que o pacote inclui `cryptography` e
+  `mesh_analyzer.support`: o CI não tem um passo que abra a tela de apoio no executável.
+- **macOS x64 compila a `cryptography` do código-fonte** (não há pacote pronto para essa
+  plataforma na versão 51.0.0): funcionou, mas deixa o build mais lento e dependente do
+  compilador Rust do runner.
 - **TLS real não testado**: certificado inválido e nome incompatível são simulados com erros
   injetados. O contexto TLS é o mesmo já usado pelo restante do aplicativo.
 - **Busca em segundo plano**: os testes executam a busca de forma síncrona; a thread real só
@@ -128,7 +139,9 @@ chegar. Agora ele espera a seção Pix ficar visível.
 
 ## Testes manuais pendentes (mantenedor)
 
-- [ ] Rodar o CI no branch e conferir os quatro sistemas e os testes do Chrome.
+- [ ] Rodar o CI de novo no branch, já com a correção do `test_ui_v0668`, e conferir o job do
+      Windows inteiro (testes do Chrome, incluindo `test_ui_v0700`, EXE e instalador). Os testes
+      Python já passaram nos quatro sistemas.
 - [ ] Abrir o executável gerado pelo CI e a tela **Apoie o projeto** (confirma o empacotamento).
 - [ ] Depois de criar a chave e publicar a configuração: gerar um Pix, ler o QR Code no
       aplicativo do banco e conferir beneficiário e valor **antes** de confirmar.
