@@ -1,3 +1,8 @@
+# v0.6.68 — Lista de conversas e detalhes da entrega
+
+- **Lista de conversas como no WhatsApp e no Telegram** (#237, #239). As conversas favoritas agora sobem para o topo quando chega mensagem nova; antes ficavam em ordem alfabética. A prévia embaixo do nome mostra a **última** mensagem da conversa, e não mais a primeira. O aviso de sincronização do favorito deixou de ficar colado ao nome do contato e virou um ícone discreto (⟳) com explicação ao passar o mouse.
+- **Detalhes da entrega** (#238, #241). Clique numa mensagem e escolha **Detalhes da entrega** para ver quantos saltos ela deu, o último nó que retransmitiu, o SNR e o RSSI. Em mensagens enviadas, os dados vêm da confirmação (ACK) que voltou. O Meshtastic só informa o último retransmissor, por 1 byte: quando mais de um nó conhecido combina, o app avisa que é ambíguo. O botão **Ver rota (traceroute)** pede o caminho completo. **Ainda não foi testado em rádio real.**
+
 # v0.6.67 — Tela de abertura do SDR Tool e busca automática opcional
 
 - **Tela de abertura igual à do PT2VHF SDR Tool** (#235). O banner **Powered by www.PT2VHF.com** com os programas PT2VHF (APRS Client, SAT Tool, QSL Manager, SDR Tool, Mesh Analyzer, Prop Tool e Prog Tool) aparece a cada abertura; clicar nele abre o site. Embaixo ficam o link, o nome e a versão do app. Sem contador de tempo: a tela fecha pelo botão **Fechar**, no meio, embaixo. Depois dela vêm as novidades da versão (uma vez) e o aviso de atualização.
