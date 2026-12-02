@@ -13,6 +13,8 @@
   - `pip-audit` e Dependabot no CI; versões das dependências travadas com hash; SBOM.
   - Assinatura dos binários (Windows) e notarização (macOS).
 
+- **Mapa: mostrar o apelido nos nós que têm apelido ([#245](https://github.com/alexpmr/PT2VHF-Mesh-Analyzer/issues/245)):** o rótulo e a dica do marcador usam o apelido (#206) quando existir; o nome real continua no balão de detalhes. Sem apelido, nada muda.
+
 - **Acesso pela rede, continuação da [#3](https://github.com/alexpmr/PT2VHF-Mesh-Analyzer/issues/3)** (o que a v0.6.69 não faz):
   - Publicar na internet: exige HTTPS (certificado ou proxy reverso) e aceitar o nome do domínio; hoje só rede local, por HTTP.
   - Perfis (visitante e operador) com senhas diferentes; hoje há uma senha só.
