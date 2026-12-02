@@ -99,7 +99,7 @@ h1{font-size:1.15rem;margin:0 0 4px}
 p{margin:0 0 16px;color:var(--muted)}
 label{display:block;font-weight:600;margin-bottom:6px}
 input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font:inherit}
-button{width:100%;margin-top:14px;padding:11px 12px;border:0;border-radius:8px;background:var(--accent);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+button{width:100%;margin-top:14px;padding:11px 12px;border:0;border-radius:8px;background:#1c7a52;color:#fff;font:inherit;font-weight:600;cursor:pointer}
 button:disabled{opacity:.6;cursor:progress}
 input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 #loginStatus{min-height:1.5em;margin:12px 0 0;color:var(--bad)}
