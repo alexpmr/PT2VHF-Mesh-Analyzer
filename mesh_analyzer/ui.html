@@ -234,6 +234,10 @@ html[data-theme] .deviceNotice button.primary:not(.active):not(.danger),html[dat
 #messageNoConnectionDialog{position:fixed;inset:0;z-index:9906;display:none;
  align-items:center;justify-content:center;padding:16px;background:#040a11d6}
 #messageNoConnectionDialog.open{display:flex}
+#messageDeliveryDialog{position:fixed;inset:0;z-index:9906;display:none;align-items:center;justify-content:center;padding:16px;background:#040a11d6}
+#messageDeliveryDialog.open{display:flex}
+#messageDeliveryDialog .noConnectionBox{width:min(500px,96vw);max-height:85vh;overflow:auto;border-radius:11px;border:1px solid #6e8799;background:var(--card,#1b2a36);color:var(--ink);padding:20px;box-shadow:0 22px 65px #000c}
+#messageDeliveryDialog h2{margin:0 0 10px;font-size:19px}#messageDeliveryDialog dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0 0 12px}#messageDeliveryDialog dt{color:var(--muted)}#messageDeliveryDialog dd{margin:0}
 #messageNoConnectionDialog .noConnectionBox{width:min(470px,96vw);max-height:85vh;overflow:auto;
  border-radius:11px;border:1px solid #6e8799;background:#1b2a36;padding:20px;box-shadow:0 22px 65px #000c}
 #messageNoConnectionDialog h2{margin:0 0 10px;color:#ffd27d;font-size:19px}
@@ -621,7 +625,7 @@ try {
 <textarea id="messageText" rows="2" placeholder="Digite uma mensagem RF (até 220 bytes UTF-8)" maxlength="220"></textarea>
 <div id="messageByteCount" role="status" class="messageByteCount">0/220 bytes</div>
 <button id="messageSend" type="button">➤ Enviar</button></div>
-<div id="messageBubbleActions" class="messageBubbleActions" hidden><button type="button" id="messageReplyAction">Responder</button><button type="button" id="messageRetryAction" hidden>Reenviar</button></div></div></div></section>
+<div id="messageBubbleActions" class="messageBubbleActions" hidden><button type="button" id="messageReplyAction">Responder</button><button type="button" id="messageRetryAction" hidden>Reenviar</button><button type="button" id="messageDeliveryAction">Detalhes da entrega</button></div></div></div></section>
 <section class="view" id="viewStats">
 <div class="toolbar statsToolbar"><h2>Estatísticas</h2><div class="spacer"></div>
 <label>Período: <select id="statsPeriod"><option value="1h">1 h</option><option value="6h">6 h</option><option value="24h">24 h</option><option value="7d">7 dias</option><option value="30d">30 dias</option><option value="all" selected>Todo</option></select></label>
@@ -835,6 +839,15 @@ try {
 <section class="view" id="viewHelp"><div class="panels"><div class="card"><h3>PT2VHF Mesh Analyzer — Ajuda rápida</h3><p>1. Abra <b>Configurações → Conexões</b> e cadastre o rádio ligado por COM, IP ou Bluetooth.</p><p>2. Habilite a conexão. Quando ativa, o tráfego recebido é registrado no SQLite.</p><p>3. Use <b>Mensagens</b> para conversar no canal ou com um nó específico. O ACK do rádio não equivale à confirmação de leitura.</p><p>4. Ajuste <b>Configurações → Retenções</b> para definir por quanto tempo o histórico permanece salvo.</p><p>5. Uma fonte MQTT pode registrar envelopes capturados; ela não retransmite para RF e pode receber payload criptografado ilegível sem chave.</p><p><b>Observação:</b> Mapa-base OSM/topográfico/satélite requer internet; os dados RF e a análise local continuam independentes.</p><p>por Alex, PT2VHF — v0.6.67.</p></div></div></section>
 </div>
 <div class="nodeDetailOverlay" id="nodeDetailOverlay" role="dialog" aria-modal="true" aria-label="Informações do nó"><div class="nodeDetail" id="nodeDetailWindow"><div class="nodeDetailHeader" id="nodeDetailHeader"><strong id="nodeDetailTitle">Detalhes do nó</strong><button id="nodeRename" type="button" title="Apelido pessoal: fica só neste app e não muda o nome do rádio">Apelido…</button><button id="nodeDetailExpand">Expandir</button><button id="nodeDetailReset">Reposicionar</button><button id="nodeDetailClose">Fechar</button></div><div id="nodeDetailBody" class="nodeDetailBody"></div></div></div>
+<div id="messageDeliveryDialog" role="dialog" aria-modal="true" aria-labelledby="messageDeliveryTitle">
+ <div class="noConnectionBox">
+  <h2 id="messageDeliveryTitle">Detalhes da entrega</h2>
+  <div id="messageDeliveryBody"></div>
+  <p class="muted">O Meshtastic informa só o último retransmissor (1 byte, pode coincidir em mais de um nó) e quantos saltos a mensagem deu. O caminho completo exige traceroute.</p>
+  <div class="actions"><button type="button" id="messageDeliveryClose">Fechar</button>
+   <button type="button" class="primary" id="messageDeliveryTrace">Ver rota (traceroute)</button></div>
+ </div>
+</div>
 <div id="messageNoConnectionDialog" role="dialog" aria-modal="true"
  aria-labelledby="messageNoConnectionTitle" aria-describedby="messageNoConnectionText">
  <div class="noConnectionBox">
@@ -972,6 +985,8 @@ for(const [lang,extra] of Object.entries({"en":{"Limpar":"Clear","Apagar todos o
 for(const [lang,extra] of Object.entries({"en": {"Procurar versão nova automaticamente": "Check for new versions automatically", "Desmarcado: só procura quando você clicar em Verificar agora.": "Unchecked: only checks when you click Check now.", "Verificar versão": "Check version", "Busca automática de versão nova ligada.": "Automatic check for new versions on.", "Busca automática desligada: só procura ao clicar em Verificar agora.": "Automatic check off: only checks when you click Check now."}, "es": {"Procurar versão nova automaticamente": "Buscar versiones nuevas automáticamente", "Desmarcado: só procura quando você clicar em Verificar agora.": "Desmarcado: solo busca cuando hace clic en Verificar ahora.", "Verificar versão": "Verificar versión", "Busca automática de versão nova ligada.": "Búsqueda automática de versiones nuevas activada.", "Busca automática desligada: só procura ao clicar em Verificar agora.": "Búsqueda automática desactivada: solo busca al hacer clic en Verificar ahora."}}))for(const [k,v] of Object.entries(extra))if(!(k in I18N[lang]))I18N[lang][k]=v;
 // #230: OTA automático.
 for(const [lang,extra] of Object.entries({"en": {"Atualizar automaticamente": "Update automatically", "Windows: ao encontrar uma versão nova no site oficial, baixa, confere o tamanho e o SHA-256, fecha, instala e reabre sozinho. Espera terminar gravação de firmware, Mesh Gateway, análise de cobertura e envios do rádio. Desligado: pergunta Atualizar agora / Depois. Linux e macOS: só o aviso com o link de download.": "Windows: when a new version is found on the official website, it downloads it, checks its size and SHA-256, closes, installs and reopens by itself. It waits for firmware flashing, Mesh Gateway, coverage analysis and radio sends to finish. Off: asks Update now / Later. Linux and macOS: only the notice with the download link.", "Instala ao ficar livre": "Installs when idle", "Atualizando...": "Updating...", "Novidades da versão": "What's new in version", "Atualização automática ligada: versões novas são instaladas sozinhas quando o app estiver livre.": "Automatic update on: new versions are installed by themselves when the app is idle.", "Atualização automática desligada: o app vai perguntar antes de atualizar.": "Automatic update off: the app will ask before updating."}, "es": {"Atualizar automaticamente": "Actualizar automáticamente", "Windows: ao encontrar uma versão nova no site oficial, baixa, confere o tamanho e o SHA-256, fecha, instala e reabre sozinho. Espera terminar gravação de firmware, Mesh Gateway, análise de cobertura e envios do rádio. Desligado: pergunta Atualizar agora / Depois. Linux e macOS: só o aviso com o link de download.": "Windows: al encontrar una versión nueva en el sitio oficial, la descarga, comprueba el tamaño y el SHA-256, cierra, instala y vuelve a abrir solo. Espera a que terminen la grabación de firmware, Mesh Gateway, el análisis de cobertura y los envíos de la radio. Desactivado: pregunta Actualizar ahora / Después. Linux y macOS: solo el aviso con el enlace de descarga.", "Instala ao ficar livre": "Se instala al quedar libre", "Atualizando...": "Actualizando...", "Novidades da versão": "Novedades de la versión", "Atualização automática ligada: versões novas são instaladas sozinhas quando o app estiver livre.": "Actualización automática activada: las versiones nuevas se instalan solas cuando la aplicación está libre.", "Atualização automática desligada: o app vai perguntar antes de atualizar.": "Actualización automática desactivada: la aplicación preguntará antes de actualizar."}}))for(const [k,v] of Object.entries(extra))if(!(k in I18N[lang]))I18N[lang][k]=v;
+// v0.6.68: detalhes da entrega da mensagem (#238).
+for(const [lang,extra] of Object.entries({"en":{"Detalhes da entrega":"Delivery details","Ver rota (traceroute)":"Show route (traceroute)","O Meshtastic informa só o último retransmissor (1 byte, pode coincidir em mais de um nó) e quantos saltos a mensagem deu. O caminho completo exige traceroute.":"Meshtastic only reports the last relay (1 byte, which may match more than one node) and how many hops the message took. The full path requires a traceroute."},"es":{"Detalhes da entrega":"Detalles de la entrega","Ver rota (traceroute)":"Ver ruta (traceroute)","O Meshtastic informa só o último retransmissor (1 byte, pode coincidir em mais de um nó) e quantos saltos a mensagem deu. O caminho completo exige traceroute.":"Meshtastic solo informa el último retransmisor (1 byte, puede coincidir con más de un nodo) y cuántos saltos dio el mensaje. La ruta completa requiere traceroute."}}))for(const [k,v] of Object.entries(extra))I18N[lang][k]=v;
 const LANGS=['pt','en','es'];
 let uiLang=LANGS.includes(document.documentElement.lang)?document.documentElement.lang:'pt';
 const i18nText=new WeakMap(),i18nAttrs=new WeakMap(),I18N_ATTRS=['placeholder','title','aria-label'];
@@ -3455,6 +3470,7 @@ function openMessageActions(index,x,y,rightClick){
    (msg.direction==='tx'&&['failed','rejected','timeout'].includes(msg.state));
  $('messageRetryAction').hidden=!retryable;
  $('messageReplyAction').hidden=index==='pending'||rightClick&&retryable;
+ $('messageDeliveryAction').hidden=index==='pending';
  const menu=$('messageBubbleActions');menu.hidden=false;
  menu.style.left=Math.max(4,Math.min(window.innerWidth-190,Number(x)||100))+'px';
  menu.style.top=Math.max(4,Math.min(window.innerHeight-90,Number(y)||130))+'px';
@@ -3463,6 +3479,31 @@ $('messageReplyAction').onclick=()=>{
  if(actionMessage)chooseReply(actionMessage);
  closeMessageActions();
 };
+// #238: saltos, último retransmissor e sinal, com o que o protocolo informa de fato.
+let deliveryTraceTarget=null;
+async function showMessageDelivery(msg){
+ if(!msg?.id){notify('Detalhes disponíveis depois que a mensagem for gravada.',true);return;}
+ let d;try{d=await api('/api/messages/delivery?id='+encodeURIComponent(msg.id));}catch(e){notify('Entrega: '+e.message,true);return;}
+ const row=(k,v)=>'<dt>'+esc(k)+'</dt><dd>'+v+'</dd>';
+ const relay=d.relay;let relayText='não informado pelo firmware';
+ if(relay){const names=relay.candidates.map(c=>esc(relay.names?.[String(c)]||idName(c)));
+  relayText=relay.node!=null&&!relay.ambiguous?names[relay.candidates.indexOf(relay.node)]||esc(idName(relay.node)):
+   relay.candidates.length?'ambíguo (byte 0x'+relay.byte.toString(16).padStart(2,'0')+'): '+names.join(', ')+(relay.node!=null?' — provável: '+esc(relay.names?.[String(relay.node)]||idName(relay.node)):''):
+   'nó desconhecido (byte 0x'+relay.byte.toString(16).padStart(2,'0')+')';}
+ const hops=d.hops==null?'desconhecido':d.hops===0?'0 — recebida direto, sem retransmissão':d.hops+(d.hop_start!=null?' de '+d.hop_start+' permitidos':'');
+ $('messageDeliveryBody').innerHTML=!d.basis?
+  '<p>Sem dados de entrega para esta mensagem'+(d.direction==='tx'?': nenhum ACK com os saltos chegou.':'.')+'</p>':
+  '<p>'+(d.basis==='ack'?'Dados do ACK que voltou'+(d.ack_from!=null?' de '+esc(idName(d.ack_from)):'')+' (caminho de volta).':'Dados do pacote recebido.')+'</p><dl>'+
+  row('Saltos usados',esc(hops))+row('Último retransmissor',d.via_mqtt?'— (chegou por MQTT/Internet)':relayText)+
+  row('SNR',d.snr==null?'—':esc(d.snr+' dB'))+row('RSSI',d.rssi==null?'—':esc(d.rssi+' dBm'))+'</dl>';
+ deliveryTraceTarget=d.traceroute_target;
+ $('messageDeliveryTrace').hidden=deliveryTraceTarget==null;
+ $('messageDeliveryDialog').classList.add('open');$('messageDeliveryClose').focus();
+}
+$('messageDeliveryAction').onclick=()=>{const msg=actionMessage;closeMessageActions();showMessageDelivery(msg);};
+$('messageDeliveryClose').onclick=()=>$('messageDeliveryDialog').classList.remove('open');
+$('messageDeliveryTrace').onclick=()=>{$('messageDeliveryDialog').classList.remove('open');if(deliveryTraceTarget!=null)runNodeQuery(deliveryTraceTarget,'traceroute');};
+$('messageDeliveryDialog').addEventListener('keydown',e=>{if(e.key==='Escape')$('messageDeliveryDialog').classList.remove('open');});
 $('messageRetryAction').onclick=async()=>{
  const msg=actionMessage;closeMessageActions();
  if(!msg||!confirm('Reenviar mensagem? A ausência de confirmação não garante que o destinatário não recebeu. Pode gerar uma duplicata.'))return;

@@ -443,6 +443,11 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                 elif path == "/api/messages/context":
                     query=urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
                     self._json({"success":True,"data":db.message_context(int(query.get("id",["0"])[0]))})
+                elif path == "/api/messages/delivery":
+                    # #238: saltos, último retransmissor e sinal da mensagem (ou do ACK que voltou).
+                    from .delivery import message_delivery
+                    query=urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+                    self._json(message_delivery(db,int(query.get("id",["0"])[0])))
                 elif path == "/api/backup/status":
                     from .backup import last_restore, pending_restore
                     self._json({"success":True,"pending":pending_restore(profile_dir()),
