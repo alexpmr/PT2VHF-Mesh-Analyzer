@@ -106,7 +106,8 @@ simulação do ambiente, não o CI.**
 | BR Code contra o exemplo do manual do Banco Central | Pyodide | Igual byte a byte (`...63041D3D`) |
 | Suíte inteira, CPython nativo | **CI** (run 46925300061, commit `bf3c3cb`): Windows, Linux, macOS x64 e macOS arm64 | **789 testes, todos passaram** nos quatro sistemas (6 pulados no Windows, 8 nos demais; os pulados já existiam: `amqtt`, `pypdf`, portable e PowerShell). Os 105 testes do módulo rodaram e nenhum falhou. `cryptography` instalada: 51.0.0 |
 | Empacotamento (PyInstaller, `.deb`, DMG, container) | **CI**, mesmo run | Linux, macOS x64, macOS arm64 e container: **concluídos**. Windows: **não executado** (o job parou antes, no teste de interface abaixo) |
-| Testes de interface no Chrome | **CI**, Windows, mesmo run | Os 15 testes anteriores da lista do workflow passaram. `test_ui_v0668` (da versão anterior) **falhou** duas vezes com `route.fetch: connect ECONNREFUSED 127.0.0.1:8825`; por isso `test_ui_v0700` **não chegou a rodar no CI** |
+| Testes de interface no Chrome | **CI**, Windows, mesmo run | Os 15 testes anteriores da lista do workflow passaram. `test_ui_v0668` (da versão anterior) **falhou** duas vezes com `route.fetch: connect ECONNREFUSED 127.0.0.1:8825`; por isso `test_ui_v0700` **não chegou a rodar** nesse run |
+| Tudo de novo, com a correção do `test_ui_v0668` | **CI** (run 46928636676, commit `e285dd0`): os mesmos quatro sistemas e o container | **Todos os jobs concluídos.** Windows: 789 testes (6 pulados), os 17 testes de interface no Chrome sem repetição, incluindo `test_ui_v0668` e `test_ui_v0700`, EXE, teste de HTTPS do EXE, atualizador com o portable, ZIP e instalador. O PyInstaller processou o `hook-cryptography`. Publicação de release e de container: puladas (só rodam na `main`) |
 
 Durante a verificação no Chrome apareceu e foi corrigida uma falha do próprio teste de
 interface: ao reabrir a tela, ele lia os botões da abertura anterior antes de a resposta nova
@@ -117,12 +118,13 @@ chegar. Agora ele espera a seção Pix ficar visível.
 - **Falha do `test_ui_v0668` no CI do Windows**: a rota de `/api/state` do teste chamava
   `route.fetch()` sem tratar erro, e uma consulta recusada derrubava o Node (mesma fragilidade
   já corrigida em v0637, v0647 e v0648, #196). Reproduzido localmente no Chrome recusando só a
-  primeira consulta: o teste original cai com o mesmo erro, o corrigido passa. A correção está
-  no commit seguinte ao da versão. **Por que o runner recusou a conexão não foi determinado**,
-  e a correção ainda precisa ser confirmada por uma nova execução do CI.
-- **Build do Windows não executado**: EXE, portable e instalador ficaram de fora do run acima.
-  Falta também confirmar, abrindo um executável gerado, que o pacote inclui `cryptography` e
-  `mesh_analyzer.support`: o CI não tem um passo que abra a tela de apoio no executável.
+  primeira consulta: o teste original cai com o mesmo erro, o corrigido passa. Com a correção
+  (`e285dd0`) o job do Windows passou inteiro no run 46928636676. **Por que o runner recusou a
+  conexão não foi determinado**: uma única execução aprovada não prova que a recusa deixou de
+  acontecer, só que ela não derruba mais o teste.
+- **Tela de apoio no executável não aberta**: o build do Windows foi concluído e incluiu a
+  `cryptography`, mas o CI não tem um passo que abra a tela de apoio no executável. Falta
+  conferir isso à mão em um pacote gerado.
 - **macOS x64 compila a `cryptography` do código-fonte** (não há pacote pronto para essa
   plataforma na versão 51.0.0): funcionou, mas deixa o build mais lento e dependente do
   compilador Rust do runner.
@@ -139,9 +141,8 @@ chegar. Agora ele espera a seção Pix ficar visível.
 
 ## Testes manuais pendentes (mantenedor)
 
-- [ ] Rodar o CI de novo no branch, já com a correção do `test_ui_v0668`, e conferir o job do
-      Windows inteiro (testes do Chrome, incluindo `test_ui_v0700`, EXE e instalador). Os testes
-      Python já passaram nos quatro sistemas.
+- [x] Rodar o CI no branch e conferir os quatro sistemas e os testes do Chrome
+      (run 46928636676, 02/12/2026).
 - [ ] Abrir o executável gerado pelo CI e a tela **Apoie o projeto** (confirma o empacotamento).
 - [ ] Depois de criar a chave e publicar a configuração: gerar um Pix, ler o QR Code no
       aplicativo do banco e conferir beneficiário e valor **antes** de confirmar.
