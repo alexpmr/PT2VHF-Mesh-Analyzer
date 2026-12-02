@@ -234,8 +234,15 @@ def radios_available(db, sources):
 RESTORE_ROUTES=("/api/firmware/restore/preview","/api/firmware/restore","/api/firmware/backups/delete")
 
 
-def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates=None, updater=None, shutdown=None, ready_event=None, automation=None, discovery=None, watcher=None, autoadd=None, restart=None, alerts=None, msgauto=None, bridge=None, web=None):
+def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates=None, updater=None, shutdown=None, ready_event=None, automation=None, discovery=None, watcher=None, autoadd=None, restart=None, alerts=None, msgauto=None, bridge=None, web=None, support=None):
     elevation_cache=[]
+    support_service=[support] if support else []
+    def support_api():
+        # PT2VHF Support: contribuições voluntárias. Criado só quando a tela de apoio é aberta.
+        if not support_service:
+            from .support import SupportService
+            support_service.append(SupportService(profile_dir()/"support"))
+        return support_service[0]
     firmware_service=[]
     def firmware():
         # #223: Ferramentas → Atualização de firmware.
@@ -416,10 +423,13 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
             denied=lambda:self._error("Não publicado para acesso pela rede",403)
             if path in PAGES or path == LOGIN_PAGE or path.startswith("/estatisticas/"):
                 visitor=web.visitor(session)
+                # Só a origem, nunca o caminho, igual à janela local: sem Referer o OpenStreetMap
+                # devolve a imagem "Access blocked" e o mapa fica todo bloqueado.
+                referrer="strict-origin-when-cross-origin"
                 policy="frame-ancestors 'none'"
                 if path == LOGIN_PAGE or not any(visitor["sections"].values()):
                     # Quem ainda não pode ver nada recebe só a página de entrada, não a aplicação.
-                    nonce=secrets.token_urlsafe(16)
+                    nonce=secrets.token_urlsafe(16);referrer="no-referrer"
                     content=login_page(db.system_settings().get("language"),nonce,visitor).encode("utf-8")
                     policy=("default-src 'none'; script-src 'nonce-%s'; style-src 'nonce-%s'; connect-src 'self'; "
                             "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")%(nonce,nonce)
@@ -432,7 +442,7 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                 self.send_response(200);self.send_header("Content-Type","text/html; charset=utf-8")
                 self.send_header("X-Frame-Options","DENY")
                 self.send_header("Content-Security-Policy",policy)
-                self.send_header("Referrer-Policy","no-referrer")
+                self.send_header("Referrer-Policy",referrer)
                 self.send_header("X-Content-Type-Options","nosniff")
                 self.send_header("Cache-Control","no-store")
                 self.send_header("Content-Length",str(len(content)));self.end_headers();self.wfile.write(content)
@@ -693,6 +703,9 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                     self._json(updater.status() if updater else {"success":False,"error":"Atualizador indisponível"})
                 elif path == "/api/update/notice":
                     self._json(updater.notice() if updater else {"success":True,"notice":None})
+                elif path == "/api/support/status":
+                    # Só devolve o que passou pela assinatura Ed25519; nunca bloqueia a interface.
+                    self._json(support_api().status())
                 elif path == "/api/whats-new":
                     # #230: novidades desta versão, mostradas uma única vez.
                     from .updater import whats_new
@@ -970,6 +983,17 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                     self._json(updater.launch())
                     # The external updater only proceeds once every handle closes.
                     threading.Timer(0.8,shutdown).start()
+                elif path == "/api/support/pix":
+                    # O valor escolhido fica nesta máquina: não vai ao site PT2VHF nem para o log.
+                    self._json(support_api().pix(payload.get("amount")))
+                elif path == "/api/support/open":
+                    # Abre no navegador padrão um endereço já validado; o cliente não escolhe a URL.
+                    url=support_api().url(payload.get("method"))
+                    opened=False
+                    if not in_container():
+                        try:opened=bool(webbrowser.open(url))
+                        except Exception:opened=False
+                    self._json({"success":True,"opened":opened,"url":url})
                 elif path == "/api/whats-new/ack":
                     db._set_setting("whats_new_seen",__version__)
                     self._json({"success":True})

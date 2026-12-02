@@ -1,3 +1,13 @@
+# v0.7.0 — Apoie o projeto (PT2VHF Support)
+
+- **Apoie o projeto.** O aplicativo é e continua 100% gratuito, sem publicidade, sem assinatura e sem funções pagas. Para quem quiser contribuir voluntariamente, há o botão **♥ Apoie o projeto** no topo, e também em **Ajuda** e **Sobre**. A tela nunca abre sozinha e não há lembretes. Contribuir não libera nada, e não contribuir não limita nada.
+- **Pix no próprio aplicativo.** Escolha R$ 10, 25, 50 ou 100, digite outro valor ou use **Valor livre**: o aplicativo gera o QR Code e o Pix Copia e Cola, com botões para copiar o código e salvar o QR Code em PNG. Antes de confirmar, confira no seu banco o nome do beneficiário. O aplicativo nunca pede senha, token ou dados de cartão, não acompanha pagamentos e não envia o valor escolhido a lugar nenhum.
+- **Buy Me a Coffee e GitHub Sponsors.** Os links abrem no navegador padrão do sistema, sempre nos endereços oficiais do projeto, com o destino mostrado ao lado.
+- **Dados conferidos por assinatura digital.** A chave Pix e os links vêm de uma configuração assinada (Ed25519), que o aplicativo confere antes de usar; configuração alterada, vencida ou antiga é recusada. Os meios de contribuição aparecem quando essa configuração estiver publicada no site. Sem ela, ou sem internet, a tela mostra "Contribuições temporariamente indisponíveis" e todo o resto segue funcionando.
+- **Mapa: apelido nos nós** (#245). O nó que tem apelido aparece no mapa com o apelido: no rótulo acima do ícone, na dica ao passar o mouse e no mapa de calor. A busca do mapa também encontra pelo apelido, e em **Mostrar somente identificados** o nó com apelido conta como identificado. O nome do rádio continua nos detalhes do nó; quem não tem apelido aparece como antes.
+- **Correção, acesso pela rede** (#246). Na página aberta por outro aparelho da rede, o mapa do OpenStreetMap aparecia todo com "Access blocked — 403" e abria uma janela vazia "Novidades da versão undefined". O mapa volta a carregar e a janela de novidades fica só na janela do próprio computador, que não tinha o problema.
+- Disponível em português, inglês e espanhol. Documentação técnica e de segurança em `docs/support` e em `SECURITY.md`.
+
 # v0.6.69 — Acesso pela rede com senha
 
 - **Acesso pela rede, com senha e escolha do que publicar** (#3). Em **Configurações → Sistema → Acesso pela rede** você abre o Mesh Analyzer para o navegador de outros computadores e celulares da sua rede. Para cada item — Mapa e nós, Tráfego, Estatísticas, Mensagens de canais, Mensagens particulares e Enviar pelo rádio — você escolhe **Aberto a todos**, **Com senha** ou **Desligado**. Mensagens particulares e envio pelo rádio nunca ficam abertos sem senha. Vem desligado e só liga depois de criar a senha.

@@ -493,7 +493,14 @@ class Http(Base):
         self.assertNotIn(self.LOCAL_CSRF.encode(), payload)
         self.assertNotIn(b"__CSRF_TOKEN__", payload)
         self.assertEqual(headers["x-frame-options"], ["DENY"])
-        self.assertEqual(headers["referrer-policy"], ["no-referrer"])
+
+    def test_app_page_sends_only_the_origin_as_referrer_so_map_tiles_load(self):
+        """O OpenStreetMap devolve a imagem "Access blocked" (403) a pedidos sem Referer: com
+        ``no-referrer`` o mapa da página da rede ficava todo bloqueado. A página do aplicativo manda
+        só a origem, nunca o caminho, igual à janela local; a página de entrada não manda nada."""
+        self.enable(map="public")
+        self.assertEqual(self.request("GET", "/mapa")[1]["referrer-policy"], ["strict-origin-when-cross-origin"])
+        self.assertEqual(self.request("GET", "/entrar")[1]["referrer-policy"], ["no-referrer"])
 
     def visitor_meta(self, payload):
         import html as html_module
@@ -557,6 +564,18 @@ class Http(Base):
                                         origin="http://192.168.0.10:8790")
             self.assertEqual(status, 403, path)
         self.assertEqual(self.db.system_settings()["theme"], "dark")
+
+    def test_support_routes_are_local_only(self):
+        """PT2VHF Support: a tela de apoio consulta o site e abre o navegador deste computador.
+        Um visitante da rede não aciona nada disso, com ou sem senha."""
+        self.enable(map="public")
+        self.assertIn(self.request("GET", "/api/support/status")[0], (401, 403))
+        cookie, csrf = self.session()
+        self.assertEqual(self.request("GET", "/api/support/status", cookie=cookie)[0], 403)
+        for path, body in (("/api/support/pix", {"amount": "10.00"}), ("/api/support/open", {"method": "bmc"})):
+            status, _, _ = self.request("POST", path, body, cookie=cookie, csrf=csrf,
+                                        origin="http://192.168.0.10:8790")
+            self.assertEqual(status, 403, path)
 
     def test_login_cookie_and_logout(self):
         self.enable()

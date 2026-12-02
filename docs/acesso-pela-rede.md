@@ -27,7 +27,8 @@ privadas**. Em container, publique também a porta escolhida (por exemplo `-p 87
 | Enviar mensagens e consultas pelo rádio | não | sim | Desligado |
 
 Sempre só na janela local, com ou sem senha: Configurações, Ferramentas, Automações, Mesh
-Gateway, backup, firmware, atualização e alertas.
+Gateway, backup, firmware, atualização, alertas e a tela Apoie o projeto (que abre o navegador
+deste computador).
 
 Sem "Mapa e nós" publicado, Tráfego e Mensagens mostram os nós pelo identificador, sem o nome.
 

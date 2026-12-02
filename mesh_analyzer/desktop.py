@@ -110,6 +110,36 @@ class PDFExportBridge:
         shutil.copyfile(source, dest)
         return {"saved": True, "filename": dest.name, "size": dest.stat().st_size}
 
+    def save_png(self, data_base64: str, suggested_name: str = "") -> dict:
+        """PT2VHF Support: salva o QR Code Pix (PNG desenhado na própria tela) pelo diálogo nativo."""
+        import base64
+        if not isinstance(data_base64, str) or len(data_base64) > 3_000_000:
+            raise ValueError("Imagem excede o limite")
+        try:
+            data = base64.b64decode(data_base64, validate=True)
+        except (ValueError, base64.binascii.Error) as exc:
+            raise ValueError("Imagem inválida") from exc
+        if not 67 <= len(data) <= 2_000_000 or not data.startswith(b"\x89PNG\r\n\x1a\n") or b"IEND" not in data[-12:]:
+            raise ValueError("O arquivo recebido não é um PNG completo")
+        filename = Path(str(suggested_name)).name
+        if not filename.lower().endswith(".png") or len(filename) > 150:
+            filename = "PT2VHF-Pix-QRCode.png"
+        if self._window is None:
+            raise RuntimeError("Janela nativa não disponível")
+        import webview
+        result = self._window.create_file_dialog(
+            webview.SAVE_DIALOG,
+            save_filename=filename,
+            file_types=("Imagens PNG (*.png)",),
+        )
+        if not result:
+            return {"saved": False, "cancelled": True}
+        path = Path(result[0] if isinstance(result, (tuple, list)) else result)
+        if path.suffix.lower() != ".png":
+            path = path.with_suffix(".png")
+        path.write_bytes(data)
+        return {"saved": True, "filename": path.name, "size": len(data)}
+
     def save_pdf(self, data_base64: str, suggested_name: str = "") -> dict:
         import base64
         if not isinstance(data_base64, str) or len(data_base64) > 24_000_000:

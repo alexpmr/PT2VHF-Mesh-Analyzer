@@ -1,4 +1,4 @@
-# PT2VHF Mesh Analyzer — v0.6.69
+# PT2VHF Mesh Analyzer — v0.7.0
 
 **Projeto independente do MeshMonitor, por Alex, PT2VHF.** Aplicativo Windows 10/11, Linux e macOS, com banco SQLite próprio e conexões Meshtastic por USB/Serial, Bluetooth LE, TCP/Wi-Fi e MQTT.
 
@@ -11,6 +11,18 @@ A partir da versão **0.6.58**, o catálogo de versões, os instaladores e as at
 As versões ficam disponíveis nessa página somente depois da publicação dos arquivos e da validação de integridade. Os contadores de downloads são acumulativos, por plataforma e tipo de instalador, e independentes da versão.
 
 O repositório GitHub mantém o código-fonte, testes e automações de compilação. Links de GitHub Releases não são usados pelo atualizador OTA. Os checksums são usados internamente pelo cliente para validar downloads e não precisam ser expostos como arquivos separados ao usuário.
+
+## Apoie o projeto
+
+O PT2VHF Mesh Analyzer é **100% gratuito**, sem publicidade, sem assinatura e sem funções pagas, e vai continuar assim. Quem quiser pode contribuir voluntariamente pelo botão **♥ Apoie o projeto**, no topo do aplicativo (também em **Ajuda** e **Sobre**):
+
+- **Pix** — o QR Code e o Pix Copia e Cola são gerados no próprio aplicativo;
+- **[Buy Me a Coffee](https://buymeacoffee.com/pt2vhf)** — contribuição internacional;
+- **[GitHub Sponsors](https://github.com/sponsors/alexpmr)** — contribuição avulsa ou recorrente.
+
+Contribuir não libera nada e não contribuir não limita nada. O aplicativo nunca pede senha, token ou dados de cartão, não acompanha pagamentos e não envia o valor escolhido a lugar nenhum. Antes de confirmar um Pix, confira no seu banco o nome do beneficiário.
+
+Os dados de contribuição vêm de uma configuração assinada digitalmente (Ed25519), que o aplicativo confere antes de usar; sem assinatura válida, a tela mostra apenas "Contribuições temporariamente indisponíveis" e o restante segue funcionando. Detalhes em [`SECURITY.md`](SECURITY.md) e em [`docs/support`](docs/support/ARCHITECTURE.md).
 
 ### Container (servidor, NAS e Raspberry Pi)
 
@@ -31,6 +43,14 @@ Abra `http://localhost:8789` no próprio servidor. Rádio USB em servidor Linux:
 **Requisitos Linux:** distribuição 64 bits com glibc 2.35+ (Ubuntu 22.04, Linux Mint 21, Debian 12, Fedora 36 ou mais novos) e um navegador. **Ubuntu / Linux Mint:** dê dois cliques no `.deb` ou use `sudo apt install ./PT2VHF-Mesh-Analyzer-v0.6.56-amd64.deb`; o atalho aparece no menu e o comando `pt2vhf-mesh-analyzer` fica disponível. Remover o pacote preserva seus dados. **Outras distribuições:** extraia o `.tar.gz` e execute `./PT2VHF-Mesh-Analyzer` (a interface abre no navegador padrão) ou `./instalar.sh` para criar o atalho no menu de aplicativos. Para rádio USB, o usuário deve pertencer ao grupo `dialout`.
 
 **Atualização:** no Windows, a atualização é feita pelo próprio aplicativo. No macOS e no Linux, o aplicativo avisa quando houver versão nova e o botão abre a página da release para baixar o pacote (no `.deb`, instale o novo por cima). No container, atualize a imagem.
+
+### Novidades da v0.7.0
+
+- **Apoie o projeto:** botão **♥** no topo (e em Ajuda e Sobre) para quem quiser contribuir voluntariamente por Pix, Buy Me a Coffee ou GitHub Sponsors. O aplicativo continua gratuito, sem publicidade e sem funções pagas; nada muda para quem não contribui.
+- **Pix gerado no próprio aplicativo:** QR Code e Pix Copia e Cola com valores sugeridos, outro valor ou valor livre. O aplicativo nunca pede senha ou dados de cartão e não acompanha pagamentos.
+- **Dados conferidos por assinatura digital:** a chave Pix e os links só valem com assinatura Ed25519 válida. Os meios aparecem quando a configuração assinada estiver publicada no site; até lá, a tela informa que as contribuições estão temporariamente indisponíveis.
+- **Mapa com apelidos (#245):** o nó que tem apelido aparece no mapa com o apelido (rótulo, dica, mapa de calor e busca). O nome do rádio continua nos detalhes do nó.
+- **Correção no acesso pela rede (#246):** o mapa deixava de carregar ("Access blocked — 403") e aparecia uma janela "Novidades da versão undefined" para quem abria o aplicativo por outro aparelho.
 
 ### Novidades da v0.6.69
 

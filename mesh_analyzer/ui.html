@@ -303,6 +303,7 @@ html[data-theme] .deviceNotice button.primary:not(.active):not(.danger),html[dat
 #trafficPayload .payloadJson pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;max-height:40vh;overflow:auto}
 .leaflet-tooltip.nodeShortLabel{background:#1c2733e6;color:#f2f6f9;border:1px solid #5d7386;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:700;box-shadow:0 1px 4px #0008;white-space:nowrap}
 .leaflet-tooltip.nodeShortLabel::before{display:none}
+.leaflet-tooltip.nodeNickLabel{max-width:200px;overflow:hidden;text-overflow:ellipsis}
 #mapToolPanel .toolParams{margin:6px 0}#mapToolPanel .small{font-size:11px}#mapToolPanel .actions{margin:8px 0;flex-wrap:wrap}
 .profileSvg{width:100%;height:auto;background:#0f1a2433;border-radius:6px;margin:6px 0}
 .toolTable{width:100%;border-collapse:collapse;font-size:11px}.toolTable th,.toolTable td{padding:4px 5px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.toolTable th{color:var(--muted);font-weight:600}
@@ -464,6 +465,34 @@ html[data-theme] #sourceSaveButton{background:#f3cf48!important;color:#17202a!im
 #officialSiteNotice .actions{display:flex;justify-content:center}
 #officialSiteNotice .actions button{min-width:120px;background:#183047;border:1px solid #33506c;color:#fff}
 .srOnly{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+#supportButton{order:3;flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;border-radius:16px;padding:6px 11px;font-size:12px;font-weight:600;line-height:1;white-space:nowrap}
+.supportHeart{color:#e5484d}#supportButton .supportHeart{font-size:14px;transition:transform .15s}#supportButton:hover .supportHeart,#supportButton:focus-visible .supportHeart{transform:scale(1.2)}
+@media(max-width:1180px){#supportButton .supportLabel{display:none}}
+@media(prefers-reduced-motion:reduce){#supportButton .supportHeart{transition:none}}
+#supportDialog{position:fixed;inset:0;z-index:9913;display:none;align-items:center;justify-content:center;padding:16px;background:#040a11d6}
+#supportDialog.open{display:flex}
+#supportDialog .supportBox{width:min(580px,96vw);max-height:92vh;overflow:auto;background:var(--card,#192c37);color:var(--ink,#eff6f9);border:1px solid #708a99;border-radius:13px;box-shadow:0 20px 60px #000b;padding:22px}
+#supportDialog h2{font-size:20px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+#supportDialog h3{font-size:15px;margin:14px 0 6px}
+#supportDialog p{margin:6px 0;line-height:1.45}
+.supportAmounts{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.supportAmounts button{min-width:88px;font-weight:600}
+.supportAmounts button[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.supportRow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+.supportRow input{width:120px}
+.supportPixResult{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start;margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:9px}
+.supportPixResult[hidden]{display:none}
+@media(max-width:540px){.supportPixResult{grid-template-columns:minmax(0,1fr)}}
+#supportQr{width:200px;height:200px;max-width:100%;background:#fff;border-radius:8px;image-rendering:pixelated}
+#supportPayload{width:100%;min-height:78px;font-family:Consolas,Menlo,monospace;font-size:11px;word-break:break-all;resize:vertical}
+.supportWarning{border-left:3px solid var(--accent);padding:6px 10px;background:#e4b80018;border-radius:4px}
+.supportLinks{display:flex;flex-direction:column;gap:8px;margin:12px 0 4px}
+.supportLinks[hidden],.supportLink[hidden]{display:none}
+.supportLink{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;color:var(--ink);text-decoration:none;background:var(--control)}
+.supportLink:hover,.supportLink:focus-visible{background:var(--hover)}
+.supportLink small{color:var(--muted);white-space:nowrap}
+.supportFooter{margin-top:14px;padding-top:10px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center}
+#supportDialog .actions{display:flex;justify-content:flex-end;margin-top:10px}
 #whatsNewDialog{position:fixed;inset:0;z-index:9914;display:none;align-items:center;justify-content:center;padding:16px;background:#040a11d6}
 #whatsNewDialog.open{display:flex}
 #whatsNewDialog .officialSiteNoticeBox{width:min(640px,96vw);max-height:88vh;overflow:auto;background:var(--card,#192c37);color:var(--ink,#eff6f9);border:1px solid #708a99;border-radius:13px;box-shadow:0 20px 60px #000b;padding:24px}
@@ -476,7 +505,7 @@ html[data-theme] #sourceSaveButton{background:#f3cf48!important;color:#17202a!im
 #webAccessLinks code{font-size:14px;user-select:all}
 #remoteSession{display:none}body.remote #remoteSession{display:inline-flex;align-items:center;gap:8px;order:9}
 #remoteSession a,#remoteSession button{padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:transparent;color:inherit;font:inherit;text-decoration:none;cursor:pointer}
-body.remote [data-view=automations],body.remote [data-view=settings],body.remote [data-view=help],body.remote [data-view=about],body.remote #mapToolsBtn,body.remote #alertBell,body.remote #topUpdate,body.remote #bridgeStatus,body.remote #mapTaskQueue{display:none!important}
+body.remote [data-view=automations],body.remote [data-view=settings],body.remote [data-view=help],body.remote [data-view=about],body.remote #mapToolsBtn,body.remote #alertBell,body.remote #topUpdate,body.remote #bridgeStatus,body.remote #mapTaskQueue,body.remote #supportButton{display:none!important}
 body.remote.noMap [data-view=map],body.remote.noMap [data-view=nodes],body.remote.noTraffic [data-view=traffic],body.remote.noStats [data-view=stats],body.remote.noMessages [data-view=messages]{display:none!important}
 body.remote.noSend .composer,body.remote.noSend #messageTxStatus,body.remote.noSend #messageReplyAction,body.remote.noSend #messageRetryAction{display:none!important}
 </style>
@@ -498,12 +527,12 @@ try {
 </head>
 <body>
 <div id="app">
-<header><div class="brand"><img class="logo" src="__PT2VHF_MESH_LOGO__" alt="Logo PT2VHF Mesh Analyzer" width="58" height="58"><div><h1>PT2<span class="brand-vhf">VHF</span> Mesh Analyzer <span class="brand-version">v0.6.69</span></h1><small>por Alex, PT2VHF · Cliente Meshtastic independente</small><span class="brand-tagline">Explore · Analise · Conecte</span></div></div>
+<header><div class="brand"><img class="logo" src="__PT2VHF_MESH_LOGO__" alt="Logo PT2VHF Mesh Analyzer" width="58" height="58"><div><h1>PT2<span class="brand-vhf">VHF</span> Mesh Analyzer <span class="brand-version">v0.7.0</span></h1><small>por Alex, PT2VHF · Cliente Meshtastic independente</small><span class="brand-tagline">Explore · Analise · Conecte</span></div></div>
 <nav id="nav" aria-label="Navegação principal">
 <button class="navbtn active" data-view="map">Mapa</button><button class="navbtn" data-view="messages">Mensagens</button><button class="navbtn" data-view="nodes">Nós</button><button class="navbtn" data-view="traffic">Tráfego</button><button class="navbtn" data-view="stats">Estatísticas</button><button class="navbtn" data-view="automations">Automações</button><button type="button" class="navbtn navTools" id="mapToolsBtn" aria-controls="mapToolsPanel" aria-haspopup="true" aria-expanded="false">Ferramentas ▾</button><button class="navbtn" data-view="settings">Configurações</button><button class="navbtn" data-view="help">Ajuda</button><button class="navbtn" data-view="about">Sobre</button>
 </nav><div class="activityGroup" aria-label="Atividade de rádio em tempo real">
 <div class="activityLed tx" id="txLed" title="TX aceito pela interface, não comprovação de RF"><span>TX</span><span class="bulb" aria-hidden="true"></span></div>
-<div class="activityLed rx" id="rxLed" title="RX recebido por USB/BLE/TCP ou MQTT; não implica RF direto"><span>RX</span><span class="bulb" aria-hidden="true"></span></div></div><div id="radioConnectionStatus" role="status" aria-live="polite" aria-label="Conectividade Meshtastic" data-status="checking" title="Consultando conexões de rádio"><span class="radioDot" aria-hidden="true"></span><span id="radioConnectionText">Verificando rádio...</span></div><div id="bridgeStatus" role="button" tabindex="0" aria-live="polite" title="Ponte Meshtastic ⇄ MeshCore" hidden><span aria-hidden="true">⇄</span><span id="bridgeStatusText">Ponte</span></div><button type="button" id="alertBell" class="alertBell" aria-haspopup="true" aria-expanded="false" title="Alertas da malha">🔔<span id="alertCount" hidden></span></button><div id="alertPanel" class="alertPanel" role="dialog" aria-label="Alertas da malha" hidden></div><button type="button" id="topUpdate" class="waiting" title="Clique para verificar atualização">v0.6.8 · verificando...</button><span id="remoteSession"><a id="remoteLogin" href="/entrar" hidden>Entrar</a><button type="button" id="remoteLogout" hidden>Sair</button></span></header>
+<div class="activityLed rx" id="rxLed" title="RX recebido por USB/BLE/TCP ou MQTT; não implica RF direto"><span>RX</span><span class="bulb" aria-hidden="true"></span></div></div><div id="radioConnectionStatus" role="status" aria-live="polite" aria-label="Conectividade Meshtastic" data-status="checking" title="Consultando conexões de rádio"><span class="radioDot" aria-hidden="true"></span><span id="radioConnectionText">Verificando rádio...</span></div><div id="bridgeStatus" role="button" tabindex="0" aria-live="polite" title="Ponte Meshtastic ⇄ MeshCore" hidden><span aria-hidden="true">⇄</span><span id="bridgeStatusText">Ponte</span></div><button type="button" id="alertBell" class="alertBell" aria-haspopup="true" aria-expanded="false" title="Alertas da malha">🔔<span id="alertCount" hidden></span></button><div id="alertPanel" class="alertPanel" role="dialog" aria-label="Alertas da malha" hidden></div><button type="button" id="topUpdate" class="waiting" title="Clique para verificar atualização">v0.6.8 · verificando...</button><span id="remoteSession"><a id="remoteLogin" href="/entrar" hidden>Entrar</a><button type="button" id="remoteLogout" hidden>Sair</button></span><button type="button" id="supportButton" aria-haspopup="dialog" title="Apoie o projeto: contribuição voluntária. O aplicativo é e continuará gratuito."><span class="supportHeart" aria-hidden="true">♥</span><span class="supportLabel">Apoie o projeto</span></button></header>
 
 <!-- Ferramentas: painel fora das abas, aberto pelo menu superior (v0.6.62). -->
 <div id="mapToolsPanel" role="group" aria-label="Ferramentas do mapa" hidden>
@@ -839,7 +868,7 @@ try {
 <div class="field"><label for="alertMailTo">Enviar para</label><input id="alertMailTo"></div>
 <div class="actions span2"><button type="submit" class="primary">Salvar alertas</button><button type="button" id="alertTestTg">Testar Telegram</button><button type="button" id="alertTestMail">Testar e-mail</button><span id="alertFormStatus" class="muted" role="status"></span></div>
 </form><p class="muted">Token e senha ficam no banco local do aplicativo e nunca são mostrados de volta na tela.</p></div><div class="card" id="msgSoundCard"><h3>Som ao receber mensagem</h3><p class="muted">Toca um som quando chega uma mensagem nova pelo rádio ou pelo MQTT. Não toca para mensagens enviadas por você nem para o histórico. Salve em "Salvar configurações".</p><div class="formGrid"><div class="field span2"><label><input type="checkbox" id="msgSoundEnabled" checked> Tocar som ao receber mensagem</label></div><div class="field"><label><input type="checkbox" id="msgSoundPrivate" checked> Mensagens privadas</label><label><input type="checkbox" id="msgSoundChannel"> Mensagens de canal</label></div><div class="field"><label for="msgSoundTone">Som</label><select id="msgSoundTone"><option value="bip">Bip</option><option value="duplo">Bip duplo</option><option value="sino">Sino</option><option value="cristal">Cristal</option><option value="morse">Morse (R)</option><option value="suave">Suave</option></select></div><div class="field"><label for="msgSoundVolume">Volume (%)</label><input id="msgSoundVolume" type="range" min="0" max="100" value="60"></div><div class="actions span2"><button type="button" id="msgSoundTest">Testar som</button></div></div></div></section>
-<section class="settingsPanel" id="settingsGeneral"><div class="card"><h3>Configuração e segurança</h3><p><b>PT2VHF Mesh Analyzer v0.6.69</b> — Windows 10/11.</p><p>Banco de dados e configuração: <code>%LOCALAPPDATA%\PT2VHF-Mesh-Analyzer\mesh-analyzer.sqlite3</code>.</p><p>A interface web local escuta apenas em <code>127.0.0.1:8789</code>. Alterações exigem token CSRF local. O MQTT recebe envelopes Meshtastic binários e mensagens criptografadas só podem ser interpretadas com as chaves apropriadas.</p><p>Outros computadores da rede só entram se você ligar o acesso em Configurações → Sistema, com senha e em uma porta separada.</p><p>O catálogo e a interface foram recriados de maneira independente, visualmente próximos do Traffic Analyzer. Relatórios completos, radar, mapas adicionais, ranking RF avançado, PDF e automações não estão concluídos na primeira versão.</p></div></section><section class="settingsPanel" id="settingsDiagnostics"><div class="card"><h3>Diagnóstico para suporte</h3>
+<section class="settingsPanel" id="settingsGeneral"><div class="card"><h3>Configuração e segurança</h3><p><b>PT2VHF Mesh Analyzer v0.7.0</b> — Windows 10/11.</p><p>Banco de dados e configuração: <code>%LOCALAPPDATA%\PT2VHF-Mesh-Analyzer\mesh-analyzer.sqlite3</code>.</p><p>A interface web local escuta apenas em <code>127.0.0.1:8789</code>. Alterações exigem token CSRF local. O MQTT recebe envelopes Meshtastic binários e mensagens criptografadas só podem ser interpretadas com as chaves apropriadas.</p><p>Outros computadores da rede só entram se você ligar o acesso em Configurações → Sistema, com senha e em uma porta separada.</p><p>O catálogo e a interface foram recriados de maneira independente, visualmente próximos do Traffic Analyzer. Relatórios completos, radar, mapas adicionais, ranking RF avançado, PDF e automações não estão concluídos na primeira versão.</p></div></section><section class="settingsPanel" id="settingsDiagnostics"><div class="card"><h3>Diagnóstico para suporte</h3>
 <p class="muted">Gera um arquivo .zip para enviar ao suporte quando algo não funciona. Ele é gerado na hora, fica só neste computador e você decide para quem mandar.</p>
 <p><b>O que vai no arquivo:</b> versões do aplicativo, do sistema e das bibliotecas; conexões cadastradas e o estado de cada uma; Bluetooth (modelo do adaptador, rádios vistos com sinal, pareamento no sistema e as últimas tentativas); portas USB; eventos dos últimos 7 dias e o log desta execução; configurações; números do banco de dados.</p>
 <p><b>O que não vai:</b> texto de mensagens, posições dos nós, senhas, PIN, chaves de canal e credenciais MQTT.</p>
@@ -861,8 +890,9 @@ try {
 </div>
 <div class="card"><h3>PT2VHF Mesh Analyzer</h3><p>por Alex, PT2VHF · Cliente Meshtastic independente.</p>
 <p>Veja também a seção <b>Ajuda</b> para as instruções de uso do aplicativo.</p></div>
+<div class="card"><h3>Apoie o projeto</h3><p>O PT2VHF Mesh Analyzer é gratuito, sem publicidade e sem funções pagas. Se quiser, você pode contribuir voluntariamente com o projeto.</p><p><button type="button" data-open-support><span class="supportHeart" aria-hidden="true">♥ </span><span>Apoie o projeto</span></button></p></div>
 </div></section>
-<section class="view" id="viewHelp"><div class="panels"><div class="card"><h3>PT2VHF Mesh Analyzer — Ajuda rápida</h3><p>1. Abra <b>Configurações → Conexões</b> e cadastre o rádio ligado por COM, IP ou Bluetooth.</p><p>2. Habilite a conexão. Quando ativa, o tráfego recebido é registrado no SQLite.</p><p>3. Use <b>Mensagens</b> para conversar no canal ou com um nó específico. O ACK do rádio não equivale à confirmação de leitura.</p><p>4. Ajuste <b>Configurações → Retenções</b> para definir por quanto tempo o histórico permanece salvo.</p><p>5. Uma fonte MQTT pode registrar envelopes capturados; ela não retransmite para RF e pode receber payload criptografado ilegível sem chave.</p><p><b>Acesso pela rede:</b> em Configurações → Sistema você abre o Mesh Analyzer para outros computadores e celulares da rede, com senha, e escolhe o que fica aberto a todos, com senha ou desligado.</p><p><b>Observação:</b> Mapa-base OSM/topográfico/satélite requer internet; os dados RF e a análise local continuam independentes.</p><p>por Alex, PT2VHF — v0.6.69.</p></div></div></section>
+<section class="view" id="viewHelp"><div class="panels"><div class="card"><h3>PT2VHF Mesh Analyzer — Ajuda rápida</h3><p>1. Abra <b>Configurações → Conexões</b> e cadastre o rádio ligado por COM, IP ou Bluetooth.</p><p>2. Habilite a conexão. Quando ativa, o tráfego recebido é registrado no SQLite.</p><p>3. Use <b>Mensagens</b> para conversar no canal ou com um nó específico. O ACK do rádio não equivale à confirmação de leitura.</p><p>4. Ajuste <b>Configurações → Retenções</b> para definir por quanto tempo o histórico permanece salvo.</p><p>5. Uma fonte MQTT pode registrar envelopes capturados; ela não retransmite para RF e pode receber payload criptografado ilegível sem chave.</p><p><b>Acesso pela rede:</b> em Configurações → Sistema você abre o Mesh Analyzer para outros computadores e celulares da rede, com senha, e escolhe o que fica aberto a todos, com senha ou desligado.</p><p><b>Observação:</b> Mapa-base OSM/topográfico/satélite requer internet; os dados RF e a análise local continuam independentes.</p><p>por Alex, PT2VHF — v0.7.0.</p></div><div class="card"><h3>Apoie o projeto</h3><p>O PT2VHF Mesh Analyzer é gratuito, sem publicidade e sem funções pagas. Se quiser, você pode contribuir voluntariamente com o projeto.</p><p><button type="button" data-open-support><span class="supportHeart" aria-hidden="true">♥ </span><span>Apoie o projeto</span></button></p></div></div></section>
 </div>
 <div class="nodeDetailOverlay" id="nodeDetailOverlay" role="dialog" aria-modal="true" aria-label="Informações do nó"><div class="nodeDetail" id="nodeDetailWindow"><div class="nodeDetailHeader" id="nodeDetailHeader"><strong id="nodeDetailTitle">Detalhes do nó</strong><button id="nodeRename" type="button" title="Apelido pessoal: fica só neste app e não muda o nome do rádio">Apelido…</button><button id="nodeDetailExpand">Expandir</button><button id="nodeDetailReset">Reposicionar</button><button id="nodeDetailClose">Fechar</button></div><div id="nodeDetailBody" class="nodeDetailBody"></div></div></div>
 <div id="messageDeliveryDialog" role="dialog" aria-modal="true" aria-labelledby="messageDeliveryTitle">
@@ -895,6 +925,40 @@ try {
     <p id="welcomeBannerMissing" hidden>Powered by www.PT2VHF.com</p>
     <p id="officialSiteNoticeText" class="welcomeFooter"><a id="officialSiteNoticeLink" href="https://www.pt2vhf.com/mesh" target="_blank" rel="noopener noreferrer">www.PT2VHF.com</a> <span id="welcomeAppName">PT2VHF Mesh Analyzer</span></p>
     <div class="actions"><button type="button" id="officialSiteNoticeClose">Fechar</button></div>
+  </div>
+</div>
+<div id="supportDialog" role="dialog" aria-modal="true" aria-labelledby="supportTitle" aria-describedby="supportIntro">
+  <div class="supportBox">
+    <h2 id="supportTitle"><span class="supportHeart" aria-hidden="true">♥</span><span translate="no">PT2VHF Support</span></h2>
+    <p id="supportIntro">Todos os aplicativos PT2VHF são 100% gratuitos, sem publicidade, assinaturas obrigatórias ou limitações de funcionalidades. Sua contribuição voluntária ajuda a manter a infraestrutura, os equipamentos de teste e o desenvolvimento de novas funcionalidades.</p>
+    <p id="supportStatus" class="muted" role="status" aria-live="polite"></p>
+    <section id="supportPix" hidden aria-labelledby="supportPixTitle">
+      <h3 id="supportPixTitle">Pix — contribuição em reais</h3>
+      <p>Escolha um valor para gerar o QR Code e o Pix Copia e Cola.</p>
+      <div id="supportAmounts" class="supportAmounts" role="group" aria-label="Valor da contribuição"></div>
+      <div class="supportRow"><label for="supportCustom">Outro valor (R$)</label><input id="supportCustom" type="text" inputmode="decimal" autocomplete="off" maxlength="9" placeholder="0,00"><button type="button" id="supportCustomGo">Gerar Pix</button><small id="supportRange" class="muted"></small></div>
+      <div id="supportPixResult" class="supportPixResult" hidden>
+        <canvas id="supportQr" width="200" height="200" role="img" aria-label="QR Code Pix"></canvas>
+        <div>
+          <p><b>Beneficiário esperado:</b> <span id="supportBeneficiary"></span></p>
+          <p><b>Valor:</b> <span id="supportAmountText"></span></p>
+          <label for="supportPayload">Pix Copia e Cola</label>
+          <textarea id="supportPayload" readonly rows="4" spellcheck="false"></textarea>
+          <div class="supportRow"><button type="button" id="supportCopy">Copiar código Pix</button><button type="button" id="supportSavePng">Salvar QR Code (PNG)</button></div>
+          <p id="supportCopyStatus" class="muted" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+      <p>Como pagar: abra o aplicativo do seu banco, escolha Pix e leia o QR Code, ou cole o código em Pix Copia e Cola.</p>
+      <p class="supportWarning"><b>Antes de confirmar o Pix, confira o nome e os dados do beneficiário apresentados pelo seu banco.</b></p>
+      <p class="muted">O aplicativo nunca pede senha, token, código de autenticação ou dados de cartão, e não acompanha nem confirma pagamentos.</p>
+    </section>
+    <div id="supportLinks" class="supportLinks" hidden>
+      <a id="supportBmc" class="supportLink" hidden target="_blank" rel="noopener noreferrer"><span><span aria-hidden="true">☕ </span><b translate="no">Buy Me a Coffee</b> — <span>contribuição internacional</span></span><small></small></a>
+      <a id="supportSponsors" class="supportLink" hidden target="_blank" rel="noopener noreferrer"><span><span class="supportHeart" aria-hidden="true">♥ </span><b translate="no">GitHub Sponsors</b> — <span>contribuição avulsa ou recorrente</span></span><small></small></a>
+      <p class="muted">Os links abrem no navegador padrão do sistema. O pagamento é feito no site do serviço, nunca dentro do aplicativo.</p>
+    </div>
+    <div class="supportFooter"><span>Obrigado pelo apoio! 73 de PT2VHF</span><a id="supportSite" href="https://www.pt2vhf.com" target="_blank" rel="noopener noreferrer">www.pt2vhf.com</a></div>
+    <div class="actions"><button type="button" id="supportClose">Fechar</button></div>
   </div>
 </div>
 <div id="whatsNewDialog" role="dialog" aria-modal="true" aria-labelledby="whatsNewTitle" aria-describedby="whatsNewNotes">
@@ -1041,6 +1105,8 @@ for(const [lang,extra] of Object.entries({"en": {"Procurar versão nova automati
 for(const [lang,extra] of Object.entries({"en": {"Atualizar automaticamente": "Update automatically", "Windows: ao encontrar uma versão nova no site oficial, baixa, confere o tamanho e o SHA-256, fecha, instala e reabre sozinho. Espera terminar gravação de firmware, Mesh Gateway, análise de cobertura e envios do rádio. Desligado: pergunta Atualizar agora / Depois. Linux e macOS: só o aviso com o link de download.": "Windows: when a new version is found on the official website, it downloads it, checks its size and SHA-256, closes, installs and reopens by itself. It waits for firmware flashing, Mesh Gateway, coverage analysis and radio sends to finish. Off: asks Update now / Later. Linux and macOS: only the notice with the download link.", "Instala ao ficar livre": "Installs when idle", "Atualizando...": "Updating...", "Novidades da versão": "What's new in version", "Atualização automática ligada: versões novas são instaladas sozinhas quando o app estiver livre.": "Automatic update on: new versions are installed by themselves when the app is idle.", "Atualização automática desligada: o app vai perguntar antes de atualizar.": "Automatic update off: the app will ask before updating."}, "es": {"Atualizar automaticamente": "Actualizar automáticamente", "Windows: ao encontrar uma versão nova no site oficial, baixa, confere o tamanho e o SHA-256, fecha, instala e reabre sozinho. Espera terminar gravação de firmware, Mesh Gateway, análise de cobertura e envios do rádio. Desligado: pergunta Atualizar agora / Depois. Linux e macOS: só o aviso com o link de download.": "Windows: al encontrar una versión nueva en el sitio oficial, la descarga, comprueba el tamaño y el SHA-256, cierra, instala y vuelve a abrir solo. Espera a que terminen la grabación de firmware, Mesh Gateway, el análisis de cobertura y los envíos de la radio. Desactivado: pregunta Actualizar ahora / Después. Linux y macOS: solo el aviso con el enlace de descarga.", "Instala ao ficar livre": "Se instala al quedar libre", "Atualizando...": "Actualizando...", "Novidades da versão": "Novedades de la versión", "Atualização automática ligada: versões novas são instaladas sozinhas quando o app estiver livre.": "Actualización automática activada: las versiones nuevas se instalan solas cuando la aplicación está libre.", "Atualização automática desligada: o app vai perguntar antes de atualizar.": "Actualización automática desactivada: la aplicación preguntará antes de actualizar."}}))for(const [k,v] of Object.entries(extra))if(!(k in I18N[lang]))I18N[lang][k]=v;
 // v0.6.68: detalhes da entrega da mensagem (#238).
 for(const [lang,extra] of Object.entries({"en":{"Detalhes da entrega":"Delivery details","Ver rota (traceroute)":"Show route (traceroute)","O Meshtastic informa só o último retransmissor (1 byte, pode coincidir em mais de um nó) e quantos saltos a mensagem deu. O caminho completo exige traceroute.":"Meshtastic only reports the last relay (1 byte, which may match more than one node) and how many hops the message took. The full path requires a traceroute."},"es":{"Detalhes da entrega":"Detalles de la entrega","Ver rota (traceroute)":"Ver ruta (traceroute)","O Meshtastic informa só o último retransmissor (1 byte, pode coincidir em mais de um nó) e quantos saltos a mensagem deu. O caminho completo exige traceroute.":"Meshtastic solo informa el último retransmisor (1 byte, puede coincidir con más de un nodo) y cuántos saltos dio el mensaje. La ruta completa requiere traceroute."}}))for(const [k,v] of Object.entries(extra))I18N[lang][k]=v;
+// PT2VHF Support: contribuições voluntárias.
+for(const [lang,extra] of Object.entries({"en":{"Apoie o projeto":"Support the project","Apoie o projeto: contribuição voluntária. O aplicativo é e continuará gratuito.":"Support the project: voluntary contribution. The app is and will remain free.","Todos os aplicativos PT2VHF são 100% gratuitos, sem publicidade, assinaturas obrigatórias ou limitações de funcionalidades. Sua contribuição voluntária ajuda a manter a infraestrutura, os equipamentos de teste e o desenvolvimento de novas funcionalidades.":"All PT2VHF applications are 100% free, with no advertising, mandatory subscriptions or feature limitations. Your voluntary contribution helps maintain the infrastructure, the test equipment and the development of new features.","Verificando os meios de contribuição...":"Checking the contribution methods...","Contribuições temporariamente indisponíveis. As demais funcionalidades permanecem operacionais.":"Contributions are temporarily unavailable. All other features remain operational.","Pix — contribuição em reais":"Pix — contribution in Brazilian reais","Escolha um valor para gerar o QR Code e o Pix Copia e Cola.":"Choose an amount to generate the QR code and the Pix copy-and-paste code.","Valor da contribuição":"Contribution amount","Outro valor (R$)":"Other amount (R$)","Gerar Pix":"Generate Pix","Valor livre":"Open amount","O valor é informado por você no aplicativo do banco":"You enter the amount in your banking app","Valor livre (informado por você no aplicativo do banco)":"Open amount (you enter it in your banking app)","Mínimo":"Minimum","máximo":"maximum","Beneficiário esperado:":"Expected recipient:","Valor:":"Amount:","Pix Copia e Cola":"Pix copy and paste","Copiar código Pix":"Copy Pix code","Salvar QR Code (PNG)":"Save QR code (PNG)","Como pagar: abra o aplicativo do seu banco, escolha Pix e leia o QR Code, ou cole o código em Pix Copia e Cola.":"How to pay: open your banking app, choose Pix and scan the QR code, or paste the code under Pix copy and paste.","Antes de confirmar o Pix, confira o nome e os dados do beneficiário apresentados pelo seu banco.":"Before confirming the Pix, check the recipient's name and details shown by your bank.","O aplicativo nunca pede senha, token, código de autenticação ou dados de cartão, e não acompanha nem confirma pagamentos.":"The app never asks for passwords, tokens, authentication codes or card details, and it does not track or confirm payments.","contribuição internacional":"international contribution","contribuição avulsa ou recorrente":"one-time or recurring contribution","Os links abrem no navegador padrão do sistema. O pagamento é feito no site do serviço, nunca dentro do aplicativo.":"Links open in your system's default browser. Payment happens on the service's website, never inside the app.","Obrigado pelo apoio! 73 de PT2VHF":"Thank you for your support! 73 de PT2VHF","Código Pix copiado. Copiar não confirma o pagamento: conclua no aplicativo do seu banco.":"Pix code copied. Copying does not confirm the payment: complete it in your banking app.","Não foi possível copiar. Selecione o código e copie manualmente.":"Could not copy. Select the code and copy it manually.","QR Code salvo.":"QR code saved.","Salvamento cancelado.":"Save cancelled.","Download do QR Code solicitado. Verifique a pasta de downloads.":"QR code download requested. Check your downloads folder.","Não foi possível salvar o QR Code.":"Could not save the QR code.","Informe um valor.":"Enter an amount.","Valor inválido.":"Invalid amount.","Valor fora da faixa permitida.":"Amount outside the allowed range.","O PT2VHF Mesh Analyzer é gratuito, sem publicidade e sem funções pagas. Se quiser, você pode contribuir voluntariamente com o projeto.":"PT2VHF Mesh Analyzer is free, with no advertising and no paid features. If you wish, you can contribute voluntarily to the project."},"es":{"Apoie o projeto":"Apoya el proyecto","Apoie o projeto: contribuição voluntária. O aplicativo é e continuará gratuito.":"Apoya el proyecto: contribución voluntaria. La aplicación es y seguirá siendo gratuita.","Todos os aplicativos PT2VHF são 100% gratuitos, sem publicidade, assinaturas obrigatórias ou limitações de funcionalidades. Sua contribuição voluntária ajuda a manter a infraestrutura, os equipamentos de teste e o desenvolvimento de novas funcionalidades.":"Todas las aplicaciones PT2VHF son 100% gratuitas, sin publicidad, suscripciones obligatorias ni limitaciones de funciones. Tu contribución voluntaria ayuda a mantener la infraestructura, los equipos de prueba y el desarrollo de nuevas funciones.","Verificando os meios de contribuição...":"Verificando los medios de contribución...","Contribuições temporariamente indisponíveis. As demais funcionalidades permanecem operacionais.":"Contribuciones temporalmente no disponibles. Las demás funciones siguen operativas.","Pix — contribuição em reais":"Pix — contribución en reales","Escolha um valor para gerar o QR Code e o Pix Copia e Cola.":"Elige un valor para generar el código QR y el Pix Copia y Pega.","Valor da contribuição":"Valor de la contribución","Outro valor (R$)":"Otro valor (R$)","Gerar Pix":"Generar Pix","Valor livre":"Valor libre","O valor é informado por você no aplicativo do banco":"Tú indicas el valor en la aplicación del banco","Valor livre (informado por você no aplicativo do banco)":"Valor libre (lo indicas tú en la aplicación del banco)","Mínimo":"Mínimo","máximo":"máximo","Beneficiário esperado:":"Beneficiario esperado:","Valor:":"Valor:","Pix Copia e Cola":"Pix Copia y Pega","Copiar código Pix":"Copiar código Pix","Salvar QR Code (PNG)":"Guardar código QR (PNG)","Como pagar: abra o aplicativo do seu banco, escolha Pix e leia o QR Code, ou cole o código em Pix Copia e Cola.":"Cómo pagar: abre la aplicación de tu banco, elige Pix y escanea el código QR, o pega el código en Pix Copia y Pega.","Antes de confirmar o Pix, confira o nome e os dados do beneficiário apresentados pelo seu banco.":"Antes de confirmar el Pix, verifica el nombre y los datos del beneficiario que muestra tu banco.","O aplicativo nunca pede senha, token, código de autenticação ou dados de cartão, e não acompanha nem confirma pagamentos.":"La aplicación nunca pide contraseñas, tokens, códigos de autenticación ni datos de tarjeta, y no sigue ni confirma pagos.","contribuição internacional":"contribución internacional","contribuição avulsa ou recorrente":"contribución única o recurrente","Os links abrem no navegador padrão do sistema. O pagamento é feito no site do serviço, nunca dentro do aplicativo.":"Los enlaces se abren en el navegador predeterminado del sistema. El pago se hace en el sitio del servicio, nunca dentro de la aplicación.","Obrigado pelo apoio! 73 de PT2VHF":"¡Gracias por el apoyo! 73 de PT2VHF","Código Pix copiado. Copiar não confirma o pagamento: conclua no aplicativo do seu banco.":"Código Pix copiado. Copiar no confirma el pago: complétalo en la aplicación de tu banco.","Não foi possível copiar. Selecione o código e copie manualmente.":"No se pudo copiar. Selecciona el código y cópialo manualmente.","QR Code salvo.":"Código QR guardado.","Salvamento cancelado.":"Guardado cancelado.","Download do QR Code solicitado. Verifique a pasta de downloads.":"Descarga del código QR solicitada. Revisa la carpeta de descargas.","Não foi possível salvar o QR Code.":"No se pudo guardar el código QR.","Informe um valor.":"Indica un valor.","Valor inválido.":"Valor no válido.","Valor fora da faixa permitida.":"Valor fuera del rango permitido.","O PT2VHF Mesh Analyzer é gratuito, sem publicidade e sem funções pagas. Se quiser, você pode contribuir voluntariamente com o projeto.":"PT2VHF Mesh Analyzer es gratuito, sin publicidad y sin funciones de pago. Si quieres, puedes contribuir voluntariamente con el proyecto."}}))for(const [k,v] of Object.entries(extra))I18N[lang][k]=v;
 const LANGS=['pt','en','es'];
 let uiLang=LANGS.includes(document.documentElement.lang)?document.documentElement.lang:'pt';
 const i18nText=new WeakMap(),i18nAttrs=new WeakMap(),I18N_ATTRS=['placeholder','title','aria-label'];
@@ -1146,6 +1212,9 @@ async function showWhatsNewOnce(){
  if(whatsNewChecked){maybePromptUpdate(monitorState);return;}
  if(!updateNoticeChecked){setTimeout(showWhatsNewOnce,500);return;}
  whatsNewChecked=true;
+ // Novidades são da janela local. Na página da rede a consulta nem vai ao servidor e devolve
+ // uma lista vazia, que abria a janela com o título "Novidades da versão undefined".
+ if(REMOTE)return;
  try{
   const result=await api('/api/whats-new');
   if(!result.data&&installedNotice){
@@ -1182,6 +1251,160 @@ $('whatsNewClose').onclick=closeWhatsNew;
 $('whatsNewDialog').addEventListener('keydown',e=>{
  if(e.key==='Escape'){e.preventDefault();closeWhatsNew();}
 });
+
+// PT2VHF Support: contribuições voluntárias (Pix, Buy Me a Coffee, GitHub Sponsors).
+// A tela só abre por clique do usuário: não há aviso automático nem lembrete periódico.
+// Os meios vêm de /api/support/status, que só devolve o que passou pela assinatura Ed25519.
+const SUPPORT_HOSTS={github_sponsors:['github.com'],buy_me_a_coffee:['buymeacoffee.com','www.buymeacoffee.com']};
+const SUPPORT_UNAVAILABLE='Contribuições temporariamente indisponíveis. As demais funcionalidades permanecem operacionais.';
+let supportPix=null,supportPoll=null,supportTries=0,supportOpener=null;
+function supportMoney(value){
+ return new Intl.NumberFormat({pt:'pt-BR',en:'en-US',es:'es-ES'}[uiLang]||'pt-BR',{style:'currency',currency:'BRL'}).format(Number(value));
+}
+function supportSafeUrl(method,url){
+ // Segunda conferência, além da do backend: https, sem usuário/porta e servidor exato.
+ try{
+  const u=new URL(url);
+  return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&!u.search&&!u.hash&&
+   (SUPPORT_HOSTS[method]||[]).includes(u.hostname)&&u.href===url?url:null;
+ }catch(e){return null;}
+}
+function supportDialogOpen(){return $('supportDialog').classList.contains('open');}
+function renderSupport(s){
+ const pix=s.methods&&s.methods.pix,usable=s.available===true;
+ $('supportStatus').textContent=s.state==='loading'?'Verificando os meios de contribuição...':(usable?'':SUPPORT_UNAVAILABLE);
+ $('supportPix').hidden=!(usable&&pix&&pix.enabled===true);
+ if(!$('supportPix').hidden){
+  const box=$('supportAmounts');box.textContent='';
+  for(const amount of pix.amounts){
+   const b=document.createElement('button');b.type='button';b.dataset.amount=amount;
+   b.textContent=supportMoney(amount);b.setAttribute('aria-pressed','false');box.appendChild(b);
+  }
+  const free=document.createElement('button');free.type='button';free.dataset.free='1';
+  free.textContent='Valor livre';free.title='O valor é informado por você no aplicativo do banco';
+  free.setAttribute('aria-pressed','false');box.appendChild(free);
+  $('supportRange').textContent=t('Mínimo')+' '+supportMoney(pix.min_amount)+' · '+t('máximo')+' '+supportMoney(pix.max_amount);
+ }
+ let anyLink=false;
+ for(const [id,method] of [['supportBmc','buy_me_a_coffee'],['supportSponsors','github_sponsors']]){
+  const entry=s.methods&&s.methods[method],link=$(id);
+  const url=usable&&entry&&entry.enabled===true?supportSafeUrl(method,entry.url):null;
+  link.hidden=!url;
+  if(url){link.href=url;link.dataset.method=method;link.querySelector('small').textContent=new URL(url).hostname;anyLink=true;}
+  else{link.removeAttribute('href');delete link.dataset.method;}
+ }
+ $('supportLinks').hidden=!anyLink;
+}
+function resetSupportPix(){
+ supportPix=null;$('supportPixResult').hidden=true;$('supportPayload').value='';
+ $('supportCopyStatus').textContent='';$('supportBeneficiary').textContent='';$('supportAmountText').textContent='';
+}
+async function loadSupport(){
+ clearTimeout(supportPoll);
+ let s;
+ try{s=await api('/api/support/status');}catch(e){s={available:false,state:'unavailable',methods:{}};}
+ if(!supportDialogOpen())return;
+ if(s.state==='loading'&&supportTries++<25){renderSupport(s);supportPoll=setTimeout(loadSupport,800);return;}
+ renderSupport(s.state==='loading'?{available:false,state:'unavailable',methods:{}}:s);
+}
+function openSupport(){
+ if(supportDialogOpen())return;
+ supportOpener=document.activeElement;supportTries=0;
+ resetSupportPix();$('supportCustom').value='';
+ renderSupport({state:'loading',available:false,methods:{}});
+ $('supportDialog').classList.add('open');$('supportClose').focus();
+ loadSupport();
+}
+function closeSupport(){
+ clearTimeout(supportPoll);$('supportDialog').classList.remove('open');resetSupportPix();
+ if(supportOpener&&document.contains(supportOpener))supportOpener.focus();
+ supportOpener=null;
+}
+function drawSupportQr(rows){
+ const canvas=$('supportQr'),quiet=4,total=rows.length+quiet*2,scale=Math.max(2,Math.floor(480/total));
+ canvas.width=canvas.height=total*scale;
+ const ctx=canvas.getContext('2d');
+ ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#000000';
+ rows.forEach((row,r)=>{for(let c=0;c<row.length;c++)if(row[c]==='1')ctx.fillRect((c+quiet)*scale,(r+quiet)*scale,scale,scale);});
+}
+async function supportGenerate(amount,button){
+ // amount null = valor livre. O valor vai só para o backend local; nada é enviado ao site PT2VHF.
+ resetSupportPix();
+ for(const b of $('supportAmounts').querySelectorAll('button'))b.setAttribute('aria-pressed','false');
+ if(amount===''){$('supportStatus').textContent='Informe um valor.';$('supportCustom').focus();return;}
+ try{
+  const r=await api('/api/support/pix',{amount});
+  if(!supportDialogOpen())return;
+  supportPix=r;$('supportStatus').textContent='';
+  if(button)button.setAttribute('aria-pressed','true');
+  $('supportBeneficiary').textContent=r.merchant_name+' — '+r.merchant_city;
+  $('supportAmountText').textContent=r.amount?supportMoney(r.amount):t('Valor livre (informado por você no aplicativo do banco)');
+  $('supportPayload').value=r.payload;
+  drawSupportQr(r.qr);$('supportPixResult').hidden=false;
+ }catch(e){$('supportStatus').textContent=e.message||SUPPORT_UNAVAILABLE;}
+}
+async function supportCopy(){
+ if(!supportPix)return;
+ // A cópia sai sempre do código recebido do backend, não do que estiver no campo.
+ const text=supportPix.payload;
+ if($('supportPayload').value!==text)$('supportPayload').value=text;
+ let copied=false;
+ try{await navigator.clipboard.writeText(text);copied=true;}
+ catch(e){try{$('supportPayload').select();copied=document.execCommand('copy');}catch(_){copied=false;}}
+ $('supportCopyStatus').textContent=copied?'Código Pix copiado. Copiar não confirma o pagamento: conclua no aplicativo do seu banco.':
+  'Não foi possível copiar. Selecione o código e copie manualmente.';
+}
+async function supportSavePng(){
+ if(!supportPix)return;
+ const name='PT2VHF-Pix-QRCode.png';
+ try{
+  const blob=await new Promise(resolve=>$('supportQr').toBlob(resolve,'image/png'));
+  if(!blob)throw new Error('png');
+  if(window.pywebview&&window.pywebview.api&&typeof window.pywebview.api.save_png==='function'){
+   const result=await window.pywebview.api.save_png(await pdfBlobToBase64(blob),name);
+   $('supportCopyStatus').textContent=result&&result.saved===true?'QR Code salvo.':'Salvamento cancelado.';
+  }else{
+   const url=URL.createObjectURL(blob),link=document.createElement('a');
+   link.href=url;link.download=name;link.style.display='none';document.body.appendChild(link);link.click();link.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),30000);
+   $('supportCopyStatus').textContent='Download do QR Code solicitado. Verifique a pasta de downloads.';
+  }
+ }catch(e){$('supportCopyStatus').textContent='Não foi possível salvar o QR Code.';}
+}
+async function supportOpenLink(event){
+ // No navegador, o próprio link abre em nova aba. Na janela do aplicativo, quem abre é o
+ // backend, no navegador padrão do sistema: o pagamento nunca acontece dentro do app.
+ if(!(window.pywebview&&window.pywebview.api))return;
+ event.preventDefault();
+ const method=event.currentTarget.dataset.method;
+ try{
+  const r=await api('/api/support/open',{method});
+  const url=supportSafeUrl(method,r.url);
+  if(!r.opened&&url)window.open(url,'_blank','noopener,noreferrer');
+ }catch(e){$('supportStatus').textContent=e.message||SUPPORT_UNAVAILABLE;}
+}
+$('supportButton').onclick=openSupport;
+for(const el of document.querySelectorAll('[data-open-support]'))el.addEventListener('click',openSupport);
+$('supportClose').onclick=closeSupport;
+$('supportDialog').addEventListener('mousedown',e=>{if(e.target===$('supportDialog'))closeSupport();});
+$('supportDialog').addEventListener('keydown',e=>{
+ if(e.key==='Escape'){e.preventDefault();closeSupport();return;}
+ if(e.key!=='Tab')return;
+ const items=[...$('supportDialog').querySelectorAll('button,a[href],input,textarea')].filter(x=>x.offsetParent!==null);
+ if(!items.length)return;
+ const first=items[0],last=items[items.length-1];
+ if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+ else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+});
+$('supportAmounts').addEventListener('click',e=>{
+ const b=e.target.closest('button');
+ if(b)supportGenerate(b.dataset.free==='1'?null:b.dataset.amount,b);
+});
+$('supportCustomGo').onclick=()=>supportGenerate($('supportCustom').value.trim(),null);
+$('supportCustom').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('supportCustomGo').click();}});
+$('supportCopy').onclick=supportCopy;
+$('supportSavePng').onclick=supportSavePng;
+for(const id of ['supportBmc','supportSponsors'])$(id).addEventListener('click',supportOpenLink);
 
 function notify(txt,isError=false){txt=t(String(txt));const t_=$('toast');t_.textContent=txt;t_.style.display='block';t_.style.borderColor=isError?'#f48c8c':'#679ab8';clearTimeout(window._toastTimer);window._toastTimer=setTimeout(()=>t_.style.display='none',5600);}
 async function api(path,body){
@@ -1257,7 +1480,9 @@ function idName(num){
  return n?.friendly_name||n?.long_name||n?.short_name||n?.node_id||(num==null?'—':'!'+Number(num).toString(16).padStart(8,'0'));
 }
 function validPos(n){return Number.isFinite(Number(n.latitude))&&Number.isFinite(Number(n.longitude))&&n.latitude!==null&&n.longitude!==null&&!(Math.abs(Number(n.latitude))<.01&&Math.abs(Number(n.longitude))<.01);}
-function matches(n,text){const q=norm(text.trim());if(!q)return true;return [n.long_name,n.short_name,n.node_id,n.node_num,...(n.aliases||[])].some(x=>norm(x).includes(q));}
+// #245: no mapa, o apelido (#206) vem antes do nome do rádio. Sem apelido, nada muda.
+function mapNodeName(n){return n.friendly_name||n.short_name||n.long_name||n.node_id;}
+function matches(n,text){const q=norm(text.trim());if(!q)return true;return [n.friendly_name,n.long_name,n.short_name,n.node_id,n.node_num,...(n.aliases||[])].some(x=>norm(x).includes(q));}
 function initMap(){if(map||!window.L)return;map=L.map('map',{zoomControl:true}).setView([-15.793,-47.882],9);nodeLayer=L.layerGroup().addTo(map);linkLayer=L.layerGroup().addTo(map);waypointLayer=L.layerGroup().addTo(map);heatLayer=L.layerGroup().addTo(map);
 map.getContainer().addEventListener('pointerdown',()=>{if(zoomRestore){clearTimeout(zoomRestore);zoomRestore=null;}});
 setTiles();}
@@ -1981,7 +2206,7 @@ function renderMap(){
    L.circleMarker([n.latitude,n.longitude],{radius:12+weight*20,
       color:'#f6bd2f',weight:0,fillColor:'#ff8d20',
       fillOpacity:Math.max(.08,.13+weight*.28)})
-    .bindTooltip(esc(n.short_name||n.node_id)+': '+observations+
+    .bindTooltip(esc(n.friendly_name||n.short_name||n.node_id)+': '+observations+
       ' pacotes exibidos no histórico recente, não potência RF')
     .addTo(heatLayer);
   }
@@ -1990,14 +2215,15 @@ function renderMap(){
  if($('showMapNodes').checked){
   for(const n of available){
    if(!allowed.has(n.node_num)||!validPos(n))continue;
-   if($('mapIdentifiedOnly').checked&&!n.long_name&&!n.short_name)continue;
+   if($('mapIdentifiedOnly').checked&&!n.long_name&&!n.short_name&&!n.friendly_name)continue;
    const point=[n.latitude,n.longitude];
    const marker=L.marker(point,{icon:nodeRoleIcon(n,isMeshcore(n)&&$('mapMeshcoreRing').checked),keyboard:true,riseOnHover:true,opacity:presenceSilent(n)?0.4:1,
-     alt:(n.short_name||n.long_name||n.node_id)+' · '+nodeRoleMeta(n.role)[1]+(presenceSilent(n)?' · sem resposta':'')});
+     alt:mapNodeName(n)+' · '+nodeRoleMeta(n.role)[1]+(presenceSilent(n)?' · sem resposta':'')});
    // v0.6.62: nome curto fixo acima do ícone, só o nome como está no nó; o papel continua no
    // tooltip quando os nomes estão desligados, no texto alternativo e no painel do nó.
-   const shortLabel=n.short_name||n.long_name||n.node_id;
-   if($('showNames').checked)marker.bindTooltip(esc(shortLabel),{permanent:true,direction:'top',offset:[0,-4],className:'nodeShortLabel'});
+   // #245: quem tem apelido aparece com o apelido (até 80 caracteres, por isso a largura limitada).
+   const shortLabel=mapNodeName(n);
+   if($('showNames').checked)marker.bindTooltip(esc(shortLabel),{permanent:true,direction:'top',offset:[0,-4],className:'nodeShortLabel'+(n.friendly_name?' nodeNickLabel':'')});
    else marker.bindTooltip(esc(shortLabel)+' · '+esc(nodeRoleMeta(n.role)[1]),{direction:'top'});
    marker.on('click',()=>{if(mapToolNodeClick(n))return;showNode(n);});
    marker.on('contextmenu',e=>{L.DomEvent.stop(e);openNodeContext(n.node_num,e.originalEvent.clientX,e.originalEvent.clientY);});

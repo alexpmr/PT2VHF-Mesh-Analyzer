@@ -1,5 +1,18 @@
 ## Pendentes (próxima versão)
 
+- **PT2VHF Support — ativação (procedimentos manuais do mantenedor):**
+  - Feito em 2026-12-02: chave de assinatura de produção criada pelo mantenedor e chave pública embutida em `mesh_analyzer/support/trust.py` (`key_id` `c166fd0e203c8a4c`). Falta guardar a cópia offline da chave privada. Ver `docs/support/KEY_MANAGEMENT.md`.
+  - Publicar a versão 0.7.0 (depende de pedido do mantenedor). Até existir a configuração assinada no site, a tela mostra "Contribuições temporariamente indisponíveis".
+  - Definir a chave Pix e o nome do beneficiário, assinar o `support.json` e publicar os dois arquivos em `www.pt2vhf.com/api/`. Ver `docs/support/DEPLOYMENT.md`.
+  - Conferir no aplicativo do banco o beneficiário do QR Code gerado e os testes manuais de `docs/support/TEST_PLAN.md`.
+  - Levar o módulo aos demais programas PT2VHF (o pacote `mesh_analyzer/support` é reutilizável; a interface é própria de cada um).
+
+- **Segurança da distribuição (risco relevante, correção separada):**
+  - **OTA sem assinatura:** o atualizador confere os pacotes por tamanho e SHA-256 lidos do mesmo site. Quem controlar o site distribui um aplicativo adulterado, o que anula também as proteções do PT2VHF Support. Proposta: assinar o manifesto de atualização (Ed25519) com chave própria e offline, diferente da chave das contribuições, e conferir no aplicativo antes de baixar.
+  - Permissões mínimas no GitHub Actions (`contents: write` e `packages: write` só nos jobs de publicação), `CODEOWNERS` para `.github/`.
+  - `pip-audit` e Dependabot no CI; versões das dependências travadas com hash; SBOM.
+  - Assinatura dos binários (Windows) e notarização (macOS).
+
 - **Acesso pela rede, continuação da [#3](https://github.com/alexpmr/PT2VHF-Mesh-Analyzer/issues/3)** (o que a v0.6.69 não faz):
   - Publicar na internet: exige HTTPS (certificado ou proxy reverso) e aceitar o nome do domínio; hoje só rede local, por HTTP.
   - Perfis (visitante e operador) com senhas diferentes; hoje há uma senha só.
@@ -15,6 +28,16 @@
   - PDF da cobertura reaproveitando o último cálculo, sem recalcular.
   - Testes de interface no Chrome também no job Linux do CI (hoje só no Windows, no fim do build).
   - Fluxo por pull request na `main` (a regra existe e os envios diretos passam por cima dela).
+
+## v0.7.0 — Implementado nesta entrega
+
+- [#245](https://github.com/alexpmr/PT2VHF-Mesh-Analyzer/issues/245): no mapa, o nó com apelido (#206) aparece com o apelido no rótulo, na dica, no texto alternativo e no mapa de calor; a busca do mapa encontra pelo apelido e "Mostrar somente identificados" conta o apelido. Teste no Chrome: `scripts/test_ui_v0700_apelido.cjs`.
+- [#246](https://github.com/alexpmr/PT2VHF-Mesh-Analyzer/issues/246) (defeito da v0.6.69, só na página da rede): mapa do OpenStreetMap bloqueado com 403 porque a página era entregue com `Referrer-Policy: no-referrer` (agora `strict-origin-when-cross-origin`, só a origem; a página de entrada continua sem Referer); janela "Novidades da versão undefined" aberta para o visitante (a página da rede não consulta nem mostra novidades). Testes: `test_app_page_sends_only_the_origin_as_referrer_so_map_tiles_load` e `scripts/test_ui_v0669.cjs`.
+- PT2VHF Support: contribuição voluntária por Pix, Buy Me a Coffee e GitHub Sponsors, com botão permanente no topo e acesso por Ajuda e Sobre; sem pop-up automático, sem lembrete e sem diferença de funções entre quem contribui e quem não contribui.
+- Configuração central em `www.pt2vhf.com/api/support.json`, válida só com assinatura Ed25519 de chave embutida no aplicativo; proteção contra retrocesso de versão, validade, cache de até 24 h e falha segura.
+- Pix gerado localmente (BR Code, CRC16, QR Code), lista fechada de endereços e ferramenta de assinatura `tools/pt2vhf_support_signer.py`.
+- Documentação em `docs/support` (arquitetura, segurança, modelo de ameaças, publicação, chaves, incidentes e plano de testes) e `SECURITY.md`.
+- Pendente: publicar a configuração assinada e validar no CI e nos aplicativos instalados (ver Pendentes, acima).
 
 ## v0.6.69 — Implementado nesta entrega
 

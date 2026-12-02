@@ -12,6 +12,8 @@ certifi>=2024.7.4  # CAs Mozilla como alternativa; sem teto para não congelar a
 esptool>=5.1,<6  # #223: gravação de firmware ESP32 (Ferramentas → Atualização de firmware), usado no mesmo processo
 # Offline technical PDF generation
 reportlab>=4.2,<5
+# PT2VHF Support: verificação Ed25519 da configuração de contribuições (já vinha junto com o esptool).
+cryptography>=42.0.0
 
 # Janela desktop nativa (Windows e macOS)
 pywebview>=6.2,<7; sys_platform != "linux"  # Windows WebView2 / macOS WebKit. Linux usa o navegador padrão. Ícone WinForms via webview.start(icon=...) desde 6.2.

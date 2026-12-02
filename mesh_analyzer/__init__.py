@@ -1,2 +1,2 @@
-"""PT2VHF Mesh Analyzer, v0.6.69."""
-__version__ = "0.6.69"
+"""PT2VHF Mesh Analyzer, v0.7.0."""
+__version__ = "0.7.0"
