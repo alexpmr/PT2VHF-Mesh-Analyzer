@@ -410,6 +410,7 @@ html[data-theme] #autoSaveButton:focus-visible{
 /* Messaging: pin primary + radio favorites without losing the scrollable contact search. */
 #contactPinned{flex:0 0 auto;border-bottom:1px solid var(--line);max-height:42vh;overflow-y:auto}
 #contactPinned .contact{display:block;width:100%;text-align:left}
+.contact .syncPending{display:inline;margin-left:4px;color:var(--muted);font-size:11px;cursor:help}
 #contactPinned .pinnedSectionLabel{padding:7px 10px 4px;font-size:11px;font-weight:700;color:var(--muted)}
 #contactPinned .contact.favorite{border-left:3px solid #e2ba35}
 #contactPinned .contact.primary{font-weight:800;border-left:3px solid var(--blue)}
@@ -3294,7 +3295,12 @@ function renderChat(updateConversation=true){
  const nameOf=key=>key.startsWith('node:')?idName(Number(key.slice(5))):channelLabel(Number(key.slice(8)));
  // #174: canais secundários ativos no rádio também aparecem como conversa.
  for(const c of radioChannels)if(c.index>0&&c.role==='SECONDARY')chats.add('channel:'+c.index);
- const lastByKey=key=>Math.max(0,...messages.filter(m=>chatKey(m)===key).map(m=>Number(m.timestamp_ms)||0));
+ // #237: última mensagem de cada conversa. A API devolve da mais nova para a mais antiga,
+ // então a ordem da lista não serve; vale o maior horário (e o maior id no empate).
+ const lastMsg=new Map();
+ for(const m of messages){const k=chatKey(m),cur=lastMsg.get(k),ts=Number(m.timestamp_ms)||0,cts=Number(cur?.timestamp_ms)||0;
+  if(!cur||ts>cts||(ts===cts&&Number(m.id)>Number(cur.id)))lastMsg.set(k,m);}
+ const lastByKey=key=>Number(lastMsg.get(key)?.timestamp_ms)||0;
  const list=[...chats].sort((a,b)=>a==='channel:0'?-1:b==='channel:0'?1:lastByKey(b)-lastByKey(a)||a.localeCompare(b));
  const query=norm($('messageNodeSearch').value.trim());
  const nodeById=new Map(nodes.map(n=>[Number(n.node_num),n]));
@@ -3302,7 +3308,8 @@ function renderChat(updateConversation=true){
  const selectedRadioId=Number(radio?.id||state.sources?.find(s=>s.kind!=='mqtt'&&s.enabled)?.id||0);
  // #157: favoritos são a lista única do aplicativo, sincronizada com os rádios.
  const favorites=new Set(nodes.filter(n=>n.favorite).map(n=>'node:'+n.node_num));
- const pinned=['channel:0',...list.filter(k=>favorites.has(k)).sort((a,b)=>nameOf(a).localeCompare(nameOf(b)))];
+ // #237: favoritos também sobem com a mensagem mais recente, como no WhatsApp e no Telegram.
+ const pinned=['channel:0',...list.filter(k=>favorites.has(k)).sort((a,b)=>lastByKey(b)-lastByKey(a)||nameOf(a).localeCompare(nameOf(b)))];
  const visible=list.filter(key=>{
    if(pinned.includes(key))return false;
    if(!key.startsWith('node:'))return true;
@@ -3315,10 +3322,13 @@ function renderChat(updateConversation=true){
    matched+' nó(s) encontrado(s)':'Nós conhecidos: '+matched;
  $('messageNodeSearchClear').disabled=!$('messageNodeSearch').value;
  const contactMarkup=(key)=>{
-  const latest=messages.filter(m=>chatKey(m)===key).at(-1);
+  const latest=lastMsg.get(key);
+  const pending=(nodeById.get(Number(key.slice(5)))?.favorite_pending_source_ids||[]).includes(selectedRadioId);
   return '<button type="button" class="contact '+(key===currentChat?'selected':'')+
     (key==='channel:0'?' primary':favorites.has(key)?' favorite':'')+
-    '" data-chat="'+esc(key)+'">'+(favorites.has(key)?'★ ':'')+esc(nameOf(key))+((nodes.find(n=>'node:'+n.node_num===key)?.favorite_pending_source_ids||[]).includes(selectedRadioId)?' · sincronização pendente':'')+
+    '" data-chat="'+esc(key)+'">'+(favorites.has(key)?'★ ':'')+esc(nameOf(key))+
+    // #237: selo discreto, fora do nome; o rádio só confirma o favorito ao reconectar.
+    (key.startsWith('node:')&&pending?' <small class="syncPending" title="Favorito enviado ao rádio; confirma ao reconectar" aria-label="Sincronização do favorito pendente">⟳</small>':'')+
     (latest?'<small style="display:block;color:var(--muted)">'+esc(latest.text.slice(0,55))+'</small>':'')+
     '</button>';
  };
