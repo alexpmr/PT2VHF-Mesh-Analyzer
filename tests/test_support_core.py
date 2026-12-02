@@ -255,9 +255,17 @@ class ConfigSchema(unittest.TestCase):
         self.bad(document(github_sponsors={"enabled": True, "url": "https://github.com/sponsors/outro"}), "url")
         self.bad(document(buy_me_a_coffee={"enabled": True, "url": "https://buymeacoffee.com.evil.example/x"}), "url")
         self.bad(document(buy_me_a_coffee={"enabled": True, "url": ""}), "url")
-        # Sem endereço confirmado e embutido no app, o Buy Me a Coffee não pode ser habilitado.
-        self.assertEqual(trust.BUYMEACOFFEE_URL, "")
-        self.bad(document(buy_me_a_coffee={"enabled": True, "url": "https://buymeacoffee.com/exemplo"}), "url")
+        # Só o endereço confirmado pelo mantenedor e embutido no app pode ser habilitado.
+        self.assertEqual(trust.BUYMEACOFFEE_URL, "https://buymeacoffee.com/pt2vhf")
+        config = self.ok(document(buy_me_a_coffee={"enabled": True, "url": "https://buymeacoffee.com/pt2vhf"}))
+        self.assertEqual(config["methods"]["buy_me_a_coffee"], {"enabled": True, "url": "https://buymeacoffee.com/pt2vhf"})
+        for other in ("https://buymeacoffee.com/exemplo", "https://www.buymeacoffee.com/pt2vhf",
+                      "https://buymeacoffee.com/pt2vhf/", "https://buymeacoffee.com/PT2VHF",
+                      "https://buymeacoffee.com/pt2vhf?ref=1", "http://buymeacoffee.com/pt2vhf"):
+            self.bad(document(buy_me_a_coffee={"enabled": True, "url": other}), "url")
+        # Sem endereço embutido, o meio não pode ser habilitado nem com o endereço certo.
+        with mock.patch.object(trust, "BUYMEACOFFEE_URL", ""):
+            self.bad(document(buy_me_a_coffee={"enabled": True, "url": "https://buymeacoffee.com/pt2vhf"}), "url")
         with mock.patch.object(trust, "BUYMEACOFFEE_URL", "https://buymeacoffee.com/exemplo"):
             config = self.ok(document(buy_me_a_coffee={"enabled": True, "url": "https://buymeacoffee.com/exemplo"}))
             self.assertEqual(config["methods"]["buy_me_a_coffee"]["url"], "https://buymeacoffee.com/exemplo")
@@ -297,7 +305,7 @@ class Urls(unittest.TestCase):
         for url in ("https://buymeacoffee.com/exemplo", "https://www.buymeacoffee.com/exemplo-1"):
             self.assertEqual(self.bmc(url), url)
             with self.assertRaises(ValueError):
-                urls.validate("buy_me_a_coffee", url)              # nada confirmado no app: recusa
+                urls.validate("buy_me_a_coffee", url)              # não é o endereço confirmado: recusa
             with self.assertRaises(ValueError):
                 self.bmc(url, pinned="https://buymeacoffee.com/outro")
         # Mesmo que o endereço "confirmado" fosse um destes, a forma não é aceita.
@@ -605,9 +613,6 @@ class Service(unittest.TestCase):
     def test_link_addresses_are_revalidated_when_opened(self):
         self.server.publish(self.key, document())
         service = self.service()
-        with self.assertRaises(ValueError):
-            service.url("github_sponsors")                                  # antes de qualquer validação
-        service.status()
         self.assertEqual(service.url("github_sponsors"), "https://github.com/sponsors/alexpmr")
         for method in ("buy_me_a_coffee", "pix", "site", "", None, "__class__"):
             with self.assertRaises(ValueError, msg=repr(method)):
@@ -615,6 +620,21 @@ class Service(unittest.TestCase):
         with mock.patch.object(trust, "GITHUB_SPONSORS_URL", "https://github.com/sponsors/outro"):
             with self.assertRaises(ValueError):
                 service.url("github_sponsors")
+
+    def test_buy_me_a_coffee_enabled_by_signed_configuration(self):
+        confirmed = "https://buymeacoffee.com/pt2vhf"
+        self.server.publish(self.key, document(buy_me_a_coffee={"enabled": True, "url": confirmed}))
+        service = self.service()
+        self.assertEqual(service.status()["methods"]["buy_me_a_coffee"], {"enabled": True, "url": confirmed})
+        self.assertEqual(service.url("buy_me_a_coffee"), confirmed)
+        # Uma configuração assinada apontando para outra página do serviço desabilita tudo.
+        self.server.publish(self.key, document(config_version=2, buy_me_a_coffee={
+            "enabled": True, "url": "https://buymeacoffee.com/outra-pessoa"}))
+        self.clock[0] += trust.REFRESH_AFTER_SECONDS
+        status = service.status()
+        self.assertEqual((status["available"], status["reason"]), (False, "blocked"))
+        with self.assertRaises(ValueError):
+            service.url("buy_me_a_coffee")
 
     def test_global_switch_off(self):
         self.server.publish(self.key, document(enabled=False))

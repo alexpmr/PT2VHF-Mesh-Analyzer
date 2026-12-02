@@ -31,9 +31,10 @@ REVOKED_KEY_IDS: frozenset[str] = frozenset()
 # Destinos que o app pode abrir. A comparação é pelo nome exato do servidor.
 SITE_URL = "https://www.pt2vhf.com"
 GITHUB_SPONSORS_URL = "https://github.com/sponsors/alexpmr"
-# Endereço do projeto no Buy Me a Coffee. VAZIO DE PROPÓSITO: ainda não foi confirmado pelo
-# mantenedor. Enquanto estiver vazio, qualquer configuração que habilite esse meio é recusada.
-BUYMEACOFFEE_URL = ""
+# Endereço do projeto no Buy Me a Coffee, confirmado pelo mantenedor em 2026-12-02. É o único
+# aceito: configuração assinada que aponte para outra página desse serviço é recusada. Se ficar
+# vazio, qualquer configuração que habilite esse meio é recusada.
+BUYMEACOFFEE_URL = "https://buymeacoffee.com/pt2vhf"
 BUYMEACOFFEE_HOSTS = frozenset({"buymeacoffee.com", "www.buymeacoffee.com"})
 ALLOWED_HOSTS = frozenset({"www.pt2vhf.com", "github.com"}) | BUYMEACOFFEE_HOSTS
 

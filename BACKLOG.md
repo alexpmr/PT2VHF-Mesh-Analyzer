@@ -1,5 +1,18 @@
 ## Pendentes (próxima versão)
 
+- **PT2VHF Support — ativação (procedimentos manuais do mantenedor):**
+  - Criar a chave de assinatura de produção em máquina de confiança (`tools/pt2vhf_support_signer.py keygen`) e guardar cópia offline. Ver `docs/support/KEY_MANAGEMENT.md`.
+  - Embutir a chave pública em `mesh_analyzer/support/trust.py` (`TRUSTED_KEYS`) e publicar a versão. Enquanto estiver vazio, a tela mostra "Contribuições temporariamente indisponíveis".
+  - Definir a chave Pix e o nome do beneficiário, assinar o `support.json` e publicar os dois arquivos em `www.pt2vhf.com/api/`. Ver `docs/support/DEPLOYMENT.md`.
+  - Conferir no aplicativo do banco o beneficiário do QR Code gerado e os testes manuais de `docs/support/TEST_PLAN.md`.
+  - Levar o módulo aos demais programas PT2VHF (o pacote `mesh_analyzer/support` é reutilizável; a interface é própria de cada um).
+
+- **Segurança da distribuição (risco relevante, correção separada):**
+  - **OTA sem assinatura:** o atualizador confere os pacotes por tamanho e SHA-256 lidos do mesmo site. Quem controlar o site distribui um aplicativo adulterado, o que anula também as proteções do PT2VHF Support. Proposta: assinar o manifesto de atualização (Ed25519) com chave própria e offline, diferente da chave das contribuições, e conferir no aplicativo antes de baixar.
+  - Permissões mínimas no GitHub Actions (`contents: write` e `packages: write` só nos jobs de publicação), `CODEOWNERS` para `.github/`.
+  - `pip-audit` e Dependabot no CI; versões das dependências travadas com hash; SBOM.
+  - Assinatura dos binários (Windows) e notarização (macOS).
+
 - **Backlog (02/12/2026):** autenticação para acessar a página remota, com controle do que será publicado — reforço da [#3](https://github.com/alexpmr/PT2VHF-Mesh-Analyzer/issues/3).
   - Senha obrigatória para o acesso de outros computadores; a janela local continua sem senha.
   - Lista de itens publicados, cada um com liga/desliga (Mapa e nós, Tráfego, Estatísticas, mensagens de canal, mensagens privadas, TX, Configurações e ferramentas), aplicada no servidor.

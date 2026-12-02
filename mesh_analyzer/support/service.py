@@ -77,9 +77,7 @@ class SupportService:
 
     def url(self, method: str) -> str:
         """Endereço validado de um meio de contribuição por link, conferido de novo na hora de abrir."""
-        with self._lock:
-            self._expire(self._now())
-            config = self._config
+        config = self._current()
         entry = config["methods"].get(method) if config and method in ("buy_me_a_coffee", "github_sponsors") else None
         if not entry or not entry["enabled"]:
             raise ValueError(MESSAGE_UNAVAILABLE)
@@ -91,9 +89,7 @@ class SupportService:
         ``amount``: texto digitado ou valor sugerido; None gera um código de valor livre, em que
         quem paga informa o valor no aplicativo do banco.
         """
-        with self._lock:
-            self._expire(self._now())
-            config = self._config
+        config = self._current()
         method = config["methods"]["pix"] if config else None
         if not method or not method["enabled"]:
             raise ValueError(MESSAGE_UNAVAILABLE)
@@ -102,6 +98,14 @@ class SupportService:
         return {"success": True, "amount": None if value is None else pix.format_amount(value), "payload": payload,
                 "qr": pix.qr_rows(payload), "merchant_name": method["merchant_name"],
                 "merchant_city": method["merchant_city"]}
+
+    def _current(self):
+        """Configuração em uso agora (ou None), carregando o cache se ainda não foi lido."""
+        if self._state is None:
+            self.status()
+        with self._lock:
+            self._expire(self._now())
+            return self._config
 
     def _snapshot(self, config, reason: str, refreshing: bool) -> dict:
         methods = {name: {"enabled": False} for name in ("pix", "buy_me_a_coffee", "github_sponsors")}
@@ -135,8 +139,9 @@ class SupportService:
 
     def _validate(self, config_raw: bytes, signature_raw: bytes, now: float):
         """Assinatura primeiro; só então o JSON é interpretado. Devolve (configuração, sha256)."""
-        crypto.verify(config_raw, signature_raw, self._trusted, self._revoked)
+        signer = crypto.verify(config_raw, signature_raw, self._trusted, self._revoked)
         config = schema.validate_config(schema.parse_strict(config_raw, trust.MAX_CONFIG_BYTES))
+        config["key_id"] = signer   # identificador público da chave que assinou, para o log
         schema.check_validity(config, now)
         digest = hashlib.sha256(bytes(config_raw)).hexdigest()
         if config["config_version"] < self._state["max_version"]:
@@ -248,4 +253,5 @@ class SupportService:
                 LOG.info("PT2VHF Support: cache não gravado (%s)", type(exc).__name__)
             self._save_state()
             self._config, self._fetched_at, self._reason = config, now, "ok"
-            LOG.info("PT2VHF Support: configuração versão %d validada", config["config_version"])
+            LOG.info("PT2VHF Support: configuração versão %d validada (chave %s)",
+                     config["config_version"], config["key_id"])

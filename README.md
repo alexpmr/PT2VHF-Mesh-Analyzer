@@ -12,6 +12,18 @@ As versões ficam disponíveis nessa página somente depois da publicação dos 
 
 O repositório GitHub mantém o código-fonte, testes e automações de compilação. Links de GitHub Releases não são usados pelo atualizador OTA. Os checksums são usados internamente pelo cliente para validar downloads e não precisam ser expostos como arquivos separados ao usuário.
 
+## Apoie o projeto
+
+O PT2VHF Mesh Analyzer é **100% gratuito**, sem publicidade, sem assinatura e sem funções pagas, e vai continuar assim. Quem quiser pode contribuir voluntariamente pelo botão **♥ Apoie o projeto**, no topo do aplicativo (também em **Ajuda** e **Sobre**):
+
+- **Pix** — o QR Code e o Pix Copia e Cola são gerados no próprio aplicativo;
+- **[Buy Me a Coffee](https://buymeacoffee.com/pt2vhf)** — contribuição internacional;
+- **[GitHub Sponsors](https://github.com/sponsors/alexpmr)** — contribuição avulsa ou recorrente.
+
+Contribuir não libera nada e não contribuir não limita nada. O aplicativo nunca pede senha, token ou dados de cartão, não acompanha pagamentos e não envia o valor escolhido a lugar nenhum. Antes de confirmar um Pix, confira no seu banco o nome do beneficiário.
+
+Os dados de contribuição vêm de uma configuração assinada digitalmente (Ed25519), que o aplicativo confere antes de usar; sem assinatura válida, a tela mostra apenas "Contribuições temporariamente indisponíveis" e o restante segue funcionando. Detalhes em [`SECURITY.md`](SECURITY.md) e em [`docs/support`](docs/support/ARCHITECTURE.md).
+
 ### Container (servidor, NAS e Raspberry Pi)
 
 Imagem `ghcr.io/alexpmr/pt2vhf-mesh-analyzer` para **amd64** e **arm64** (Raspberry Pi 4/5), atualizada a cada release:
