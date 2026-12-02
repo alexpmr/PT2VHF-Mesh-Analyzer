@@ -29,6 +29,14 @@
   - Testes de interface no Chrome também no job Linux do CI (hoje só no Windows, no fim do build).
   - Fluxo por pull request na `main` (a regra existe e os envios diretos passam por cima dela).
 
+## v0.7.0 — Implementado nesta entrega
+
+- PT2VHF Support: contribuição voluntária por Pix, Buy Me a Coffee e GitHub Sponsors, com botão permanente no topo e acesso por Ajuda e Sobre; sem pop-up automático, sem lembrete e sem diferença de funções entre quem contribui e quem não contribui.
+- Configuração central em `www.pt2vhf.com/api/support.json`, válida só com assinatura Ed25519 de chave embutida no aplicativo; proteção contra retrocesso de versão, validade, cache de até 24 h e falha segura.
+- Pix gerado localmente (BR Code, CRC16, QR Code), lista fechada de endereços e ferramenta de assinatura `tools/pt2vhf_support_signer.py`.
+- Documentação em `docs/support` (arquitetura, segurança, modelo de ameaças, publicação, chaves, incidentes e plano de testes) e `SECURITY.md`.
+- Pendente: criar a chave de produção, embutir a chave pública, publicar a configuração assinada e validar no CI e nos aplicativos instalados (ver Pendentes, acima).
+
 ## v0.6.68 — Implementado nesta entrega
 
 - Lista de conversas: favoritos pela mensagem mais recente, prévia da última mensagem e selo de sincronização fora do nome (#237).

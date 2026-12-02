@@ -1,3 +1,11 @@
+# v0.7.0 — Apoie o projeto (PT2VHF Support)
+
+- **Apoie o projeto.** O aplicativo é e continua 100% gratuito, sem publicidade, sem assinatura e sem funções pagas. Para quem quiser contribuir voluntariamente, há o botão **♥ Apoie o projeto** no topo, e também em **Ajuda** e **Sobre**. A tela nunca abre sozinha e não há lembretes. Contribuir não libera nada, e não contribuir não limita nada.
+- **Pix no próprio aplicativo.** Escolha R$ 10, 25, 50 ou 100, digite outro valor ou use **Valor livre**: o aplicativo gera o QR Code e o Pix Copia e Cola, com botões para copiar o código e salvar o QR Code em PNG. Antes de confirmar, confira no seu banco o nome do beneficiário. O aplicativo nunca pede senha, token ou dados de cartão, não acompanha pagamentos e não envia o valor escolhido a lugar nenhum.
+- **Buy Me a Coffee e GitHub Sponsors.** Os links abrem no navegador padrão do sistema, sempre nos endereços oficiais do projeto, com o destino mostrado ao lado.
+- **Dados conferidos por assinatura digital.** A chave Pix e os links vêm de uma configuração assinada (Ed25519), que o aplicativo confere antes de usar; configuração alterada, vencida ou antiga é recusada. Os meios de contribuição aparecem quando essa configuração estiver publicada no site. Sem ela, ou sem internet, a tela mostra "Contribuições temporariamente indisponíveis" e todo o resto segue funcionando.
+- Disponível em português, inglês e espanhol. Documentação técnica e de segurança em `docs/support` e em `SECURITY.md`.
+
 # v0.6.68 — Lista de conversas e detalhes da entrega
 
 - **Lista de conversas como no WhatsApp e no Telegram** (#237, #239). As conversas favoritas agora sobem para o topo quando chega mensagem nova; antes ficavam em ordem alfabética. A prévia embaixo do nome mostra a **última** mensagem da conversa, e não mais a primeira. O aviso de sincronização do favorito deixou de ficar colado ao nome do contato e virou um ícone discreto (⟳) com explicação ao passar o mouse.

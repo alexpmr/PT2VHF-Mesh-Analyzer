@@ -10,7 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class Win10CompatibilityTests(unittest.TestCase):
     def test_version_and_minimum_windows_build(self):
-        self.assertRegex(__version__, r"^0\.6\.\d+$")
+        # 0.7.0 em diante: o formato continua 0.<minor>.<patch>; a comparação de versões é numérica.
+        self.assertRegex(__version__, r"^0\.\d+\.\d+$")
         self.assertEqual((ROOT / "VERSION").read_text().strip(), __version__)
         installer = (ROOT / "windows" / "installer.iss").read_text()
         self.assertIn('MinVersion=10.0.17763', installer)
