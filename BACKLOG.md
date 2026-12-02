@@ -1,5 +1,12 @@
 ## Pendentes (próxima versão)
 
+- **Relato de usuário na v0.6.67 (01/12/2026), Mensagens.** O som de mensagem (#231) foi confirmado funcionando.
+  - [#237](https://github.com/alexpmr/PT2VHF-Mesh-Analyzer/issues/237) — três problemas na lista de conversas:
+    - favoritos ficam em ordem alfabética e não sobem com mensagem nova;
+    - a prévia mostra a primeira mensagem da conversa (`.at(-1)` sobre a lista mais-nova-primeiro);
+    - o aviso "· sincronização pendente" aparece colado ao nome depois de desfavoritar.
+  - [#238](https://github.com/alexpmr/PT2VHF-Mesh-Analyzer/issues/238) — mostrar quais nós participaram da entrega. Ainda não implementado: o pacote só traz o último retransmissor (1 byte) e os saltos; o caminho completo depende de traceroute.
+
 - **Backlog (29/10/2026, sugestões aprovadas):**
   - Cobertura prevista × real: sobrepor na Análise de cobertura os nós realmente ouvidos (SNR/RSSI
     diretos) e mostrar acertos/erros da previsão; usar para calibrar a altura de obstáculos.
