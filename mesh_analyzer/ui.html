@@ -471,6 +471,14 @@ html[data-theme] #sourceSaveButton{background:#f3cf48!important;color:#17202a!im
 #whatsNewSubtitle{font-weight:700;margin:0 0 12px}
 #whatsNewNotes{margin:0 0 16px;padding-left:20px;line-height:1.6}
 #whatsNewNotes li{margin:0 0 8px}
+/* #3: acesso pela rede. Na página aberta por outro computador, some o que só existe na janela local. */
+.webAccessTable{border-collapse:collapse;margin:10px 0}.webAccessTable th,.webAccessTable td{text-align:left;padding:5px 14px 5px 0}.webAccessTable th{color:var(--muted);font-weight:600}
+#webAccessLinks code{font-size:14px;user-select:all}
+#remoteSession{display:none}body.remote #remoteSession{display:inline-flex;align-items:center;gap:8px;order:9}
+#remoteSession a,#remoteSession button{padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:transparent;color:inherit;font:inherit;text-decoration:none;cursor:pointer}
+body.remote [data-view=automations],body.remote [data-view=settings],body.remote [data-view=help],body.remote [data-view=about],body.remote #mapToolsBtn,body.remote #alertBell,body.remote #topUpdate,body.remote #bridgeStatus,body.remote #mapTaskQueue{display:none!important}
+body.remote.noMap [data-view=map],body.remote.noMap [data-view=nodes],body.remote.noTraffic [data-view=traffic],body.remote.noStats [data-view=stats],body.remote.noMessages [data-view=messages]{display:none!important}
+body.remote.noSend .composer,body.remote.noSend #messageTxStatus,body.remote.noSend #messageReplyAction,body.remote.noSend #messageRetryAction{display:none!important}
 </style>
 <script id="i18n">
 /* #176: dicionários EN/ES indexados pelo texto original em português. */
@@ -490,12 +498,12 @@ try {
 </head>
 <body>
 <div id="app">
-<header><div class="brand"><img class="logo" src="__PT2VHF_MESH_LOGO__" alt="Logo PT2VHF Mesh Analyzer" width="58" height="58"><div><h1>PT2<span class="brand-vhf">VHF</span> Mesh Analyzer <span class="brand-version">v0.6.68</span></h1><small>por Alex, PT2VHF · Cliente Meshtastic independente</small><span class="brand-tagline">Explore · Analise · Conecte</span></div></div>
+<header><div class="brand"><img class="logo" src="__PT2VHF_MESH_LOGO__" alt="Logo PT2VHF Mesh Analyzer" width="58" height="58"><div><h1>PT2<span class="brand-vhf">VHF</span> Mesh Analyzer <span class="brand-version">v0.6.69</span></h1><small>por Alex, PT2VHF · Cliente Meshtastic independente</small><span class="brand-tagline">Explore · Analise · Conecte</span></div></div>
 <nav id="nav" aria-label="Navegação principal">
 <button class="navbtn active" data-view="map">Mapa</button><button class="navbtn" data-view="messages">Mensagens</button><button class="navbtn" data-view="nodes">Nós</button><button class="navbtn" data-view="traffic">Tráfego</button><button class="navbtn" data-view="stats">Estatísticas</button><button class="navbtn" data-view="automations">Automações</button><button type="button" class="navbtn navTools" id="mapToolsBtn" aria-controls="mapToolsPanel" aria-haspopup="true" aria-expanded="false">Ferramentas ▾</button><button class="navbtn" data-view="settings">Configurações</button><button class="navbtn" data-view="help">Ajuda</button><button class="navbtn" data-view="about">Sobre</button>
 </nav><div class="activityGroup" aria-label="Atividade de rádio em tempo real">
 <div class="activityLed tx" id="txLed" title="TX aceito pela interface, não comprovação de RF"><span>TX</span><span class="bulb" aria-hidden="true"></span></div>
-<div class="activityLed rx" id="rxLed" title="RX recebido por USB/BLE/TCP ou MQTT; não implica RF direto"><span>RX</span><span class="bulb" aria-hidden="true"></span></div></div><div id="radioConnectionStatus" role="status" aria-live="polite" aria-label="Conectividade Meshtastic" data-status="checking" title="Consultando conexões de rádio"><span class="radioDot" aria-hidden="true"></span><span id="radioConnectionText">Verificando rádio...</span></div><div id="bridgeStatus" role="button" tabindex="0" aria-live="polite" title="Ponte Meshtastic ⇄ MeshCore" hidden><span aria-hidden="true">⇄</span><span id="bridgeStatusText">Ponte</span></div><button type="button" id="alertBell" class="alertBell" aria-haspopup="true" aria-expanded="false" title="Alertas da malha">🔔<span id="alertCount" hidden></span></button><div id="alertPanel" class="alertPanel" role="dialog" aria-label="Alertas da malha" hidden></div><button type="button" id="topUpdate" class="waiting" title="Clique para verificar atualização">v0.6.8 · verificando...</button></header>
+<div class="activityLed rx" id="rxLed" title="RX recebido por USB/BLE/TCP ou MQTT; não implica RF direto"><span>RX</span><span class="bulb" aria-hidden="true"></span></div></div><div id="radioConnectionStatus" role="status" aria-live="polite" aria-label="Conectividade Meshtastic" data-status="checking" title="Consultando conexões de rádio"><span class="radioDot" aria-hidden="true"></span><span id="radioConnectionText">Verificando rádio...</span></div><div id="bridgeStatus" role="button" tabindex="0" aria-live="polite" title="Ponte Meshtastic ⇄ MeshCore" hidden><span aria-hidden="true">⇄</span><span id="bridgeStatusText">Ponte</span></div><button type="button" id="alertBell" class="alertBell" aria-haspopup="true" aria-expanded="false" title="Alertas da malha">🔔<span id="alertCount" hidden></span></button><div id="alertPanel" class="alertPanel" role="dialog" aria-label="Alertas da malha" hidden></div><button type="button" id="topUpdate" class="waiting" title="Clique para verificar atualização">v0.6.8 · verificando...</button><span id="remoteSession"><a id="remoteLogin" href="/entrar" hidden>Entrar</a><button type="button" id="remoteLogout" hidden>Sair</button></span></header>
 
 <!-- Ferramentas: painel fora das abas, aberto pelo menu superior (v0.6.62). -->
 <div id="mapToolsPanel" role="group" aria-label="Ferramentas do mapa" hidden>
@@ -768,9 +776,27 @@ try {
   <p class="muted">Desativado por padrão. A janela própria do PT2VHF Mesh Analyzer abre sempre, mesmo sem navegador.</p>
   <button id="systemOpenNow">Abrir interface local no navegador agora</button>
 </div>
-<div class="card"><h3>Compartilhamento Web na rede</h3>
-  <label><input id="systemAllowLan" type="checkbox" disabled> Permitir acesso de outros computadores pela Web</label>
-  <p class="warn">Indisponível nesta versão: o acesso LAN só poderá ser ativado após implementação de autenticação e proteção de todas as APIs. O aplicativo permanece restrito a 127.0.0.1.</p>
+<div class="card" id="webAccessCard"><h3>Acesso pela rede</h3>
+  <p class="muted">Abre o Mesh Analyzer no navegador de outros computadores e celulares da sua rede. Esta janela continua com acesso completo e sem senha.</p>
+  <label><input id="webAccessEnabled" type="checkbox"> Permitir acesso de outros computadores pela rede</label>
+  <div class="actions"><label for="webAccessPassword">Senha de acesso</label>
+  <input type="password" id="webAccessPassword" autocomplete="new-password" maxlength="128" placeholder="10 caracteres ou mais" style="width:220px">
+  <span class="muted" id="webAccessPasswordState" role="status"></span></div>
+  <div class="actions"><label for="webAccessPort">Porta</label>
+  <input type="number" id="webAccessPort" min="1024" max="65535" step="1" value="8790" style="width:95px"></div>
+  <table class="webAccessTable"><thead><tr><th scope="col">O que publicar</th><th scope="col">Quem pode ver</th></tr></thead><tbody>
+   <tr><td><label for="webAccess_map">Mapa e nós</label></td><td><select id="webAccess_map" data-web-section="map"><option value="public">Aberto a todos</option><option value="auth">Com senha</option><option value="off">Desligado</option></select></td></tr>
+   <tr><td><label for="webAccess_traffic">Tráfego</label></td><td><select id="webAccess_traffic" data-web-section="traffic"><option value="public">Aberto a todos</option><option value="auth">Com senha</option><option value="off">Desligado</option></select></td></tr>
+   <tr><td><label for="webAccess_stats">Estatísticas</label></td><td><select id="webAccess_stats" data-web-section="stats"><option value="public">Aberto a todos</option><option value="auth">Com senha</option><option value="off">Desligado</option></select></td></tr>
+   <tr><td><label for="webAccess_channel_messages">Mensagens de canais</label></td><td><select id="webAccess_channel_messages" data-web-section="channel_messages"><option value="public">Aberto a todos</option><option value="auth">Com senha</option><option value="off">Desligado</option></select></td></tr>
+   <tr><td><label for="webAccess_private_messages">Mensagens particulares</label></td><td><select id="webAccess_private_messages" data-web-section="private_messages"><option value="auth">Com senha</option><option value="off">Desligado</option></select></td></tr>
+   <tr><td><label for="webAccess_send">Enviar mensagens e consultas pelo rádio</label></td><td><select id="webAccess_send" data-web-section="send"><option value="auth">Com senha</option><option value="off">Desligado</option></select></td></tr>
+  </tbody></table>
+  <p class="muted">Aberto a todos: qualquer pessoa que alcançar o endereço vê, sem senha. Com senha: só depois de entrar. Desligado: ninguém vê pela rede.</p>
+  <p class="muted">Configurações, ferramentas, automações, backup, firmware e atualização ficam somente nesta janela.</p>
+  <p class="warn">A conexão pela rede não é criptografada (HTTP). Use somente em rede local de confiança e não exponha esta porta à internet.</p>
+  <div class="actions"><button type="button" id="webAccessSave">Salvar acesso pela rede</button><span class="muted" id="webAccessStatus" role="status"></span></div>
+  <div id="webAccessLinks"></div>
 </div>
 <div class="card"><h3>Atualizações</h3>
   <div class="actions"><label for="updateInterval">Verificar novas versões a cada</label>
@@ -813,7 +839,7 @@ try {
 <div class="field"><label for="alertMailTo">Enviar para</label><input id="alertMailTo"></div>
 <div class="actions span2"><button type="submit" class="primary">Salvar alertas</button><button type="button" id="alertTestTg">Testar Telegram</button><button type="button" id="alertTestMail">Testar e-mail</button><span id="alertFormStatus" class="muted" role="status"></span></div>
 </form><p class="muted">Token e senha ficam no banco local do aplicativo e nunca são mostrados de volta na tela.</p></div><div class="card" id="msgSoundCard"><h3>Som ao receber mensagem</h3><p class="muted">Toca um som quando chega uma mensagem nova pelo rádio ou pelo MQTT. Não toca para mensagens enviadas por você nem para o histórico. Salve em "Salvar configurações".</p><div class="formGrid"><div class="field span2"><label><input type="checkbox" id="msgSoundEnabled" checked> Tocar som ao receber mensagem</label></div><div class="field"><label><input type="checkbox" id="msgSoundPrivate" checked> Mensagens privadas</label><label><input type="checkbox" id="msgSoundChannel"> Mensagens de canal</label></div><div class="field"><label for="msgSoundTone">Som</label><select id="msgSoundTone"><option value="bip">Bip</option><option value="duplo">Bip duplo</option><option value="sino">Sino</option><option value="cristal">Cristal</option><option value="morse">Morse (R)</option><option value="suave">Suave</option></select></div><div class="field"><label for="msgSoundVolume">Volume (%)</label><input id="msgSoundVolume" type="range" min="0" max="100" value="60"></div><div class="actions span2"><button type="button" id="msgSoundTest">Testar som</button></div></div></div></section>
-<section class="settingsPanel" id="settingsGeneral"><div class="card"><h3>Configuração e segurança</h3><p><b>PT2VHF Mesh Analyzer v0.6.68</b> — Windows 10/11.</p><p>Banco de dados e configuração: <code>%LOCALAPPDATA%\PT2VHF-Mesh-Analyzer\mesh-analyzer.sqlite3</code>.</p><p>A interface web local escuta apenas em <code>127.0.0.1:8789</code>. Alterações exigem token CSRF local. O MQTT recebe envelopes Meshtastic binários e mensagens criptografadas só podem ser interpretadas com as chaves apropriadas.</p><p>O catálogo e a interface foram recriados de maneira independente, visualmente próximos do Traffic Analyzer. Relatórios completos, radar, mapas adicionais, ranking RF avançado, PDF e automações não estão concluídos na primeira versão.</p></div></section><section class="settingsPanel" id="settingsDiagnostics"><div class="card"><h3>Diagnóstico para suporte</h3>
+<section class="settingsPanel" id="settingsGeneral"><div class="card"><h3>Configuração e segurança</h3><p><b>PT2VHF Mesh Analyzer v0.6.69</b> — Windows 10/11.</p><p>Banco de dados e configuração: <code>%LOCALAPPDATA%\PT2VHF-Mesh-Analyzer\mesh-analyzer.sqlite3</code>.</p><p>A interface web local escuta apenas em <code>127.0.0.1:8789</code>. Alterações exigem token CSRF local. O MQTT recebe envelopes Meshtastic binários e mensagens criptografadas só podem ser interpretadas com as chaves apropriadas.</p><p>Outros computadores da rede só entram se você ligar o acesso em Configurações → Sistema, com senha e em uma porta separada.</p><p>O catálogo e a interface foram recriados de maneira independente, visualmente próximos do Traffic Analyzer. Relatórios completos, radar, mapas adicionais, ranking RF avançado, PDF e automações não estão concluídos na primeira versão.</p></div></section><section class="settingsPanel" id="settingsDiagnostics"><div class="card"><h3>Diagnóstico para suporte</h3>
 <p class="muted">Gera um arquivo .zip para enviar ao suporte quando algo não funciona. Ele é gerado na hora, fica só neste computador e você decide para quem mandar.</p>
 <p><b>O que vai no arquivo:</b> versões do aplicativo, do sistema e das bibliotecas; conexões cadastradas e o estado de cada uma; Bluetooth (modelo do adaptador, rádios vistos com sinal, pareamento no sistema e as últimas tentativas); portas USB; eventos dos últimos 7 dias e o log desta execução; configurações; números do banco de dados.</p>
 <p><b>O que não vai:</b> texto de mensagens, posições dos nós, senhas, PIN, chaves de canal e credenciais MQTT.</p>
@@ -836,7 +862,7 @@ try {
 <div class="card"><h3>PT2VHF Mesh Analyzer</h3><p>por Alex, PT2VHF · Cliente Meshtastic independente.</p>
 <p>Veja também a seção <b>Ajuda</b> para as instruções de uso do aplicativo.</p></div>
 </div></section>
-<section class="view" id="viewHelp"><div class="panels"><div class="card"><h3>PT2VHF Mesh Analyzer — Ajuda rápida</h3><p>1. Abra <b>Configurações → Conexões</b> e cadastre o rádio ligado por COM, IP ou Bluetooth.</p><p>2. Habilite a conexão. Quando ativa, o tráfego recebido é registrado no SQLite.</p><p>3. Use <b>Mensagens</b> para conversar no canal ou com um nó específico. O ACK do rádio não equivale à confirmação de leitura.</p><p>4. Ajuste <b>Configurações → Retenções</b> para definir por quanto tempo o histórico permanece salvo.</p><p>5. Uma fonte MQTT pode registrar envelopes capturados; ela não retransmite para RF e pode receber payload criptografado ilegível sem chave.</p><p><b>Observação:</b> Mapa-base OSM/topográfico/satélite requer internet; os dados RF e a análise local continuam independentes.</p><p>por Alex, PT2VHF — v0.6.68.</p></div></div></section>
+<section class="view" id="viewHelp"><div class="panels"><div class="card"><h3>PT2VHF Mesh Analyzer — Ajuda rápida</h3><p>1. Abra <b>Configurações → Conexões</b> e cadastre o rádio ligado por COM, IP ou Bluetooth.</p><p>2. Habilite a conexão. Quando ativa, o tráfego recebido é registrado no SQLite.</p><p>3. Use <b>Mensagens</b> para conversar no canal ou com um nó específico. O ACK do rádio não equivale à confirmação de leitura.</p><p>4. Ajuste <b>Configurações → Retenções</b> para definir por quanto tempo o histórico permanece salvo.</p><p>5. Uma fonte MQTT pode registrar envelopes capturados; ela não retransmite para RF e pode receber payload criptografado ilegível sem chave.</p><p><b>Acesso pela rede:</b> em Configurações → Sistema você abre o Mesh Analyzer para outros computadores e celulares da rede, com senha, e escolhe o que fica aberto a todos, com senha ou desligado.</p><p><b>Observação:</b> Mapa-base OSM/topográfico/satélite requer internet; os dados RF e a análise local continuam independentes.</p><p>por Alex, PT2VHF — v0.6.69.</p></div></div></section>
 </div>
 <div class="nodeDetailOverlay" id="nodeDetailOverlay" role="dialog" aria-modal="true" aria-label="Informações do nó"><div class="nodeDetail" id="nodeDetailWindow"><div class="nodeDetailHeader" id="nodeDetailHeader"><strong id="nodeDetailTitle">Detalhes do nó</strong><button id="nodeRename" type="button" title="Apelido pessoal: fica só neste app e não muda o nome do rádio">Apelido…</button><button id="nodeDetailExpand">Expandir</button><button id="nodeDetailReset">Reposicionar</button><button id="nodeDetailClose">Fechar</button></div><div id="nodeDetailBody" class="nodeDetailBody"></div></div></div>
 <div id="messageDeliveryDialog" role="dialog" aria-modal="true" aria-labelledby="messageDeliveryTitle">
@@ -895,7 +921,34 @@ try {
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous"></script>
 <script>
 'use strict';
+Object.assign(I18N.en,{"Outros computadores da rede só entram se você ligar o acesso em Configurações → Sistema, com senha e em uma porta separada.":"Other computers on the network only get in if you turn access on in Settings → System, with a password and on a separate port.","Acesso pela rede:":"Network access:","em Configurações → Sistema você abre o Mesh Analyzer para outros computadores e celulares da rede, com senha, e escolhe o que fica aberto a todos, com senha ou desligado.":"in Settings → System you open Mesh Analyzer to other computers and phones on the network, with a password, and choose what is open to everyone, password-protected or off."});
+Object.assign(I18N.en,{"Acesso pela rede":"Network access","Abre o Mesh Analyzer no navegador de outros computadores e celulares da sua rede. Esta janela continua com acesso completo e sem senha.":"Opens Mesh Analyzer in the browser of other computers and phones on your network. This window keeps full access, with no password.","Permitir acesso de outros computadores pela rede":"Allow access from other computers on the network","Senha de acesso":"Access password","10 caracteres ou mais":"10 characters or more","Porta":"Port","O que publicar":"What to publish","Quem pode ver":"Who can see it","Mapa e nós":"Map and nodes","Mensagens de canais":"Channel messages","Mensagens particulares":"Private messages","Enviar mensagens e consultas pelo rádio":"Send messages and queries over the radio","Aberto a todos":"Open to everyone","Com senha":"With password","Desligado":"Off","Aberto a todos: qualquer pessoa que alcançar o endereço vê, sem senha. Com senha: só depois de entrar. Desligado: ninguém vê pela rede.":"Open to everyone: anyone who reaches the address can see it, with no password. With password: only after signing in. Off: nobody sees it over the network.","Configurações, ferramentas, automações, backup, firmware e atualização ficam somente nesta janela.":"Settings, tools, automations, backup, firmware and updates stay in this window only.","A conexão pela rede não é criptografada (HTTP). Use somente em rede local de confiança e não exponha esta porta à internet.":"The network connection is not encrypted (HTTP). Use it only on a trusted local network and do not expose this port to the internet.","Salvar acesso pela rede":"Save network access","Senha definida. Deixe o campo em branco para manter a atual; trocar a senha encerra as sessões abertas.":"Password set. Leave the field blank to keep it; changing the password ends open sessions.","Nenhuma senha definida: crie uma para poder ligar.":"No password set: create one to turn this on.","Endereço para os outros aparelhos da rede:":"Address for the other devices on the network:","Acesso ligado. Use o endereço IP deste computador na rede, nesta porta.":"Access is on. Use this computer's IP address on the network, on this port.","Em container, publique também esta porta ao iniciar.":"In a container, also publish this port at startup.","Acesso pela rede desligado.":"Network access is off.","Acesso pela rede ligado.":"Network access is on.","Salvando...":"Saving...","A senha deve ter de 10 a 128 caracteres":"The password must have 10 to 128 characters","Use uma senha menos repetitiva":"Use a less repetitive password","Porta do acesso pela rede: de 1024 a 65535":"Network access port: 1024 to 65535","Escolha uma porta diferente da usada pela janela local":"Choose a port different from the one used by the local window","Crie a senha antes de ligar o acesso pela rede":"Create the password before turning network access on","Disponível somente na janela do computador onde o Mesh Analyzer está instalado":"Available only in the window of the computer where Mesh Analyzer is installed","Entrar":"Sign in","Sair":"Sign out","Preferências persistidas no perfil da aplicação.":"Preferences are stored in the application profile."});
+Object.assign(I18N.es,{"Outros computadores da rede só entram se você ligar o acesso em Configurações → Sistema, com senha e em uma porta separada.":"Otras computadoras de la red solo entran si usted activa el acceso en Configuración → Sistema, con contraseña y en un puerto separado.","Acesso pela rede:":"Acceso por la red:","em Configurações → Sistema você abre o Mesh Analyzer para outros computadores e celulares da rede, com senha, e escolhe o que fica aberto a todos, com senha ou desligado.":"en Configuración → Sistema usted abre Mesh Analyzer para otras computadoras y teléfonos de la red, con contraseña, y elige qué queda abierto a todos, con contraseña o apagado."});
+Object.assign(I18N.es,{"Acesso pela rede":"Acceso por la red","Abre o Mesh Analyzer no navegador de outros computadores e celulares da sua rede. Esta janela continua com acesso completo e sem senha.":"Abre Mesh Analyzer en el navegador de otras computadoras y teléfonos de su red. Esta ventana sigue con acceso completo y sin contraseña.","Permitir acesso de outros computadores pela rede":"Permitir el acceso de otras computadoras por la red","Senha de acesso":"Contraseña de acceso","10 caracteres ou mais":"10 caracteres o más","Porta":"Puerto","O que publicar":"Qué publicar","Quem pode ver":"Quién puede verlo","Mapa e nós":"Mapa y nodos","Mensagens de canais":"Mensajes de canales","Mensagens particulares":"Mensajes privados","Enviar mensagens e consultas pelo rádio":"Enviar mensajes y consultas por la radio","Aberto a todos":"Abierto a todos","Com senha":"Con contraseña","Desligado":"Apagado","Aberto a todos: qualquer pessoa que alcançar o endereço vê, sem senha. Com senha: só depois de entrar. Desligado: ninguém vê pela rede.":"Abierto a todos: cualquier persona que alcance la dirección lo ve, sin contraseña. Con contraseña: solo después de entrar. Apagado: nadie lo ve por la red.","Configurações, ferramentas, automações, backup, firmware e atualização ficam somente nesta janela.":"Configuración, herramientas, automatizaciones, copia de seguridad, firmware y actualización quedan solo en esta ventana.","A conexão pela rede não é criptografada (HTTP). Use somente em rede local de confiança e não exponha esta porta à internet.":"La conexión por la red no está cifrada (HTTP). Úsela solo en una red local de confianza y no exponga este puerto a internet.","Salvar acesso pela rede":"Guardar acceso por la red","Senha definida. Deixe o campo em branco para manter a atual; trocar a senha encerra as sessões abertas.":"Contraseña definida. Deje el campo en blanco para mantenerla; cambiarla cierra las sesiones abiertas.","Nenhuma senha definida: crie uma para poder ligar.":"Ninguna contraseña definida: cree una para poder activar.","Endereço para os outros aparelhos da rede:":"Dirección para los otros aparatos de la red:","Acesso ligado. Use o endereço IP deste computador na rede, nesta porta.":"Acceso activado. Use la dirección IP de esta computadora en la red, en este puerto.","Em container, publique também esta porta ao iniciar.":"En contenedor, publique también este puerto al iniciar.","Acesso pela rede desligado.":"Acceso por la red apagado.","Acesso pela rede ligado.":"Acceso por la red activado.","Salvando...":"Guardando...","A senha deve ter de 10 a 128 caracteres":"La contraseña debe tener de 10 a 128 caracteres","Use uma senha menos repetitiva":"Use una contraseña menos repetitiva","Porta do acesso pela rede: de 1024 a 65535":"Puerto del acceso por la red: de 1024 a 65535","Escolha uma porta diferente da usada pela janela local":"Elija un puerto distinto del usado por la ventana local","Crie a senha antes de ligar o acesso pela rede":"Cree la contraseña antes de activar el acceso por la red","Disponível somente na janela do computador onde o Mesh Analyzer está instalado":"Disponible solo en la ventana de la computadora donde está instalado Mesh Analyzer","Entrar":"Entrar","Sair":"Salir","Preferências persistidas no perfil da aplicação.":"Preferencias guardadas en el perfil de la aplicación."});
 const csrf=document.querySelector('meta[name="pt2vhf-csrf"]').content;
+// #3: página aberta por outro computador da rede. O servidor informa o que este visitante pode pedir;
+// a página não pede o resto, e o servidor recusa de qualquer forma.
+const REMOTE=Boolean(document.querySelector('meta[name="pt2vhf-remote"]'));
+const VISITOR=REMOTE?JSON.parse(document.querySelector('meta[name="pt2vhf-visitor"]').content):null;
+const remoteSees=name=>!REMOTE||Boolean(VISITOR.sections[name]);
+const remoteSeesMessages=()=>remoteSees('channel_messages')||remoteSees('private_messages');
+function remoteAllows(method,path){
+ const route=method+' '+path.split('?')[0];
+ return route.startsWith('POST /api/remote/')||VISITOR.routes.includes(route)||VISITOR.prefixes.some(x=>route.startsWith(x));
+}
+function remoteView(next){
+ const ok={map:remoteSees('map'),nodes:remoteSees('map'),traffic:remoteSees('traffic'),stats:remoteSees('stats'),messages:remoteSeesMessages()};
+ return ok[next]?next:(['map','traffic','stats','messages'].find(v=>ok[v])||'map');
+}
+// O dono mudou o que publica, ou a sessão acabou: recarrega (no máximo uma vez por minuto) para a página se ajustar.
+function remoteOutdated(){
+ try{
+  const last=Number(sessionStorage.getItem('mesh.remote.reload')||0);
+  if(Date.now()-last<60000)return;
+  sessionStorage.setItem('mesh.remote.reload',String(Date.now()));
+ }catch(e){return;}
+ location.reload();
+}
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=x=>String(x??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -920,6 +973,7 @@ function firstRunSearchSummary(d){
  return 'Nenhum rádio Meshtastic conectado: '+results.slice(0,4).map(r=>radioKindLabel(r.kind)+' '+r.address+' ('+(label[r.outcome]||r.outcome)+')').join(', ')+'.';
 }
 async function showFirstRunDialogOnce(){
+ if(REMOTE)return;
  if(firstRunDialogChecked||firstRunSearchBusy||!updateNoticeChecked||!Array.isArray(state.sources))return;
  if($('updateDialog').classList.contains('active')||officialSiteNoticeOpen()||whatsNewOpen())return;
  if(previouslyShownThisSession()){firstRunDialogChecked=true;return;}
@@ -1130,10 +1184,19 @@ $('whatsNewDialog').addEventListener('keydown',e=>{
 });
 
 function notify(txt,isError=false){txt=t(String(txt));const t_=$('toast');t_.textContent=txt;t_.style.display='block';t_.style.borderColor=isError?'#f48c8c':'#679ab8';clearTimeout(window._toastTimer);window._toastTimer=setTimeout(()=>t_.style.display='none',5600);}
-async function api(path,body){const o=body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-PT2VHF-CSRF':csrf},body:JSON.stringify(body)};const r=await fetch(path,o);const d=await r.json();if(!r.ok||d.success===false)throw Error(d.error||d.message||'HTTP '+r.status);return d;}
+async function api(path,body){
+ if(REMOTE&&!remoteAllows(body===undefined?'GET':'POST',path)){
+  // Leitura não publicada devolve vazio sem ir ao servidor; ação não publicada avisa.
+  if(body===undefined)return {success:true,data:[],unpublished:true};
+  throw Error(t('Disponível somente na janela do computador onde o Mesh Analyzer está instalado'));
+ }
+ const o=body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-PT2VHF-CSRF':csrf},body:JSON.stringify(body)};const r=await fetch(path,o);
+ if(REMOTE&&(r.status===401||r.status===403)&&!path.startsWith('/api/remote/'))remoteOutdated();
+ const d=await r.json();if(!r.ok||d.success===false)throw Error(d.error||d.message||'HTTP '+r.status);return d;}
 const viewPaths={map:'/mapa',nodes:'/nos',traffic:'/trafego',messages:'/mensagens',stats:'/estatisticas',automations:'/automacoes',gateway:'/ferramentas/mesh-gateway',settings:'/configuracoes/conexoes',help:'/ajuda',about:'/sobre'};
 let autoDirty=false,mcAutoDirty=false,msgAutoDirty=false;
 async function setView(next,updateUrl=true){
+ if(REMOTE)next=remoteView(next);
  if(view==='automations'&&next!==view&&automationDirtyItem()){
   if(!await resolveAutomationChanges())return;
  }
@@ -4084,7 +4147,7 @@ function renderSystem(){
  const cfg=state.system||{open_browser_on_start:false,allow_lan_access:false,update_minutes:15,theme:'dark'};
  if(!sysLoaded){
   $('systemOpenBrowser').checked=Boolean(cfg.open_browser_on_start);
-  $('systemAllowLan').checked=false;
+  loadWebAccess();
   $('updateInterval').value=Number(cfg.update_minutes)||15;
   $('systemTheme').value=THEMES.includes(cfg.theme)?cfg.theme:'dark';
   applySystemTheme($('systemTheme').value);
@@ -4092,8 +4155,45 @@ function renderSystem(){
   applyLanguage($('systemLanguage').value);
   sysLoaded=true;
  }
- $('systemStatus').textContent='Preferências persistidas no perfil da aplicação. Acesso LAN permanece bloqueado.';
+ $('systemStatus').textContent='Preferências persistidas no perfil da aplicação.';
 }
+// #3: acesso pela rede. Só a janela local administra; a senha vai ao servidor e não volta.
+let webAccessDirty=false;
+function renderWebAccess(d){
+ $('webAccessEnabled').checked=Boolean(d.enabled);
+ $('webAccessPort').value=d.port;
+ document.querySelectorAll('[data-web-section]').forEach(s=>{s.value=d.sections[s.dataset.webSection]||'off';});
+ $('webAccessPasswordState').textContent=d.password_set?'Senha definida. Deixe o campo em branco para manter a atual; trocar a senha encerra as sessões abertas.':'Nenhuma senha definida: crie uma para poder ligar.';
+ const box=$('webAccessLinks'),line=(cls,text)=>'<p class="'+cls+'">'+esc(text)+'</p>';
+ if(d.error)box.innerHTML='<p class="warn" data-no-i18n>'+esc(d.error)+'</p>';
+ else if(d.listening){
+  const urls=(d.addresses||[]).map(a=>'http://'+a+':'+d.port);
+  box.innerHTML=line('muted',urls.length?'Endereço para os outros aparelhos da rede:':'Acesso ligado. Use o endereço IP deste computador na rede, nesta porta.')
+   +urls.map(u=>'<p><code data-no-i18n>'+esc(u)+'</code></p>').join('')
+   +(d.container?line('muted','Em container, publique também esta porta ao iniciar.'):'');
+ }else box.innerHTML=line('muted','Acesso pela rede desligado.');
+ webAccessDirty=false;
+}
+async function loadWebAccess(){
+ if(REMOTE||webAccessDirty)return;
+ try{renderWebAccess((await api('/api/web-access')).data);}catch(e){$('webAccessStatus').textContent=e.message;}
+}
+$('webAccessCard').addEventListener('input',()=>{webAccessDirty=true;});
+$('webAccessSave').onclick=async()=>{
+ const field=$('webAccessPassword'),port=Number($('webAccessPort').value),status=$('webAccessStatus');
+ if(!Number.isInteger(port)||port<1024||port>65535){notify('Porta do acesso pela rede: de 1024 a 65535',true);return;}
+ if(field.value&&field.value.length<10){notify('A senha deve ter de 10 a 128 caracteres',true);field.focus();return;}
+ const sections={};
+ document.querySelectorAll('[data-web-section]').forEach(s=>{sections[s.dataset.webSection]=s.value;});
+ $('webAccessSave').disabled=true;status.textContent='Salvando...';
+ try{
+  if(field.value){await api('/api/web-access/password',{password:field.value});field.value='';}
+  const result=await api('/api/web-access/save',{enabled:$('webAccessEnabled').checked,port,sections});
+  renderWebAccess(result.data);
+  notify(result.data.enabled?'Acesso pela rede ligado.':'Acesso pela rede desligado.');
+ }catch(e){notify(t('Acesso pela rede')+': '+t(e.message),true);}
+ finally{status.textContent='';$('webAccessSave').disabled=false;}
+};
 $('systemSave').onclick=async()=>{
  const minutes=Number($('updateInterval').value);
  if(!Number.isInteger(minutes)||minutes<5||minutes>1440){notify('Intervalo válido: 5 a 1440 minutos',true);return;}
@@ -4240,6 +4340,7 @@ function updateVersionState(info){
  ' · '+(info.interval_minutes||15)+' min';
 }
 async function checkUpdates(manual=false){
+ if(REMOTE)return;
  if(manual&&checkingManually)return;
  try{
   if(manual){checkingManually=true;$('topUpdate').className='waiting';$('topUpdate').textContent='Verificando...';}
@@ -4427,7 +4528,7 @@ setInterval(()=>checkUpdates(false),30000);
 setInterval(()=>{if(nodeDetailSelected!=null)refreshNodeQueryStatus(nodeDetailSelected);},3000);
 
 async function refreshTaskQueue(){
- if(view!=='map')return;
+ if(REMOTE||view!=='map')return;
  try{
   $('mapTaskQueue').style.top=($('playback').offsetHeight+12)+'px';
   const result=await api('/api/tasks');
@@ -4575,7 +4676,7 @@ $('bridgeForm').onsubmit=async e=>{
 };
 let windowReadySent=false;
 async function announceWindowReady(){
- if(windowReadySent)return;
+ if(REMOTE||windowReadySent)return;
  try{await api('/api/window/ready',{});windowReadySent=true;}catch(e){}
 }
 function updateRadioConnectionIndicator(){
@@ -6046,6 +6147,7 @@ setupAutomationItems();
 let lastAlertId=null,alertPanelOpen=false;
 const alertIcons={silent:'🔕',battery:'🪫',channel:'📶',dm:'✉️',mention:'@'};
 async function refreshAlerts(){
+ if(REMOTE)return;
  try{
   const r=await api('/api/alerts');
   $('alertCount').hidden=!r.unread;$('alertCount').textContent=r.unread>99?'99+':r.unread;
@@ -6312,6 +6414,14 @@ resetSourceForm();if(location.pathname.startsWith('/estatisticas/')){
  const slug=location.pathname.split('/').pop();
  if(statTabs.some(x=>x[0]===slug))currentStatTab=slug;
  else if(slug==='acessos')history.replaceState({},'','/estatisticas/geral');
+}
+if(REMOTE){
+ const body=document.body.classList;
+ body.add('remote');body.toggle('noMap',!remoteSees('map'));body.toggle('noTraffic',!remoteSees('traffic'));
+ body.toggle('noStats',!remoteSees('stats'));body.toggle('noMessages',!remoteSeesMessages());body.toggle('noSend',!remoteSees('send'));
+ $('remoteLogin').hidden=VISITOR.authenticated||!VISITOR.login;
+ $('remoteLogout').hidden=!VISITOR.authenticated;
+ $('remoteLogout').onclick=async()=>{try{await api('/api/remote/logout',{});}catch(e){}location.replace('/');};
 }
 setView(initialView,false);if(initialView==='settings')showSettings(initialSettingsPanel,false);refreshAll();setInterval(refreshAll,4000);setInterval(()=>{if(view==='stats'){syncStatFilters();fetchStats(false);}},20000);
 </script>

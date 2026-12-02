@@ -1,4 +1,4 @@
-# PT2VHF Mesh Analyzer — v0.6.68
+# PT2VHF Mesh Analyzer — v0.6.69
 
 **Projeto independente do MeshMonitor, por Alex, PT2VHF.** Aplicativo Windows 10/11, Linux e macOS, com banco SQLite próprio e conexões Meshtastic por USB/Serial, Bluetooth LE, TCP/Wi-Fi e MQTT.
 
@@ -31,6 +31,12 @@ Abra `http://localhost:8789` no próprio servidor. Rádio USB em servidor Linux:
 **Requisitos Linux:** distribuição 64 bits com glibc 2.35+ (Ubuntu 22.04, Linux Mint 21, Debian 12, Fedora 36 ou mais novos) e um navegador. **Ubuntu / Linux Mint:** dê dois cliques no `.deb` ou use `sudo apt install ./PT2VHF-Mesh-Analyzer-v0.6.56-amd64.deb`; o atalho aparece no menu e o comando `pt2vhf-mesh-analyzer` fica disponível. Remover o pacote preserva seus dados. **Outras distribuições:** extraia o `.tar.gz` e execute `./PT2VHF-Mesh-Analyzer` (a interface abre no navegador padrão) ou `./instalar.sh` para criar o atalho no menu de aplicativos. Para rádio USB, o usuário deve pertencer ao grupo `dialout`.
 
 **Atualização:** no Windows, a atualização é feita pelo próprio aplicativo. No macOS e no Linux, o aplicativo avisa quando houver versão nova e o botão abre a página da release para baixar o pacote (no `.deb`, instale o novo por cima). No container, atualize a imagem.
+
+### Novidades da v0.6.69
+
+- **Acesso pela rede com senha:** em **Configurações → Sistema → Acesso pela rede**, abra o Mesh Analyzer para outros computadores e celulares da sua rede e escolha, item por item, o que fica **aberto a todos**, **com senha** ou **desligado**. Detalhes em [`docs/acesso-pela-rede.md`](docs/acesso-pela-rede.md).
+- A janela do próprio computador continua com acesso completo e sem senha. Configurações, ferramentas, backup, firmware e atualização ficam só nela.
+- A conexão pela rede é HTTP, sem criptografia: use somente em rede local de confiança.
 
 ### Novidades da v0.6.68
 
@@ -323,7 +329,7 @@ Somente a release estável mais recente permanece disponível, com instaladores 
 - **Mensagens privadas** e mensagens para canais Meshtastic com seleção de fonte TX; a aceitação pelo rádio **não é prova de entrega nem confirmação de leitura**.
 - Mapa com múltiplos provedores, radar/hillshade/corte de altitude e nós de posição conhecida, busca por nome curto, longo, Node ID e aliases historicamente registrados. **Rotas observadas não são automaticamente classificadas como enlace RF direto.**
 - Releitura de fontes persistentes e tentativa de reconexão; indicadores por fonte e contagem RX na sessão.
-- Interface web escutando **apenas em 127.0.0.1** por segurança; escrita protegida por token CSRF, sem credenciais na resposta de API; banco no perfil do usuário.
+- Interface web escutando **apenas em 127.0.0.1** por segurança; escrita protegida por token CSRF, sem credenciais na resposta de API; banco no perfil do usuário. Desde a v0.6.69, outros computadores entram somente pelo **Acesso pela rede**, desligado por padrão, com senha e em porta separada.
 
 ## Instalação Windows 10/11 — código-fonte (disponível neste ZIP)
 
