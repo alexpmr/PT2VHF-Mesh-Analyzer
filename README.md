@@ -50,6 +50,12 @@ Abra `http://localhost:8789` no próprio servidor. Rádio USB em servidor Linux:
 - **Pix gerado no próprio aplicativo:** QR Code e Pix Copia e Cola com valores sugeridos, outro valor ou valor livre. O aplicativo nunca pede senha ou dados de cartão e não acompanha pagamentos.
 - **Dados conferidos por assinatura digital:** a chave Pix e os links só valem com assinatura Ed25519 válida. Os meios aparecem quando a configuração assinada estiver publicada no site; até lá, a tela informa que as contribuições estão temporariamente indisponíveis.
 
+### Novidades da v0.6.69
+
+- **Acesso pela rede com senha:** em **Configurações → Sistema → Acesso pela rede**, abra o Mesh Analyzer para outros computadores e celulares da sua rede e escolha, item por item, o que fica **aberto a todos**, **com senha** ou **desligado**. Detalhes em [`docs/acesso-pela-rede.md`](docs/acesso-pela-rede.md).
+- A janela do próprio computador continua com acesso completo e sem senha. Configurações, ferramentas, backup, firmware e atualização ficam só nela.
+- A conexão pela rede é HTTP, sem criptografia: use somente em rede local de confiança.
+
 ### Novidades da v0.6.68
 
 - **Lista de conversas:** favoritos sobem com mensagem nova, a prévia mostra a última mensagem e o aviso de sincronização virou um ícone discreto, fora do nome.
@@ -341,7 +347,7 @@ Somente a release estável mais recente permanece disponível, com instaladores 
 - **Mensagens privadas** e mensagens para canais Meshtastic com seleção de fonte TX; a aceitação pelo rádio **não é prova de entrega nem confirmação de leitura**.
 - Mapa com múltiplos provedores, radar/hillshade/corte de altitude e nós de posição conhecida, busca por nome curto, longo, Node ID e aliases historicamente registrados. **Rotas observadas não são automaticamente classificadas como enlace RF direto.**
 - Releitura de fontes persistentes e tentativa de reconexão; indicadores por fonte e contagem RX na sessão.
-- Interface web escutando **apenas em 127.0.0.1** por segurança; escrita protegida por token CSRF, sem credenciais na resposta de API; banco no perfil do usuário.
+- Interface web escutando **apenas em 127.0.0.1** por segurança; escrita protegida por token CSRF, sem credenciais na resposta de API; banco no perfil do usuário. Desde a v0.6.69, outros computadores entram somente pelo **Acesso pela rede**, desligado por padrão, com senha e em porta separada.
 
 ## Instalação Windows 10/11 — código-fonte (disponível neste ZIP)
 

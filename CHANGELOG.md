@@ -6,6 +6,13 @@
 - **Dados conferidos por assinatura digital.** A chave Pix e os links vêm de uma configuração assinada (Ed25519), que o aplicativo confere antes de usar; configuração alterada, vencida ou antiga é recusada. Os meios de contribuição aparecem quando essa configuração estiver publicada no site. Sem ela, ou sem internet, a tela mostra "Contribuições temporariamente indisponíveis" e todo o resto segue funcionando.
 - Disponível em português, inglês e espanhol. Documentação técnica e de segurança em `docs/support` e em `SECURITY.md`.
 
+# v0.6.69 — Acesso pela rede com senha
+
+- **Acesso pela rede, com senha e escolha do que publicar** (#3). Em **Configurações → Sistema → Acesso pela rede** você abre o Mesh Analyzer para o navegador de outros computadores e celulares da sua rede. Para cada item — Mapa e nós, Tráfego, Estatísticas, Mensagens de canais, Mensagens particulares e Enviar pelo rádio — você escolhe **Aberto a todos**, **Com senha** ou **Desligado**. Mensagens particulares e envio pelo rádio nunca ficam abertos sem senha. Vem desligado e só liga depois de criar a senha.
+- **A janela do próprio computador não muda.** Continua em `127.0.0.1`, com acesso completo e sem senha. Os outros aparelhos entram por uma porta separada (padrão 8790), que recusa tudo o que não foi publicado. Configurações, ferramentas, automações, backup, firmware e atualização ficam só na janela local.
+- **Proteções.** A senha é guardada só como hash (PBKDF2-SHA256, 600 mil iterações). Depois de 5 senhas erradas o computador fica bloqueado por um tempo. A sessão dura 12 horas. O texto das mensagens não aparece no Tráfego se a conversa não estiver publicada, e o detalhe de pacotes de administração não sai pela rede.
+- **Atenção:** a conexão pela rede é HTTP, sem criptografia. Use somente em rede local de confiança e não exponha a porta à internet. Em container, publique também a porta do acesso pela rede (por exemplo `-p 8790:8790`).
+
 # v0.6.68 — Lista de conversas e detalhes da entrega
 
 - **Lista de conversas como no WhatsApp e no Telegram** (#237, #239). As conversas favoritas agora sobem para o topo quando chega mensagem nova; antes ficavam em ordem alfabética. A prévia embaixo do nome mostra a **última** mensagem da conversa, e não mais a primeira. O aviso de sincronização do favorito deixou de ficar colado ao nome do contato e virou um ícone discreto (⟳) com explicação ao passar o mouse.

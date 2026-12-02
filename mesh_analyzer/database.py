@@ -509,7 +509,7 @@ class Database:
         if set(changes)-allowed:
             raise ValueError("Preferência desconhecida")
         if "allow_lan_access" in changes and changes["allow_lan_access"] is True:
-            raise ValueError("Acesso LAN bloqueado até a implementação de autenticação segura")
+            raise ValueError("Acesso LAN por esta opção antiga continua desligado. Use Configurações → Sistema → Acesso pela rede.")
         if "open_browser_on_start" in changes and type(changes["open_browser_on_start"]) is not bool:
             raise ValueError("Opção do navegador deve ser sim ou não")
         if "update_minutes" in changes and (type(changes["update_minutes"]) is not int or not 5 <= changes["update_minutes"] <= 1440):
