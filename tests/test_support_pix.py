@@ -109,11 +109,19 @@ class Amounts(unittest.TestCase):
             with self.assertRaises(ValueError, msg=repr(text)):
                 pix.parse_amount(text, self.LOW, self.HIGH)
 
-    def test_canonical_amounts_from_configuration(self):
-        self.assertEqual(pix.canonical_amount("25.00"), Decimal("25.00"))
-        for text in ("25", "25.0", "25,00", "025.00", " 25.00", "25.000", "1e2", 25, None):
-            with self.assertRaises(ValueError, msg=repr(text)):
-                pix.canonical_amount(text)
+    def test_default_range_for_custom_amounts(self):
+        self.assertEqual(pix.parse_amount("1"), Decimal("1.00"))
+        self.assertEqual(pix.parse_amount("10000"), Decimal("10000.00"))
+        for text in ("0,99", "10000,01"):
+            with self.assertRaises(ValueError, msg=text):
+                pix.parse_amount(text)
+
+    def test_suggested_amounts_from_configuration(self):
+        self.assertEqual(pix.suggested_amount(25), Decimal("25.00"))
+        self.assertEqual(pix.format_amount(pix.suggested_amount(100)), "100.00")
+        for value in (0, -5, 10001, 25.0, "25", True, None, Decimal("25")):
+            with self.assertRaises(ValueError, msg=repr(value)):
+                pix.suggested_amount(value)
 
 
 class QrCode(unittest.TestCase):

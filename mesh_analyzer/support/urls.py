@@ -33,8 +33,10 @@ def validate(kind: str, url) -> str:
         raise ValueError("Destino não autorizado")
     if kind == "github_sponsors":
         allowed = url == trust.GITHUB_SPONSORS_URL
-    elif kind == "buymeacoffee":
-        allowed = host in trust.BUYMEACOFFEE_HOSTS and bool(_BMC_PATH.fullmatch(path))
+    elif kind == "buy_me_a_coffee":
+        # Só o endereço confirmado e embutido no app; a forma do caminho é conferida mesmo assim.
+        allowed = (bool(trust.BUYMEACOFFEE_URL) and url == trust.BUYMEACOFFEE_URL
+                   and host in trust.BUYMEACOFFEE_HOSTS and bool(_BMC_PATH.fullmatch(path)))
     elif kind == "site":
         allowed = url == trust.SITE_URL
     else:

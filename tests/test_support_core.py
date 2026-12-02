@@ -10,6 +10,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -38,18 +39,24 @@ class TestKey:
                            "signature": base64.b64encode(self.private.sign(raw)).decode()}).encode()
 
 
-def document(version=1, issued=NOW - 3600, expires=NOW + 30 * 86400, **methods):
-    doc = {"schema_version": 1, "product": "pt2vhf-support", "config_version": version,
-           "issued_at": ISO(issued), "expires_at": ISO(expires),
-           "methods": {
-               "pix": {"enabled": True, "key": TEST_PIX_KEY, "merchant_name": "TESTE NAO USAR",
-                       "merchant_city": "BRASILIA", "txid": "***",
-                       "amounts": ["10.00", "25.00", "50.00", "100.00"], "allow_custom": True,
-                       "min_amount": "1.00", "max_amount": "5000.00"},
-               "buymeacoffee": {"enabled": False, "url": ""},
-               "github_sponsors": {"enabled": True, "url": "https://github.com/sponsors/alexpmr"}}}
-    for name, value in methods.items():
-        doc["methods"][name] = value
+# Exemplo de estrutura dado na especificação do PT2VHF Support (tudo desabilitado).
+SPEC_EXAMPLE = {
+    "schema_version": 1, "config_version": 1, "issued_at": "2026-12-02T00:00:00Z",
+    "expires_at": "2027-01-01T00:00:00Z", "enabled": True,
+    "pix": {"enabled": False, "key": "", "merchant_name": "", "merchant_city": "BRASILIA", "currency": "BRL",
+            "suggested_amounts": [10, 25, 50, 100]},
+    "buy_me_a_coffee": {"enabled": False, "url": ""},
+    "github_sponsors": {"enabled": False, "url": "https://github.com/sponsors/alexpmr"}}
+
+
+def document(version=1, issued=NOW - 3600, expires=NOW + 30 * 86400, enabled=True, **methods):
+    doc = {"schema_version": 1, "config_version": version, "issued_at": ISO(issued), "expires_at": ISO(expires),
+           "enabled": enabled,
+           "pix": {"enabled": True, "key": TEST_PIX_KEY, "merchant_name": "TESTE NAO USAR",
+                   "merchant_city": "BRASILIA", "currency": "BRL", "suggested_amounts": [10, 25, 50, 100]},
+           "buy_me_a_coffee": {"enabled": False, "url": ""},
+           "github_sponsors": {"enabled": True, "url": "https://github.com/sponsors/alexpmr"}}
+    doc.update(methods)
     return doc
 
 
@@ -67,7 +74,9 @@ class Signature(unittest.TestCase):
 
     def test_changed_byte_is_rejected(self):
         sig = self.key.sign(self.raw)
-        for tampered in (self.raw + b" ", self.raw.replace(b"25.00", b"26.00"), self.raw[:-1]):
+        changed = self.raw.replace(b"BRASILIA", b"GOIANIA ")
+        self.assertNotEqual(changed, self.raw)
+        for tampered in (self.raw + b" ", changed, self.raw[:-1]):
             with self.assertRaises(SecurityError) as ctx:
                 crypto.verify(tampered, sig, self.key.trusted, ())
             self.assertEqual(ctx.exception.code, "bad_signature")
@@ -186,16 +195,28 @@ class ConfigSchema(unittest.TestCase):
         self.assertEqual([str(a) for a in config["methods"]["pix"]["amounts"]], ["10.00", "25.00", "50.00", "100.00"])
         self.assertEqual(config["methods"]["github_sponsors"]["url"], "https://github.com/sponsors/alexpmr")
 
+    def test_specification_example_is_valid_and_all_disabled(self):
+        config = self.ok(copy.deepcopy(SPEC_EXAMPLE))
+        self.assertEqual(config["methods"], {name: {"enabled": False}
+                                             for name in ("pix", "buy_me_a_coffee", "github_sponsors")})
+
+    def test_global_switch_disables_every_method(self):
+        config = self.ok(document(enabled=False))
+        self.assertFalse(config["enabled"])
+        self.assertFalse(any(method["enabled"] for method in config["methods"].values()))
+
     def test_unknown_missing_and_wrong_types(self):
-        for mutate in (lambda d: d.update(extra=1), lambda d: d.pop("methods"), lambda d: d.update(schema_version=2),
-                       lambda d: d.update(schema_version="1"), lambda d: d.update(product="outro"),
+        for mutate in (lambda d: d.update(extra=1), lambda d: d.pop("pix"), lambda d: d.update(schema_version=2),
+                       lambda d: d.update(schema_version="1"), lambda d: d.update(enabled="yes"),
+                       lambda d: d.pop("enabled"), lambda d: d.update(enabled=1),
                        lambda d: d.update(config_version=0), lambda d: d.update(config_version=True),
                        lambda d: d.update(config_version="3"), lambda d: d.update(config_version=2 ** 31),
-                       lambda d: d["methods"].update(paypal={"enabled": False}),
-                       lambda d: d["methods"].pop("pix"),
-                       lambda d: d["methods"]["pix"].update(enabled="true"),
-                       lambda d: d["methods"]["pix"].update(html="<b>"),
-                       lambda d: d["methods"]["github_sponsors"].update(enabled=1)):
+                       lambda d: d.update(paypal={"enabled": False}),
+                       lambda d: d.update(pix=[]),
+                       lambda d: d["pix"].update(enabled="true"),
+                       lambda d: d["pix"].update(html="<b>"),
+                       lambda d: d["pix"].pop("currency"),
+                       lambda d: d["github_sponsors"].update(enabled=1)):
             doc = document()
             mutate(doc)
             self.bad(doc)
@@ -211,30 +232,36 @@ class ConfigSchema(unittest.TestCase):
         self.bad(document(issued=NOW, expires=NOW + 400 * 86400))        # validade longa demais
 
     def test_disabled_methods_may_be_empty(self):
-        doc = document(pix={"enabled": False, "key": "", "merchant_name": "", "merchant_city": "", "txid": "***",
-                            "amounts": [], "allow_custom": False, "min_amount": "1.00", "max_amount": "1.00"},
+        doc = document(pix={"enabled": False, "key": "", "merchant_name": "", "merchant_city": "", "currency": "",
+                            "suggested_amounts": []},
                        github_sponsors={"enabled": False, "url": ""})
         config = self.ok(doc)
         self.assertFalse(config["methods"]["pix"]["enabled"])
         self.assertFalse(config["methods"]["github_sponsors"]["enabled"])
 
     def test_enabled_pix_must_be_complete(self):
-        for change in ({"key": ""}, {"key": "123"}, {"merchant_name": ""}, {"merchant_name": "X" * 26},
-                       {"merchant_name": "JOÃO"}, {"merchant_city": "C" * 16}, {"amounts": []},
-                       {"amounts": ["10"] * 9}, {"amounts": ["10.5"]}, {"amounts": [10]}, {"amounts": ["0.00"]},
-                       {"amounts": ["10.00", "10.00"]}, {"amounts": ["9999.00"]}, {"min_amount": "0.00"},
-                       {"min_amount": "50.00", "max_amount": "10.00"}, {"max_amount": "99999999.00"},
-                       {"txid": "com espaço"}, {"txid": "A" * 26}, {"allow_custom": "yes"}):
+        for change in ({"key": ""}, {"key": "123"}, {"key": None}, {"merchant_name": ""},
+                       {"merchant_name": "X" * 26}, {"merchant_name": "JOÃO"}, {"merchant_city": "C" * 16},
+                       {"suggested_amounts": []}, {"suggested_amounts": list(range(1, 10))},
+                       {"suggested_amounts": [10.5]}, {"suggested_amounts": ["10"]}, {"suggested_amounts": [0]},
+                       {"suggested_amounts": [-10]}, {"suggested_amounts": [10, 10]},
+                       {"suggested_amounts": [10001]}, {"suggested_amounts": [True]},
+                       {"suggested_amounts": "10"}, {"currency": "USD"}, {"currency": "brl"}, {"currency": 986}):
             doc = document()
-            doc["methods"]["pix"].update(change)
+            doc["pix"].update(change)
             self.bad(doc, "pix")
 
     def test_enabled_links_must_be_allowed(self):
         self.bad(document(github_sponsors={"enabled": True, "url": "https://github.com/sponsors/outro"}), "url")
-        self.bad(document(buymeacoffee={"enabled": True, "url": "https://buymeacoffee.com.evil.example/x"}), "url")
-        self.bad(document(buymeacoffee={"enabled": True, "url": ""}), "url")
-        config = self.ok(document(buymeacoffee={"enabled": True, "url": "https://buymeacoffee.com/exemplo"}))
-        self.assertEqual(config["methods"]["buymeacoffee"]["url"], "https://buymeacoffee.com/exemplo")
+        self.bad(document(buy_me_a_coffee={"enabled": True, "url": "https://buymeacoffee.com.evil.example/x"}), "url")
+        self.bad(document(buy_me_a_coffee={"enabled": True, "url": ""}), "url")
+        # Sem endereço confirmado e embutido no app, o Buy Me a Coffee não pode ser habilitado.
+        self.assertEqual(trust.BUYMEACOFFEE_URL, "")
+        self.bad(document(buy_me_a_coffee={"enabled": True, "url": "https://buymeacoffee.com/exemplo"}), "url")
+        with mock.patch.object(trust, "BUYMEACOFFEE_URL", "https://buymeacoffee.com/exemplo"):
+            config = self.ok(document(buy_me_a_coffee={"enabled": True, "url": "https://buymeacoffee.com/exemplo"}))
+            self.assertEqual(config["methods"]["buy_me_a_coffee"]["url"], "https://buymeacoffee.com/exemplo")
+            self.bad(document(buy_me_a_coffee={"enabled": True, "url": "https://buymeacoffee.com/outro"}), "url")
 
     def test_validity_window(self):
         config = self.ok(document(issued=NOW - 3600, expires=NOW + 3600))
@@ -260,14 +287,25 @@ class Urls(unittest.TestCase):
             with self.assertRaises(ValueError, msg=url):
                 urls.validate("github_sponsors", url)
 
-    def test_buymeacoffee_hosts_and_path(self):
+    def bmc(self, url, pinned=None):
+        """Valida como Buy Me a Coffee, com ``pinned`` (padrão: a própria URL) como endereço confirmado."""
+        pinned = url if pinned is None else pinned
+        with mock.patch.object(trust, "BUYMEACOFFEE_URL", pinned if isinstance(pinned, str) else "x"):
+            return urls.validate("buy_me_a_coffee", url)
+
+    def test_buymeacoffee_only_the_confirmed_address(self):
         for url in ("https://buymeacoffee.com/exemplo", "https://www.buymeacoffee.com/exemplo-1"):
-            self.assertEqual(urls.validate("buymeacoffee", url), url)
+            self.assertEqual(self.bmc(url), url)
+            with self.assertRaises(ValueError):
+                urls.validate("buy_me_a_coffee", url)              # nada confirmado no app: recusa
+            with self.assertRaises(ValueError):
+                self.bmc(url, pinned="https://buymeacoffee.com/outro")
+        # Mesmo que o endereço "confirmado" fosse um destes, a forma não é aceita.
         for url in ("https://buymeacoffee.com/", "https://buymeacoffee.com", "https://buymeacoffee.com/a/b",
                     "https://buymeacoffee.com/exemplo?ref=1", "https://buymeacoffee.com/exemplo#x",
                     "https://github.com/exemplo", "https://www.pt2vhf.com/exemplo"):
             with self.assertRaises(ValueError, msg=url):
-                urls.validate("buymeacoffee", url)
+                self.bmc(url)
 
     def test_hostile_urls(self):
         hostile = [
@@ -289,7 +327,7 @@ class Urls(unittest.TestCase):
         ]
         for url in hostile:
             with self.assertRaises(ValueError, msg=repr(url)):
-                urls.validate("buymeacoffee", url)
+                self.bmc(url)
 
     def test_site_and_unknown_kind(self):
         self.assertEqual(urls.validate("site", "https://www.pt2vhf.com"), "https://www.pt2vhf.com")
@@ -340,11 +378,11 @@ class Service(unittest.TestCase):
         self.assertTrue(status["success"] and status["available"])
         self.assertEqual(status["state"], "ok")
         self.assertTrue(status["methods"]["pix"]["enabled"])
-        self.assertEqual(status["methods"]["pix"]["amounts"], ["10.00", "25.00", "50.00", "100.00"])
-        self.assertEqual(status["methods"]["pix"]["merchant_name"], "TESTE NAO USAR")
-        self.assertNotIn("key", status["methods"]["pix"])
+        self.assertEqual(status["methods"]["pix"], {
+            "enabled": True, "merchant_name": "TESTE NAO USAR", "merchant_city": "BRASILIA", "currency": "BRL",
+            "amounts": ["10.00", "25.00", "50.00", "100.00"], "min_amount": "1.00", "max_amount": "10000.00"})
         self.assertEqual(status["methods"]["github_sponsors"], {"enabled": True, "url": "https://github.com/sponsors/alexpmr"})
-        self.assertEqual(status["methods"]["buymeacoffee"], {"enabled": False})
+        self.assertEqual(status["methods"]["buy_me_a_coffee"], {"enabled": False})
         self.assertEqual(status["site"], "https://www.pt2vhf.com")
 
     def test_embedded_production_trust_is_fail_secure(self):
@@ -378,7 +416,7 @@ class Service(unittest.TestCase):
         self.assertTrue(service.status()["available"])
         # Atacante troca a chave Pix no servidor sem conseguir assinar.
         evil = document(version=2)
-        evil["methods"]["pix"]["key"] = "golpe@example.invalid"
+        evil["pix"]["key"] = "golpe@example.invalid"
         self.server.files[trust.CONFIG_URL] = encode(evil)
         self.clock[0] += trust.REFRESH_AFTER_SECONDS + 1
         status = service.status()
@@ -418,7 +456,7 @@ class Service(unittest.TestCase):
         self.server.publish(self.key, document(version=5))
         self.assertTrue(self.service().status()["available"])
         other = document(version=5)
-        other["methods"]["pix"]["merchant_city"] = "GOIANIA"
+        other["pix"]["merchant_city"] = "GOIANIA"
         self.server.publish(self.key, other)
         self.clock[0] += trust.REFRESH_AFTER_SECONDS + 1
         self.assertEqual(self.service().status()["reason"], "blocked")
@@ -550,23 +588,49 @@ class Service(unittest.TestCase):
         self.assertIn(TEST_PIX_KEY, out["payload"])
         self.assertEqual(out["merchant_name"], "TESTE NAO USAR")
         self.assertTrue(out["qr"] and all(len(row) == len(out["qr"]) for row in out["qr"]))
-        for bad in ("0", "0.99", "5000.01", "abc", "1e3", "-5", "10.001", "", None, 10.0, "  "):
+        self.assertEqual(service.pix("33,33")["amount"], "33.33")          # outro valor
+        for bad in ("0", "0.99", "10000.01", "abc", "1e3", "-5", "10.001", "", 10.0, 10, "  ", ["10"]):
             with self.assertRaises(ValueError, msg=repr(bad)):
                 service.pix(bad)
 
-    def test_custom_amount_can_be_disabled(self):
-        doc = document()
-        doc["methods"]["pix"]["allow_custom"] = False
-        self.server.publish(self.key, doc)
+    def test_pix_with_open_amount(self):
+        self.server.publish(self.key, document())
         service = self.service()
         service.status()
-        self.assertEqual(service.pix("50.00")["amount"], "50.00")
+        out = service.pix(None)
+        self.assertIsNone(out["amount"])
+        self.assertIn("53039865802BR", out["payload"])                      # sem o campo 54 (valor)
+        self.assertTrue(out["qr"])
+
+    def test_link_addresses_are_revalidated_when_opened(self):
+        self.server.publish(self.key, document())
+        service = self.service()
         with self.assertRaises(ValueError):
-            service.pix("33.00")
+            service.url("github_sponsors")                                  # antes de qualquer validação
+        service.status()
+        self.assertEqual(service.url("github_sponsors"), "https://github.com/sponsors/alexpmr")
+        for method in ("buy_me_a_coffee", "pix", "site", "", None, "__class__"):
+            with self.assertRaises(ValueError, msg=repr(method)):
+                service.url(method)
+        with mock.patch.object(trust, "GITHUB_SPONSORS_URL", "https://github.com/sponsors/outro"):
+            with self.assertRaises(ValueError):
+                service.url("github_sponsors")
+
+    def test_global_switch_off(self):
+        self.server.publish(self.key, document(enabled=False))
+        service = self.service()
+        status = service.status()
+        self.assertFalse(status["available"])
+        self.assertEqual((status["state"], status["reason"]), ("unavailable", "disabled"))
+        self.assertFalse(any(m["enabled"] for m in status["methods"].values()))
+        with self.assertRaises(ValueError):
+            service.pix("10.00")
+        with self.assertRaises(ValueError):
+            service.url("github_sponsors")
 
     def test_pix_disabled_in_configuration(self):
         doc = document()
-        doc["methods"]["pix"]["enabled"] = False
+        doc["pix"]["enabled"] = False
         self.server.publish(self.key, doc)
         service = self.service()
         self.assertFalse(service.status()["methods"]["pix"]["enabled"])

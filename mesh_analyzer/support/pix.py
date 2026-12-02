@@ -18,6 +18,10 @@ CENT = Decimal("0.01")
 MIN_AMOUNT = Decimal("0.01")
 MAX_AMOUNT = Decimal("100000.00")
 MAX_PRESETS = 8
+CURRENCY = "BRL"
+# Faixa aceita para "outro valor" e para os valores sugeridos pela configuração.
+CUSTOM_MIN = Decimal("1.00")
+CUSTOM_MAX = Decimal("10000.00")
 
 _EVP = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 _PHONE = re.compile(r"\+[1-9][0-9]{9,13}")
@@ -25,7 +29,6 @@ _EMAIL = re.compile(r"[a-z0-9._+-]{1,64}@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
                     r"(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+")
 _TEXT = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9.-]| (?! ))*")
 _TXID = re.compile(r"\*\*\*|[A-Za-z0-9]{1,25}")
-_CANONICAL = re.compile(r"(?:0|[1-9][0-9]{0,6})\.[0-9]{2}")
 _TYPED = re.compile(r"[0-9]{1,7}(?:[.,][0-9]{1,2})?")
 
 
@@ -92,14 +95,14 @@ def txid(value) -> str:
     return value
 
 
-def canonical_amount(text) -> Decimal:
-    """Valor como aparece na configuração assinada: texto com exatamente duas casas ("25.00")."""
-    if not isinstance(text, str) or not _CANONICAL.fullmatch(text):
-        raise ValueError("Valor inválido")
-    return Decimal(text)
+def suggested_amount(value) -> Decimal:
+    """Valor sugerido da configuração assinada: reais inteiros (10, 25, 50...), sem ponto flutuante."""
+    if type(value) is not int or not CUSTOM_MIN <= value <= CUSTOM_MAX:
+        raise ValueError("Valor sugerido inválido")
+    return Decimal(value).quantize(CENT)
 
 
-def parse_amount(text, minimum: Decimal, maximum: Decimal) -> Decimal:
+def parse_amount(text, minimum: Decimal = CUSTOM_MIN, maximum: Decimal = CUSTOM_MAX) -> Decimal:
     """Valor digitado pelo usuário ("25", "25,5" ou "25.50"), dentro da faixa permitida."""
     if not isinstance(text, str) or not _TYPED.fullmatch(text):
         raise ValueError("Valor inválido.")

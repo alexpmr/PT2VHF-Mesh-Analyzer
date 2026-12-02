@@ -33,10 +33,10 @@ class Signer(unittest.TestCase):
 
     def config(self, name="support.json", version=1, now=NOW, **pix):
         document = signer.new_document(version, 30, now)
-        document["methods"]["github_sponsors"] = {"enabled": True, "url": "https://github.com/sponsors/alexpmr"}
+        document["github_sponsors"]["enabled"] = True
         if pix:
-            document["methods"]["pix"].update(enabled=True, key="teste-nao-usar@example.invalid",
-                                              merchant_name="TESTE NAO USAR", merchant_city="BRASILIA", **pix)
+            document["pix"].update(enabled=True, key="teste-nao-usar@example.invalid",
+                                   merchant_name="TESTE NAO USAR", **pix)
         path = self.dir / name
         path.write_bytes(signer._dump(document))
         return path
@@ -51,9 +51,11 @@ class Signer(unittest.TestCase):
 
     def test_new_document_has_no_financial_data(self):
         document = signer.new_document(1, 90, NOW)
-        self.assertFalse(any(m["enabled"] for m in document["methods"].values()))
-        self.assertEqual(document["methods"]["pix"]["key"], "")
-        self.assertEqual(document["methods"]["buymeacoffee"]["url"], "")
+        self.assertFalse(any(document[name]["enabled"] for name in ("pix", "buy_me_a_coffee", "github_sponsors")))
+        self.assertEqual((document["pix"]["key"], document["pix"]["merchant_name"]), ("", ""))
+        self.assertEqual(document["buy_me_a_coffee"]["url"], "")
+        self.assertEqual(list(document), ["schema_version", "config_version", "issued_at", "expires_at", "enabled",
+                                          "pix", "buy_me_a_coffee", "github_sponsors"])
         self.assertEqual(document["issued_at"], "2027-01-15T08:00:00Z")
         signer.validate_bytes(signer._dump(document), NOW)
 
@@ -107,7 +109,7 @@ class Signer(unittest.TestCase):
 
     def test_sign_and_verify_round_trip(self):
         info = signer.generate_key(self.key_path, PASSPHRASE)
-        path = self.config(amounts=["10.00", "25.00"])
+        path = self.config(suggested_amounts=[10, 25])
         raw = path.read_bytes()
         result = signer.sign_file(path, signer.load_key(self.key_path, PASSPHRASE), now=NOW)
         signature = Path(result["signature"])
@@ -120,13 +122,13 @@ class Signer(unittest.TestCase):
         # Chave de teste não é âncora de confiança do aplicativo.
         with self.assertRaises(SecurityError):
             signer.verify_files(path, signature, None, NOW)
-        path.write_bytes(raw.replace(b"25.00", b"26.00"))
+        path.write_bytes(raw.replace(b"TESTE NAO USAR", b"OUTRA PESSOA  "))
         with self.assertRaises(SecurityError):
             signer.verify_files(path, signature, info["public_key"], NOW)
 
     def test_signed_files_are_accepted_by_the_application(self):
         info = signer.generate_key(self.key_path, PASSPHRASE)
-        path = self.config(amounts=["10.00", "25.00", "50.00", "100.00"])
+        path = self.config(suggested_amounts=[10, 25, 50, 100])
         result = signer.sign_file(path, signer.load_key(self.key_path, PASSPHRASE), self.dir / "publicar", now=NOW)
         files = {trust.CONFIG_URL: Path(result["config"]).read_bytes(),
                  trust.SIGNATURE_URL: Path(result["signature"]).read_bytes()}
@@ -142,7 +144,7 @@ class Signer(unittest.TestCase):
         private = signer.load_key(self.key_path, PASSPHRASE)
         bad = self.config("ruim.json")
         document = json.loads(bad.read_text())
-        document["methods"]["github_sponsors"]["url"] = "https://github.com/sponsors/outra-pessoa"
+        document["github_sponsors"]["url"] = "https://github.com/sponsors/outra-pessoa"
         bad.write_bytes(signer._dump(document))
         with self.assertRaises(SecurityError):
             signer.sign_file(bad, private, now=NOW)
@@ -153,7 +155,7 @@ class Signer(unittest.TestCase):
         previous = self.config("publicado.json", version=5)
         for version in (4, 5):
             with self.assertRaises(signer.SignerError):
-                signer.sign_file(self.config("novo.json", version=version, amounts=["10.00"]), private,
+                signer.sign_file(self.config("novo.json", version=version, suggested_amounts=[10]), private,
                                  previous_path=previous, now=NOW)
         signer.sign_file(self.config("novo.json", version=6), private, previous_path=previous, now=NOW)
 
@@ -180,7 +182,7 @@ class Signer(unittest.TestCase):
 
     def test_summary_shows_what_changed(self):
         old = signer.validate_bytes(self.config("a.json").read_bytes(), NOW)
-        new_path = self.config("b.json", version=2, amounts=["10.00"])
+        new_path = self.config("b.json", version=2, suggested_amounts=[10])
         lines = signer.summary(signer.validate_bytes(new_path.read_bytes(), NOW), new_path.read_bytes(), old)
         text = "\n".join(lines)
         self.assertIn("Versão da configuração: 2 (anterior: 1)", text)
@@ -192,7 +194,7 @@ class Signer(unittest.TestCase):
         self.assertEqual(code, 0, err)
         pem = self.key_path.read_text()
         body = "".join(pem.strip().splitlines()[1:-1])
-        path = self.config(now=time.time(), amounts=["10.00"])
+        path = self.config(now=time.time(), suggested_amounts=[10])
         outputs = [out + err]
         for argv in (("pubkey", "--key", self.key_path, "--out", self.dir / "publica.json"),
                      ("validate", path), ("sign", path, "--key", self.key_path),

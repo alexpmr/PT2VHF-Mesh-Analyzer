@@ -14,7 +14,6 @@ from . import pix, trust, urls
 from .errors import SecurityError
 
 SCHEMA_VERSION = 1
-PRODUCT = "pt2vhf-support"
 MAX_DEPTH = 6
 MAX_STRING = 512
 MAX_KEY = 64
@@ -26,11 +25,11 @@ _FORBIDDEN = re.compile("[\u0000-\u001f\u007f-\u009f­؜​-‏ - "
                         "⁠-⁯﻿￹-￻\ud800-\udfff]")
 _TIMESTAMP = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
 _METHODS = {
-    "pix": ("enabled", "key", "merchant_name", "merchant_city", "txid", "amounts", "allow_custom",
-            "min_amount", "max_amount"),
-    "buymeacoffee": ("enabled", "url"),
+    "pix": ("enabled", "key", "merchant_name", "merchant_city", "currency", "suggested_amounts"),
+    "buy_me_a_coffee": ("enabled", "url"),
     "github_sponsors": ("enabled", "url"),
 }
+_ROOT = ("schema_version", "config_version", "issued_at", "expires_at", "enabled", *_METHODS)
 
 
 def _reject_number(_text):
@@ -140,24 +139,19 @@ def _timestamp(value, where: str) -> int:
 
 def _pix(obj: dict) -> dict:
     try:
-        if type(obj["allow_custom"]) is not bool:
-            raise ValueError("allow_custom")
-        lowest = pix.canonical_amount(obj["min_amount"])
-        highest = pix.canonical_amount(obj["max_amount"])
-        if not pix.MIN_AMOUNT <= lowest <= highest <= pix.MAX_AMOUNT:
-            raise ValueError("faixa de valores")
-        if not isinstance(obj["amounts"], list) or not 1 <= len(obj["amounts"]) <= pix.MAX_PRESETS:
+        if obj["currency"] != pix.CURRENCY:
+            raise ValueError("moeda")
+        suggested = obj["suggested_amounts"]
+        if not isinstance(suggested, list) or not 1 <= len(suggested) <= pix.MAX_PRESETS:
             raise ValueError("valores sugeridos")
-        amounts = [pix.canonical_amount(item) for item in obj["amounts"]]
-        if len(set(amounts)) != len(amounts) or any(not lowest <= item <= highest for item in amounts):
+        amounts = [pix.suggested_amount(item) for item in suggested]
+        if len(set(amounts)) != len(amounts):
             raise ValueError("valores sugeridos")
         config = {"enabled": True, "key": obj["key"], "key_type": pix.key_type(obj["key"]),
                   "merchant_name": pix.merchant_text(obj["merchant_name"], 25),
-                  "merchant_city": pix.merchant_text(obj["merchant_city"], 15),
-                  "txid": pix.txid(obj["txid"]), "amounts": amounts, "allow_custom": obj["allow_custom"],
-                  "min_amount": lowest, "max_amount": highest}
+                  "merchant_city": pix.merchant_text(obj["merchant_city"], 15), "amounts": amounts}
         # Garante que o BR Code fecha com estes dados antes de aceitar a configuração.
-        pix.build_payload(config["key"], config["merchant_name"], config["merchant_city"], highest, config["txid"])
+        pix.build_payload(config["key"], config["merchant_name"], config["merchant_city"], pix.CUSTOM_MAX)
     except (ValueError, TypeError) as exc:
         raise SecurityError("pix", str(exc)[:60]) from None
     return config
@@ -174,14 +168,14 @@ def validate_config(document) -> dict:
     """Confere o documento já interpretado e devolve a configuração normalizada.
 
     Datas viram segundos desde 1970 (UTC) e valores viram ``Decimal``. Um meio desabilitado
-    fica só como ``{"enabled": False}``: o resto do que veio para ele não é usado.
+    fica só como ``{"enabled": False}``: o resto do que veio para ele não é usado. Com o
+    ``enabled`` geral desligado, todos os meios ficam desabilitados.
     """
-    doc = _object(document, ("schema_version", "product", "config_version", "issued_at", "expires_at", "methods"),
-                  "campos da raiz")
+    doc = _object(document, _ROOT, "campos da raiz")
     if type(doc["schema_version"]) is not int or doc["schema_version"] != SCHEMA_VERSION:
         raise SecurityError("schema", "schema_version")
-    if doc["product"] != PRODUCT:
-        raise SecurityError("schema", "product")
+    if type(doc["enabled"]) is not bool:
+        raise SecurityError("schema", "enabled")
     version = doc["config_version"]
     if type(version) is not int or not 1 <= version <= MAX_INT:
         raise SecurityError("schema", "config_version")
@@ -189,10 +183,9 @@ def validate_config(document) -> dict:
     expires = _timestamp(doc["expires_at"], "expires_at")
     if not 0 < expires - issued <= trust.MAX_VALIDITY_SECONDS:
         raise SecurityError("schema", "período de validade")
-    methods = _object(doc["methods"], _METHODS, "methods")
     out = {}
     for name, keys in _METHODS.items():
-        obj = _object(methods[name], keys, name)
+        obj = _object(doc[name], keys, name)
         if type(obj["enabled"]) is not bool:
             raise SecurityError("schema", name + ".enabled")
         if not obj["enabled"]:
@@ -201,7 +194,10 @@ def validate_config(document) -> dict:
             out[name] = _pix(obj)
         else:
             out[name] = _link(name, obj)
-    return {"config_version": version, "issued_at": issued, "expires_at": expires, "methods": out}
+    if not doc["enabled"]:
+        out = {name: {"enabled": False} for name in _METHODS}
+    return {"config_version": version, "issued_at": issued, "expires_at": expires, "enabled": doc["enabled"],
+            "methods": out}
 
 
 def check_validity(config: dict, now: float) -> None:

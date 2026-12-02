@@ -134,14 +134,12 @@ def _dump(document: dict) -> bytes:
 def new_document(config_version: int = 1, days: int = DEFAULT_DAYS, now: float | None = None) -> dict:
     """Configuração inicial, com todos os meios desabilitados e nenhum dado financeiro."""
     now = time.time() if now is None else now
-    return {"schema_version": schema.SCHEMA_VERSION, "product": schema.PRODUCT,
-            "config_version": config_version, "issued_at": _iso(now), "expires_at": _iso(now + days * 86400),
-            "methods": {
-                "pix": {"enabled": False, "key": "", "merchant_name": "", "merchant_city": "", "txid": "***",
-                        "amounts": ["10.00", "25.00", "50.00", "100.00"], "allow_custom": True,
-                        "min_amount": "1.00", "max_amount": "5000.00"},
-                "buymeacoffee": {"enabled": False, "url": ""},
-                "github_sponsors": {"enabled": False, "url": ""}}}
+    return {"schema_version": schema.SCHEMA_VERSION, "config_version": config_version,
+            "issued_at": _iso(now), "expires_at": _iso(now + days * 86400), "enabled": True,
+            "pix": {"enabled": False, "key": "", "merchant_name": "", "merchant_city": "BRASILIA",
+                    "currency": pix.CURRENCY, "suggested_amounts": [10, 25, 50, 100]},
+            "buy_me_a_coffee": {"enabled": False, "url": ""},
+            "github_sponsors": {"enabled": False, "url": trust.GITHUB_SPONSORS_URL}}
 
 
 def stamp(path, config_version: int | None = None, days: int = DEFAULT_DAYS, now: float | None = None) -> dict:
@@ -175,19 +173,18 @@ def summary(config: dict, raw: bytes, previous: dict | None = None) -> list[str]
              "Emitida em:  %s" % _iso(config["issued_at"]),
              "Válida até:  %s (%d dias)" % (_iso(config["expires_at"]),
                                              (config["expires_at"] - config["issued_at"]) // 86400),
-             "SHA-256:     %s" % hashlib.sha256(raw).hexdigest()]
-    labels = {"pix": "Pix", "buymeacoffee": "Buy Me a Coffee", "github_sponsors": "GitHub Sponsors"}
+             "SHA-256:     %s" % hashlib.sha256(raw).hexdigest(),
+             "Geral:       %s" % ("habilitado" if config["enabled"] else "DESABILITADO (nenhum meio aparece)")]
+    labels = {"pix": "Pix", "buy_me_a_coffee": "Buy Me a Coffee", "github_sponsors": "GitHub Sponsors"}
     for name, label in labels.items():
         method = config["methods"][name]
         before = None if previous is None else previous["methods"][name]
         if not method["enabled"]:
             text = "desabilitado"
         elif name == "pix":
-            text = "chave (%s) %s | beneficiário %s, %s | valores %s%s | faixa %s a %s" % (
+            text = "chave (%s) %s | beneficiário %s, %s | valores sugeridos R$ %s" % (
                 method["key_type"], method["key"], method["merchant_name"], method["merchant_city"],
-                ", ".join(pix.format_amount(a) for a in method["amounts"]),
-                " + outro valor" if method["allow_custom"] else "",
-                pix.format_amount(method["min_amount"]), pix.format_amount(method["max_amount"]))
+                ", ".join(pix.format_amount(a) for a in method["amounts"]))
         else:
             text = method["url"]
         changed = "" if before is None or before == method else "   <-- ALTERADO"

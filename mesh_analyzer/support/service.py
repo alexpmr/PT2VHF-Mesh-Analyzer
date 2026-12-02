@@ -18,7 +18,7 @@ import logging
 import threading
 import time
 
-from . import client, crypto, pix, schema, trust
+from . import client, crypto, pix, schema, trust, urls
 from .errors import SecurityError, TransportError
 from .store import Store
 
@@ -75,25 +75,36 @@ class SupportService:
             self._expire(self._now())
             return self._snapshot(self._config, self._reason, self._refreshing)
 
-    def pix(self, amount) -> dict:
-        """Pix Copia e Cola e matriz do QR para ``amount`` (texto), a partir da configuração validada."""
+    def url(self, method: str) -> str:
+        """Endereço validado de um meio de contribuição por link, conferido de novo na hora de abrir."""
+        with self._lock:
+            self._expire(self._now())
+            config = self._config
+        entry = config["methods"].get(method) if config and method in ("buy_me_a_coffee", "github_sponsors") else None
+        if not entry or not entry["enabled"]:
+            raise ValueError(MESSAGE_UNAVAILABLE)
+        return urls.validate(method, entry["url"])
+
+    def pix(self, amount=None) -> dict:
+        """Pix Copia e Cola e matriz do QR, a partir da configuração validada.
+
+        ``amount``: texto digitado ou valor sugerido; None gera um código de valor livre, em que
+        quem paga informa o valor no aplicativo do banco.
+        """
         with self._lock:
             self._expire(self._now())
             config = self._config
         method = config["methods"]["pix"] if config else None
         if not method or not method["enabled"]:
             raise ValueError(MESSAGE_UNAVAILABLE)
-        value = pix.parse_amount(amount, method["min_amount"], method["max_amount"])
-        if not method["allow_custom"] and value not in method["amounts"]:
-            raise ValueError("Escolha um dos valores sugeridos.")
-        payload = pix.build_payload(method["key"], method["merchant_name"], method["merchant_city"],
-                                    value, method["txid"])
-        return {"success": True, "amount": pix.format_amount(value), "payload": payload,
+        value = None if amount is None else pix.parse_amount(amount)
+        payload = pix.build_payload(method["key"], method["merchant_name"], method["merchant_city"], value)
+        return {"success": True, "amount": None if value is None else pix.format_amount(value), "payload": payload,
                 "qr": pix.qr_rows(payload), "merchant_name": method["merchant_name"],
                 "merchant_city": method["merchant_city"]}
 
     def _snapshot(self, config, reason: str, refreshing: bool) -> dict:
-        methods = {name: {"enabled": False} for name in ("pix", "buymeacoffee", "github_sponsors")}
+        methods = {name: {"enabled": False} for name in ("pix", "buy_me_a_coffee", "github_sponsors")}
         if config:
             for name, method in config["methods"].items():
                 if not method["enabled"]:
@@ -101,18 +112,20 @@ class SupportService:
                 if name == "pix":
                     methods[name] = {"enabled": True, "merchant_name": method["merchant_name"],
                                      "merchant_city": method["merchant_city"],
+                                     "currency": pix.CURRENCY,
                                      "amounts": [pix.format_amount(a) for a in method["amounts"]],
-                                     "allow_custom": method["allow_custom"],
-                                     "min_amount": pix.format_amount(method["min_amount"]),
-                                     "max_amount": pix.format_amount(method["max_amount"])}
+                                     "min_amount": pix.format_amount(pix.CUSTOM_MIN),
+                                     "max_amount": pix.format_amount(pix.CUSTOM_MAX)}
                 else:
                     methods[name] = {"enabled": True, "url": method["url"]}
             state, reason = "ok", "ok"
+            if not any(method["enabled"] for method in methods.values()):
+                state, reason = "unavailable", "disabled"   # configuração válida, mas sem meio habilitado
         elif refreshing:
             state, reason = "loading", "loading"
         else:
             state = "unavailable"
-        out = {"success": True, "available": bool(config), "state": state, "reason": reason,
+        out = {"success": True, "available": state == "ok", "state": state, "reason": reason,
                "methods": methods, "site": trust.SITE_URL}
         if state == "unavailable":
             out["message"] = MESSAGE_UNAVAILABLE
