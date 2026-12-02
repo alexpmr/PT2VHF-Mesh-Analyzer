@@ -13,8 +13,6 @@
   - `pip-audit` e Dependabot no CI; versões das dependências travadas com hash; SBOM.
   - Assinatura dos binários (Windows) e notarização (macOS).
 
-- **Mapa: mostrar o apelido nos nós que têm apelido ([#245](https://github.com/alexpmr/PT2VHF-Mesh-Analyzer/issues/245)):** o rótulo e a dica do marcador usam o apelido (#206) quando existir; o nome real continua no balão de detalhes. Sem apelido, nada muda.
-
 - **Acesso pela rede, continuação da [#3](https://github.com/alexpmr/PT2VHF-Mesh-Analyzer/issues/3)** (o que a v0.6.69 não faz):
   - Publicar na internet: exige HTTPS (certificado ou proxy reverso) e aceitar o nome do domínio; hoje só rede local, por HTTP.
   - Perfis (visitante e operador) com senhas diferentes; hoje há uma senha só.
@@ -33,11 +31,12 @@
 
 ## v0.7.0 — Implementado nesta entrega
 
+- [#245](https://github.com/alexpmr/PT2VHF-Mesh-Analyzer/issues/245): no mapa, o nó com apelido (#206) aparece com o apelido no rótulo, na dica, no texto alternativo e no mapa de calor; a busca do mapa encontra pelo apelido e "Mostrar somente identificados" conta o apelido. Teste no Chrome: `scripts/test_ui_v0700_apelido.cjs`.
 - PT2VHF Support: contribuição voluntária por Pix, Buy Me a Coffee e GitHub Sponsors, com botão permanente no topo e acesso por Ajuda e Sobre; sem pop-up automático, sem lembrete e sem diferença de funções entre quem contribui e quem não contribui.
 - Configuração central em `www.pt2vhf.com/api/support.json`, válida só com assinatura Ed25519 de chave embutida no aplicativo; proteção contra retrocesso de versão, validade, cache de até 24 h e falha segura.
 - Pix gerado localmente (BR Code, CRC16, QR Code), lista fechada de endereços e ferramenta de assinatura `tools/pt2vhf_support_signer.py`.
 - Documentação em `docs/support` (arquitetura, segurança, modelo de ameaças, publicação, chaves, incidentes e plano de testes) e `SECURITY.md`.
-- Pendente: criar a chave de produção, embutir a chave pública, publicar a configuração assinada e validar no CI e nos aplicativos instalados (ver Pendentes, acima).
+- Pendente: publicar a configuração assinada e validar no CI e nos aplicativos instalados (ver Pendentes, acima).
 
 ## v0.6.69 — Implementado nesta entrega
 

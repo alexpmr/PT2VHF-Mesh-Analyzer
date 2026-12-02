@@ -303,6 +303,7 @@ html[data-theme] .deviceNotice button.primary:not(.active):not(.danger),html[dat
 #trafficPayload .payloadJson pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;max-height:40vh;overflow:auto}
 .leaflet-tooltip.nodeShortLabel{background:#1c2733e6;color:#f2f6f9;border:1px solid #5d7386;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:700;box-shadow:0 1px 4px #0008;white-space:nowrap}
 .leaflet-tooltip.nodeShortLabel::before{display:none}
+.leaflet-tooltip.nodeNickLabel{max-width:200px;overflow:hidden;text-overflow:ellipsis}
 #mapToolPanel .toolParams{margin:6px 0}#mapToolPanel .small{font-size:11px}#mapToolPanel .actions{margin:8px 0;flex-wrap:wrap}
 .profileSvg{width:100%;height:auto;background:#0f1a2433;border-radius:6px;margin:6px 0}
 .toolTable{width:100%;border-collapse:collapse;font-size:11px}.toolTable th,.toolTable td{padding:4px 5px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.toolTable th{color:var(--muted);font-weight:600}
@@ -1476,7 +1477,9 @@ function idName(num){
  return n?.friendly_name||n?.long_name||n?.short_name||n?.node_id||(num==null?'—':'!'+Number(num).toString(16).padStart(8,'0'));
 }
 function validPos(n){return Number.isFinite(Number(n.latitude))&&Number.isFinite(Number(n.longitude))&&n.latitude!==null&&n.longitude!==null&&!(Math.abs(Number(n.latitude))<.01&&Math.abs(Number(n.longitude))<.01);}
-function matches(n,text){const q=norm(text.trim());if(!q)return true;return [n.long_name,n.short_name,n.node_id,n.node_num,...(n.aliases||[])].some(x=>norm(x).includes(q));}
+// #245: no mapa, o apelido (#206) vem antes do nome do rádio. Sem apelido, nada muda.
+function mapNodeName(n){return n.friendly_name||n.short_name||n.long_name||n.node_id;}
+function matches(n,text){const q=norm(text.trim());if(!q)return true;return [n.friendly_name,n.long_name,n.short_name,n.node_id,n.node_num,...(n.aliases||[])].some(x=>norm(x).includes(q));}
 function initMap(){if(map||!window.L)return;map=L.map('map',{zoomControl:true}).setView([-15.793,-47.882],9);nodeLayer=L.layerGroup().addTo(map);linkLayer=L.layerGroup().addTo(map);waypointLayer=L.layerGroup().addTo(map);heatLayer=L.layerGroup().addTo(map);
 map.getContainer().addEventListener('pointerdown',()=>{if(zoomRestore){clearTimeout(zoomRestore);zoomRestore=null;}});
 setTiles();}
@@ -2200,7 +2203,7 @@ function renderMap(){
    L.circleMarker([n.latitude,n.longitude],{radius:12+weight*20,
       color:'#f6bd2f',weight:0,fillColor:'#ff8d20',
       fillOpacity:Math.max(.08,.13+weight*.28)})
-    .bindTooltip(esc(n.short_name||n.node_id)+': '+observations+
+    .bindTooltip(esc(n.friendly_name||n.short_name||n.node_id)+': '+observations+
       ' pacotes exibidos no histórico recente, não potência RF')
     .addTo(heatLayer);
   }
@@ -2209,14 +2212,15 @@ function renderMap(){
  if($('showMapNodes').checked){
   for(const n of available){
    if(!allowed.has(n.node_num)||!validPos(n))continue;
-   if($('mapIdentifiedOnly').checked&&!n.long_name&&!n.short_name)continue;
+   if($('mapIdentifiedOnly').checked&&!n.long_name&&!n.short_name&&!n.friendly_name)continue;
    const point=[n.latitude,n.longitude];
    const marker=L.marker(point,{icon:nodeRoleIcon(n,isMeshcore(n)&&$('mapMeshcoreRing').checked),keyboard:true,riseOnHover:true,opacity:presenceSilent(n)?0.4:1,
-     alt:(n.short_name||n.long_name||n.node_id)+' · '+nodeRoleMeta(n.role)[1]+(presenceSilent(n)?' · sem resposta':'')});
+     alt:mapNodeName(n)+' · '+nodeRoleMeta(n.role)[1]+(presenceSilent(n)?' · sem resposta':'')});
    // v0.6.62: nome curto fixo acima do ícone, só o nome como está no nó; o papel continua no
    // tooltip quando os nomes estão desligados, no texto alternativo e no painel do nó.
-   const shortLabel=n.short_name||n.long_name||n.node_id;
-   if($('showNames').checked)marker.bindTooltip(esc(shortLabel),{permanent:true,direction:'top',offset:[0,-4],className:'nodeShortLabel'});
+   // #245: quem tem apelido aparece com o apelido (até 80 caracteres, por isso a largura limitada).
+   const shortLabel=mapNodeName(n);
+   if($('showNames').checked)marker.bindTooltip(esc(shortLabel),{permanent:true,direction:'top',offset:[0,-4],className:'nodeShortLabel'+(n.friendly_name?' nodeNickLabel':'')});
    else marker.bindTooltip(esc(shortLabel)+' · '+esc(nodeRoleMeta(n.role)[1]),{direction:'top'});
    marker.on('click',()=>{if(mapToolNodeClick(n))return;showNode(n);});
    marker.on('contextmenu',e=>{L.DomEvent.stop(e);openNodeContext(n.node_num,e.originalEvent.clientX,e.originalEvent.clientY);});

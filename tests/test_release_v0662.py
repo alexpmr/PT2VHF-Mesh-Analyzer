@@ -235,7 +235,8 @@ class ShortNamesAndRepeaters(unittest.TestCase):
     def test_short_name_label_on_by_default(self):
         self.assertIn('<input id="showNames" type="checkbox" checked>', HTML)
         self.assertIn('<input id="mapShowNamesSetting" type="checkbox" checked>', HTML)
-        self.assertIn("marker.bindTooltip(esc(shortLabel),{permanent:true,direction:'top',offset:[0,-4],className:'nodeShortLabel'})", HTML)
+        # #245: o rótulo fixo continua o mesmo; quem tem apelido ganha também a classe nodeNickLabel.
+        self.assertIn("marker.bindTooltip(esc(shortLabel),{permanent:true,direction:'top',offset:[0,-4],className:'nodeShortLabel'+(n.friendly_name?' nodeNickLabel':'')})", HTML)
         self.assertIn("mesh.shortNamesDefault.v0662", HTML)
 
     def test_presence_heard_after_ping_and_no_data(self):

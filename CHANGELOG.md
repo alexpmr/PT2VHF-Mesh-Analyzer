@@ -4,6 +4,7 @@
 - **Pix no próprio aplicativo.** Escolha R$ 10, 25, 50 ou 100, digite outro valor ou use **Valor livre**: o aplicativo gera o QR Code e o Pix Copia e Cola, com botões para copiar o código e salvar o QR Code em PNG. Antes de confirmar, confira no seu banco o nome do beneficiário. O aplicativo nunca pede senha, token ou dados de cartão, não acompanha pagamentos e não envia o valor escolhido a lugar nenhum.
 - **Buy Me a Coffee e GitHub Sponsors.** Os links abrem no navegador padrão do sistema, sempre nos endereços oficiais do projeto, com o destino mostrado ao lado.
 - **Dados conferidos por assinatura digital.** A chave Pix e os links vêm de uma configuração assinada (Ed25519), que o aplicativo confere antes de usar; configuração alterada, vencida ou antiga é recusada. Os meios de contribuição aparecem quando essa configuração estiver publicada no site. Sem ela, ou sem internet, a tela mostra "Contribuições temporariamente indisponíveis" e todo o resto segue funcionando.
+- **Mapa: apelido nos nós** (#245). O nó que tem apelido aparece no mapa com o apelido: no rótulo acima do ícone, na dica ao passar o mouse e no mapa de calor. A busca do mapa também encontra pelo apelido, e em **Mostrar somente identificados** o nó com apelido conta como identificado. O nome do rádio continua nos detalhes do nó; quem não tem apelido aparece como antes.
 - Disponível em português, inglês e espanhol. Documentação técnica e de segurança em `docs/support` e em `SECURITY.md`.
 
 # v0.6.69 — Acesso pela rede com senha
