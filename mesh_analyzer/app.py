@@ -24,6 +24,7 @@ from .database import Database, profile_dir
 from .net import reason as net_reason, ssl_context
 from .analytics import calculate, parse_filters
 from .transports import SourceManager, available_serial_ports
+from .webaccess import COOKIE, LOGIN_PAGE, PAGES, SESSION_SECONDS, AuthError, WebAccess, local_addresses, login_page
 
 LOG = logging.getLogger("pt2vhf.mesh")
 _UPDATE_CACHE = {"at": 0.0, "data": None}
@@ -80,6 +81,50 @@ def latest_release(force=False):
               "assets":assets}
         _UPDATE_CACHE.update(at=time.monotonic(),data=data)
         return data
+
+
+class LanListener:
+    """#3: segunda escuta HTTP, só para a rede. A janela local nunca passa por ela."""
+    def __init__(self,handler,web):
+        self.handler=handler
+        self.web=web
+        self.error=""
+        self._lock=threading.Lock()
+        self._server=None
+        self._port=None
+
+    def apply(self):
+        """Liga, desliga ou troca de porta conforme a configuração salva."""
+        with self._lock:
+            want=self.web.config()["port"] if self.web.active() else None
+            if self._server and self._port!=want:self._close()
+            if not want:
+                self.error=""
+            elif not self._server:
+                try:
+                    lan=ThreadingHTTPServer(("0.0.0.0",want),self.handler)
+                    lan.daemon_threads=True
+                    lan.remote=True
+                    threading.Thread(target=lan.serve_forever,kwargs={"poll_interval":0.3},
+                                     name="mesh-http-lan",daemon=True).start()
+                    self._server,self._port,self.error=lan,want,""
+                except OSError as exc:
+                    self.error=("Não foi possível abrir a porta %d: "%want+str(exc))[:200]
+                    LOG.warning("Acesso pela rede: %s",self.error)
+
+    def _close(self):
+        lan,self._server,self._port=self._server,None,None
+        lan.shutdown()
+        lan.server_close()
+
+    def stop(self):
+        with self._lock:
+            if self._server:self._close()
+
+    def status(self):
+        with self._lock:port=self._port
+        return {"listening":port is not None,"error":self.error,
+                "addresses":local_addresses() if port else [],"container":in_container()}
 
 
 def in_container():
@@ -189,7 +234,7 @@ def radios_available(db, sources):
 RESTORE_ROUTES=("/api/firmware/restore/preview","/api/firmware/restore","/api/firmware/backups/delete")
 
 
-def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates=None, updater=None, shutdown=None, ready_event=None, automation=None, discovery=None, watcher=None, autoadd=None, restart=None, alerts=None, msgauto=None, bridge=None):
+def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates=None, updater=None, shutdown=None, ready_event=None, automation=None, discovery=None, watcher=None, autoadd=None, restart=None, alerts=None, msgauto=None, bridge=None, web=None):
     elevation_cache=[]
     firmware_service=[]
     def firmware():
@@ -323,9 +368,15 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
             if not str(self.path).startswith("/api/"):
                 LOG.info("HTTP %s", fmt % args)
 
-        def _json(self,body,status=200):
+        def setup(self):
+            # #3: quem vem da rede não pode segurar uma conexão aberta indefinidamente.
+            if getattr(self.server,"remote",False):self.timeout=30
+            super().setup()
+
+        def _json(self,body,status=200,headers=()):
             data=json.dumps(body,ensure_ascii=False,default=str).encode("utf-8")
             self.send_response(status)
+            for name,value in headers:self.send_header(name,value)
             self.send_header("Content-Type","application/json; charset=utf-8")
             self.send_header("X-Content-Type-Options","nosniff")
             self.send_header("Cache-Control","no-store")
@@ -341,9 +392,129 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
             host=self.headers.get("Host","").split(":")[0].strip("[]").lower()
             return host in ("127.0.0.1","localhost","::1")
 
+        # --- #3: escuta da rede. Nada aqui vale para a janela local (127.0.0.1). ---
+        def _remote_gate(self,method,path):
+            """Devolve (token, sessão) quando a rota pode seguir; None quando já respondeu."""
+            if not web or not web.host_allowed(self.headers.get("Host")):
+                self._error("Host não autorizado",403);return None
+            from http.cookies import SimpleCookie
+            try:
+                jar=SimpleCookie(self.headers.get("Cookie",""))
+                token=jar[COOKIE].value if COOKIE in jar else ""
+            except Exception:token=""
+            session=web.session(token)
+            verdict=web.decide(method,path,session)[0]
+            if verdict=="login":
+                self._json({"success":False,"error":"Entre com a senha para ver esta seção","login_required":True},401);return None
+            if verdict!="allow":
+                self._error("Não publicado para acesso pela rede",403);return None
+            return token,session
+
+        def _remote_get(self,path,session):
+            """Rotas que a rede recebe filtradas. Devolve True quando já respondeu."""
+            query=urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            denied=lambda:self._error("Não publicado para acesso pela rede",403)
+            if path in PAGES or path == LOGIN_PAGE or path.startswith("/estatisticas/"):
+                visitor=web.visitor(session)
+                policy="frame-ancestors 'none'"
+                if path == LOGIN_PAGE or not any(visitor["sections"].values()):
+                    # Quem ainda não pode ver nada recebe só a página de entrada, não a aplicação.
+                    nonce=secrets.token_urlsafe(16)
+                    content=login_page(db.system_settings().get("language"),nonce,visitor).encode("utf-8")
+                    policy=("default-src 'none'; script-src 'nonce-%s'; style-src 'nonce-%s'; connect-src 'self'; "
+                            "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")%(nonce,nonce)
+                else:
+                    # A página da rede nunca recebe o token da janela local: só o da própria sessão.
+                    marks=('<meta name="pt2vhf-remote" content="1"><meta name="pt2vhf-visitor" content="%s">'
+                           '<meta name="pt2vhf-csrf"')%html.escape(json.dumps(visitor),quote=True)
+                    content=doc.replace('<meta name="pt2vhf-csrf"',marks,1)
+                    content=content.replace("__CSRF_TOKEN__",html.escape(session["csrf"] if session else "",quote=True)).encode("utf-8")
+                self.send_response(200);self.send_header("Content-Type","text/html; charset=utf-8")
+                self.send_header("X-Frame-Options","DENY")
+                self.send_header("Content-Security-Policy",policy)
+                self.send_header("Referrer-Policy","no-referrer")
+                self.send_header("X-Content-Type-Options","nosniff")
+                self.send_header("Cache-Control","no-store")
+                self.send_header("Content-Length",str(len(content)));self.end_headers();self.wfile.write(content)
+            elif path == "/api/remote/session":
+                self._json({"success":True,"remote":web.visitor(session),"csrf":session["csrf"] if session else ""})
+            elif path == "/api/state":
+                self._json(web.state({"version":__version__,"sources":db.sources(),"connections":sources.snapshot(),
+                                      "counts":db.stats(view_source(self.path)),"retention":db.retention(),
+                                      "system":db.system_settings()},session))
+            elif path == "/api/activity":
+                self._json({"success":True,"sources":web.connections(sources.snapshot())})
+            elif path == "/api/messages":
+                sources.message_receipts.expire()
+                self._json({"success":True,"data":web.messages(db.message_rows(source_id=view_source(self.path)),session)})
+            elif path == "/api/messages/search":
+                node=query.get("node",[""])[0]
+                days=query.get("days",[""])[0]
+                found=db.search_messages(query.get("q",[""])[0][:200],int(node,0) if node else None,int(days) if days else None)
+                self._json({"success":True,"data":web.messages(found,session)})
+            elif path in ("/api/messages/context","/api/messages/delivery"):
+                # A conversa inteira tem a mesma classe (canal ou particular) da mensagem pedida.
+                row=db._rows("SELECT to_node FROM messages WHERE id=?",(int(query.get("id",["0"])[0]),))
+                if row and web.messages(row,session):return False
+                denied()
+            elif path == "/api/packets":
+                self._json({"success":True,"data":web.packets(db.packet_rows(source_id=view_source(self.path)),session)})
+            elif path == "/api/packet":
+                row=db._rows("SELECT port,to_node,text_preview FROM packets WHERE id=?",(int(query.get("id",["0"])[0]),))
+                if not row or web.packet_detail_allowed(row[0],session):return False
+                denied()
+            elif path == "/api/stats":
+                self._json({"success":True,"counts":db.stats(),"connections":web.connections(sources.snapshot())})
+            elif path == "/api/insights/terrain":
+                denied()            # baixa relevo da internet: só a janela local dispara
+            else:return False
+            return True
+
+        def _remote_post(self,path):
+            """Devolve True quando já respondeu; False quando um envio autorizado pode seguir."""
+            gate=self._remote_gate("POST",path)
+            if gate is None:return True
+            token,session=gate
+            origin=self.headers.get("Origin","")
+            if not origin or urllib.parse.urlparse(origin).netloc!=self.headers.get("Host",""):
+                self._error("Origem não autorizada",403);return True
+            cookie="%s=%s; Max-Age=%d; Path=/; HttpOnly; SameSite=Strict"
+            if path == "/api/remote/login":
+                size=int(self.headers.get("Content-Length","0") or 0)
+                body=json.loads(self.rfile.read(size).decode("utf-8")) if 1<=size<=2000 else None
+                password=body.get("password") if isinstance(body,dict) else None
+                if not isinstance(password,str) or not password:
+                    self._error("Informe a senha",400);return True
+                try:new_token,new_csrf=web.login(self.client_address[0],password)
+                except AuthError as exc:
+                    if exc.retry_after:
+                        self._json({"success":False,"error":str(exc),"retry_after":exc.retry_after},429,
+                                   [("Retry-After",str(exc.retry_after))])
+                    else:self._json({"success":False,"error":str(exc)},401)
+                    return True
+                self._json({"success":True,"csrf":new_csrf,"remote":web.visitor({"csrf":new_csrf})},200,
+                           [("Set-Cookie",cookie%(COOKIE,new_token,SESSION_SECONDS))])
+                return True
+            if path == "/api/remote/logout":
+                web.logout(token)
+                self._json({"success":True},200,[("Set-Cookie",cookie%(COOKIE,"",0))])
+                return True
+            sent=self.headers.get("X-PT2VHF-CSRF","").encode("utf-8","replace")
+            if not session or not secrets.compare_digest(sent,session["csrf"].encode("utf-8")):
+                self._error("Token de segurança inválido",403);return True
+            return False
+
         def do_GET(self):
-            if not self._local_host():return self._error("Host não autorizado",403)
+            remote=bool(getattr(self.server,"remote",False))
             path=urllib.parse.urlsplit(self.path).path
+            if remote:
+                try:
+                    gate=self._remote_gate("GET",path)
+                    if gate is None or self._remote_get(path,gate[1]):return
+                except Exception:
+                    LOG.exception("Erro GET pela rede %s",path)
+                    return self._error("Falha interna",500)
+            elif not self._local_host():return self._error("Host não autorizado",403)
             try:
                 if path in ("/","/mapa","/nos","/trafego","/mensagens","/estatisticas","/automacoes","/configuracoes","/ajuda") or path.startswith("/estatisticas/") or path.startswith("/configuracoes/") or path.startswith("/ferramentas/"):
                     content=doc.replace("__CSRF_TOKEN__",html.escape(csrf,quote=True)).encode("utf-8")
@@ -530,6 +701,10 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                                 "seen":db._setting("whats_new_seen")==__version__})
                 elif path == "/api/system/settings":
                     self._json({"success":True,"settings":db.system_settings()})
+                elif path == "/api/web-access":
+                    # #3: só a janela local administra o acesso pela rede.
+                    if not web:raise RuntimeError("Acesso pela rede indisponível")
+                    self._json({"success":True,"data":{**web.config(),**web.status()}})
                 elif path == "/api/preferences/map":
                     self._json({"success":True,"settings":db.ui_preferences()})
                 elif path == "/api/retention":self._json({"success":True,"data":db.retention()})
@@ -544,13 +719,17 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                 self._error(exc,400)
             except Exception as exc:
                 LOG.exception("Erro GET %s",path)
-                self._error(exc,500)
+                self._error("Falha interna" if remote else exc,500)
 
         def do_POST(self):
-            if not self._local_host():return self._error("Host não autorizado",403)
+            remote=bool(getattr(self.server,"remote",False))
+            if not remote and not self._local_host():return self._error("Host não autorizado",403)
             path=urllib.parse.urlsplit(self.path).path
             try:
-                if self.headers.get("X-PT2VHF-CSRF","") != csrf:
+                if remote:
+                    # #3: sessão e token próprios; o token da janela local não vale pela rede.
+                    if self._remote_post(path):return
+                elif self.headers.get("X-PT2VHF-CSRF","") != csrf:
                     return self._error("Token de segurança inválido",403)
                 origin=self.headers.get("Origin","")
                 host=self.headers.get("Host","")
@@ -764,6 +943,11 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                 elif path == "/api/retention/purge":
                     # #229: apaga toda a categoria; a categoria é validada pela lista fixa.
                     self._json({"success":True,"removed":db.purge(payload.get("category"))})
+                elif path in ("/api/web-access/save","/api/web-access/password"):
+                    if not web:raise RuntimeError("Acesso pela rede indisponível")
+                    if path.endswith("/password"):web.set_password(payload.get("password") if isinstance(payload,dict) else None)
+                    else:web.save(payload)
+                    self._json({"success":True,"data":{**web.config(),**web.status()}})
                 elif path == "/api/system/settings":
                     data=db.set_system_settings(payload)
                     if updates:updates.changed()
@@ -861,6 +1045,7 @@ def run(host="127.0.0.1", port=8789, launch_browser=None, database=None,
     from .bridge_service import BridgeService
     bridge=BridgeService(db,drivers)  # #220: desligada até o usuário ativar
     server=None
+    lan_listener=None
     done=threading.Event()
     try:
         bridge.start()
@@ -928,6 +1113,7 @@ def run(host="127.0.0.1", port=8789, launch_browser=None, database=None,
                 msgauto.close()
                 drivers.meshcore_auto.close()
                 automation.close()
+                if lan_listener:lan_listener.stop()
                 if server:
                     server.shutdown()
                     server.server_close()
@@ -969,7 +1155,8 @@ def run(host="127.0.0.1", port=8789, launch_browser=None, database=None,
             else:kwargs["start_new_session"]=True
             subprocess.Popen(command,**kwargs)
             threading.Timer(0.5,request_shutdown).start()
-        handler=build_handler(db,drivers,csrf,doc,updates,updater,request_shutdown,ui_ready_event,automation,discovery,watcher,autoadd,request_restart,alerts,msgauto,bridge)
+        web=WebAccess(db)
+        handler=build_handler(db,drivers,csrf,doc,updates,updater,request_shutdown,ui_ready_event,automation,discovery,watcher,autoadd,request_restart,alerts,msgauto,bridge,web)
         for attempt in range(60):
             try:
                 server=ThreadingHTTPServer((host,int(port)),handler)
@@ -979,6 +1166,13 @@ def run(host="127.0.0.1", port=8789, launch_browser=None, database=None,
                 if not os.environ.get("PT2VHF_RESTARTED") or attempt==59:raise
                 time.sleep(0.5)
         server.daemon_threads=True
+        server.remote=False
+        # #3: outros computadores entram por uma escuta separada, só quando o dono liga e cria a senha.
+        web.local_port=server.server_address[1]
+        lan_listener=LanListener(handler,web)
+        web.on_change=lan_listener.apply
+        web.status=lan_listener.status
+        lan_listener.apply()
         from .updater import AutoUpdater
         auto_updater=AutoUpdater(updater,updates,
             enabled=lambda:db.system_settings()["auto_update"],
@@ -1126,7 +1320,7 @@ def main(argv=None):
     # e o token CSRF continuam valendo, então a rede local segue bloqueada.
     allowed=("127.0.0.1","localhost","::1")+(("0.0.0.0",) if container else ())
     if opts.host not in allowed:
-        parser.error("Acesso LAN permanece bloqueado até existir autenticação.")
+        parser.error("Este endereço fica só em 127.0.0.1. Para outros computadores, use Configurações → Sistema → Acesso pela rede.")
     if opts.browser and opts.no_browser:
         parser.error("Escolha apenas --browser ou --no-browser")
     if opts.data_dir:os.environ["PT2VHF_MESH_DATA"]=opts.data_dir

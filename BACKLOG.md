@@ -1,10 +1,10 @@
 ## Pendentes (próxima versão)
 
-- **Backlog (02/12/2026):** autenticação para acessar a página remota, com controle do que será publicado — reforço da [#3](https://github.com/alexpmr/PT2VHF-Mesh-Analyzer/issues/3).
-  - Senha obrigatória para o acesso de outros computadores; a janela local continua sem senha.
-  - Lista de itens publicados, cada um com liga/desliga (Mapa e nós, Tráfego, Estatísticas, mensagens de canal, mensagens privadas, TX, Configurações e ferramentas), aplicada no servidor.
-  - Padrão: só leitura de Mapa, Nós, Tráfego e Estatísticas.
-  - A confirmar: só rede local ou também internet; um usuário ou perfis (visitante e operador).
+- **Acesso pela rede, continuação da [#3](https://github.com/alexpmr/PT2VHF-Mesh-Analyzer/issues/3)** (o que a v0.6.69 não faz):
+  - Publicar na internet: exige HTTPS (certificado ou proxy reverso) e aceitar o nome do domínio; hoje só rede local, por HTTP.
+  - Perfis (visitante e operador) com senhas diferentes; hoje há uma senha só.
+  - Configurações e ferramentas pela rede; hoje ficam só na janela local.
+  - Esconder, na página aberta pela rede, os botões de ações locais dentro de Mapa, Nós e Mensagens; hoje o botão aparece e avisa que só funciona na janela local.
 
 - **Backlog (29/10/2026, sugestões aprovadas):**
   - Cobertura prevista × real: sobrepor na Análise de cobertura os nós realmente ouvidos (SNR/RSSI
@@ -15,6 +15,13 @@
   - PDF da cobertura reaproveitando o último cálculo, sem recalcular.
   - Testes de interface no Chrome também no job Linux do CI (hoje só no Windows, no fim do build).
   - Fluxo por pull request na `main` (a regra existe e os envios diretos passam por cima dela).
+
+## v0.6.69 — Implementado nesta entrega
+
+- Acesso pela rede com senha (#3): segunda escuta HTTP, separada da janela local, desligada por padrão.
+- Seis itens publicáveis, cada um Aberto a todos, Com senha ou Desligado: Mapa e nós, Tráfego, Estatísticas, Mensagens de canais, Mensagens particulares e Enviar pelo rádio. Os dois últimos nunca ficam abertos sem senha.
+- Padrão ao ligar: Mapa e nós, Tráfego e Estatísticas com senha; o resto desligado.
+- Pendente: testar com outro computador e com celular de verdade na rede, o aviso do firewall do Windows e o uso em container. Os testes automáticos entregam as requisições ao servidor sem passar pela rede.
 
 ## v0.6.68 — Implementado nesta entrega
 
