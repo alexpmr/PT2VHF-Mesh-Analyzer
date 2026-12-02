@@ -1,8 +1,8 @@
 ## Pendentes (próxima versão)
 
 - **PT2VHF Support — ativação (procedimentos manuais do mantenedor):**
-  - Criar a chave de assinatura de produção em máquina de confiança (`tools/pt2vhf_support_signer.py keygen`) e guardar cópia offline. Ver `docs/support/KEY_MANAGEMENT.md`.
-  - Embutir a chave pública em `mesh_analyzer/support/trust.py` (`TRUSTED_KEYS`) e publicar a versão. Enquanto estiver vazio, a tela mostra "Contribuições temporariamente indisponíveis".
+  - Feito em 2026-12-02: chave de assinatura de produção criada pelo mantenedor e chave pública embutida em `mesh_analyzer/support/trust.py` (`key_id` `c166fd0e203c8a4c`). Falta guardar a cópia offline da chave privada. Ver `docs/support/KEY_MANAGEMENT.md`.
+  - Publicar a versão 0.7.0 (depende de pedido do mantenedor). Até existir a configuração assinada no site, a tela mostra "Contribuições temporariamente indisponíveis".
   - Definir a chave Pix e o nome do beneficiário, assinar o `support.json` e publicar os dois arquivos em `www.pt2vhf.com/api/`. Ver `docs/support/DEPLOYMENT.md`.
   - Conferir no aplicativo do banco o beneficiário do QR Code gerado e os testes manuais de `docs/support/TEST_PLAN.md`.
   - Levar o módulo aos demais programas PT2VHF (o pacote `mesh_analyzer/support` é reutilizável; a interface é própria de cada um).

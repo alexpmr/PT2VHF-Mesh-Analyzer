@@ -3,9 +3,16 @@
 A segurança do módulo depende de uma chave privada Ed25519 que só o mantenedor possui. Este
 documento descreve como criar, guardar, usar, trocar e revogar essa chave.
 
-**A chave de produção ainda não foi criada.** Enquanto `TRUSTED_KEYS` em
-`mesh_analyzer/support/trust.py` estiver vazio, o módulo fica desabilitado em todos os
-aplicativos. Criar a chave é uma decisão do mantenedor e não é feita por automação.
+**Chave de produção em uso** (criada pelo mantenedor em 2026-12-02; a parte pública está em
+`TRUSTED_KEYS`, em `mesh_analyzer/support/trust.py`):
+
+| | |
+|---|---|
+| `key_id` | `c166fd0e203c8a4c` |
+| Impressão digital | `SHA256:c166:fd0e:203c:8a4c:23b4:4b9c:fd56:727e:4f19:ebb5:2107:027f:757e:60f0:b33f:9ebc` |
+
+Se `TRUSTED_KEYS` ficar vazio, o módulo fica desabilitado no aplicativo. Criar ou trocar a chave
+é uma decisão do mantenedor e não é feita por automação.
 
 ## Regras
 
@@ -83,8 +90,9 @@ TRUSTED_KEYS: dict[str, str] = {
 ```
 
 O teste `test_embedded_trust_anchors_are_consistent` confere que cada `key_id` corresponde à
-chave. Outro teste (`test_no_production_secrets_in_the_repository`) exige hoje a lista vazia:
-ajuste-o no mesmo commit, de propósito, ao embutir a chave. A chave pública pode ser divulgada.
+chave. Outro teste (`test_no_production_secrets_in_the_repository`) exige exatamente as chaves
+de produção em vigor: ajuste-o no mesmo commit, de propósito, ao acrescentar ou trocar uma
+chave. A chave pública pode ser divulgada.
 
 Os aplicativos só passam a aceitar a configuração depois de atualizados para a versão que traz
 a chave. Para conferir uma chave pública recebida por outro meio:

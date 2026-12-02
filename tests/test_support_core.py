@@ -393,15 +393,24 @@ class Service(unittest.TestCase):
         self.assertEqual(status["methods"]["buy_me_a_coffee"], {"enabled": False})
         self.assertEqual(status["site"], "https://www.pt2vhf.com")
 
-    def test_embedded_production_trust_is_fail_secure(self):
-        # Sem chave pública de produção embutida, nada é buscado e nada é habilitado.
-        if trust.TRUSTED_KEYS:
-            self.skipTest("há chave de produção embutida")
+    def test_without_trusted_keys_nothing_is_fetched(self):
+        # Sem nenhuma chave confiável, nada é buscado e nada é habilitado.
         self.server.publish(self.key, document())
-        status = SupportService(self.dir, fetch=self.server.fetch, now=lambda: NOW, spawn=lambda fn: fn()).status()
+        status = self.service(trusted={}).status()
         self.assertFalse(status["available"])
         self.assertEqual(status["reason"], "unconfigured")
         self.assertEqual(self.server.calls, [])
+        self.assertFalse(any(m["enabled"] for m in status["methods"].values()))
+
+    def test_embedded_production_key_refuses_other_signers(self):
+        # Com a chave de produção embutida o app consulta o site, mas configuração assinada por
+        # qualquer outra chave (aqui, a descartável dos testes) é bloqueada.
+        self.assertNotIn(self.key.key_id, trust.TRUSTED_KEYS)
+        self.server.publish(self.key, document())
+        status = SupportService(self.dir, fetch=self.server.fetch, now=lambda: NOW, spawn=lambda fn: fn()).status()
+        self.assertIn(trust.CONFIG_URL, self.server.calls)
+        self.assertFalse(status["available"])
+        self.assertEqual(status["reason"], "blocked")
         self.assertFalse(any(m["enabled"] for m in status["methods"].values()))
 
     def test_unsigned_or_missing_signature_never_enables(self):

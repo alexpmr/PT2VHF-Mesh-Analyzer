@@ -8,9 +8,9 @@ arquivos para a hospedagem, e nenhuma credencial da Hostinger deve ser colocada 
 | Item | Estado |
 |---|---|
 | Código do módulo no aplicativo | Implementado |
-| Chave de assinatura de produção | **Não criada** |
-| Chave pública em `trust.TRUSTED_KEYS` | **Vazio**: o módulo fica desabilitado e não acessa a rede |
-| Pasta `api/` no site | Preparada no branch `support-api` do repositório `PT2VHF-Site` (`.htaccess` e `.gitattributes`); **ainda não publicada** |
+| Chave de assinatura de produção | Criada pelo mantenedor em 2026-12-02 (`key_id` `c166fd0e203c8a4c`) |
+| Chave pública em `trust.TRUSTED_KEYS` | Embutida; chega aos usuários com a versão 0.7.0, **ainda não publicada** |
+| Pasta `api/` no site | Publicada em 2026-12-02 (`.htaccess` e `.gitattributes`); sem `support.json` |
 | `support.json` e `.sig` no site | **Não publicados** (os dois endereços respondem 404) |
 | Chave Pix e nome do beneficiário | **A definir pelo mantenedor** |
 | Buy Me a Coffee | Endereço confirmado: `https://buymeacoffee.com/pt2vhf` |

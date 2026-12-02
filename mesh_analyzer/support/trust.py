@@ -20,10 +20,13 @@ ALGORITHM = "ed25519"
 # key_id -> chave pública Ed25519 crua (32 bytes) em Base64. O key_id são os 16 primeiros
 # dígitos hexadecimais do SHA-256 da chave pública (``pt2vhf_support_signer.py pubkey``).
 #
-# VAZIO DE PROPÓSITO: a chave de produção ainda não foi gerada pelo mantenedor (ela é criada
-# offline, fora deste repositório). Enquanto estiver vazio, o app não consulta a rede e mostra
-# as contribuições como indisponíveis. Nunca coloque aqui uma chave de teste.
-TRUSTED_KEYS: dict[str, str] = {}
+# Chave de produção criada pelo mantenedor em 2026-12-02, fora deste repositório. Aqui fica só
+# a parte pública; a privada nunca entra no repositório, no site nem no CI. Se este dicionário
+# ficar vazio, o app não consulta a rede e mostra as contribuições como indisponíveis. Nunca
+# coloque aqui uma chave de teste.
+TRUSTED_KEYS: dict[str, str] = {
+    "c166fd0e203c8a4c": "wq5Jb4iLSJ4G1O1eb8aH+rUFa2HTVQFMLYbb8PUE9GQ=",
+}
 
 # key_id de chaves que deixaram de valer, mesmo que ainda constem acima ou em caches antigos.
 REVOKED_KEY_IDS: frozenset[str] = frozenset()

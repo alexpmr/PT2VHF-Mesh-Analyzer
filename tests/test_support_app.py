@@ -147,7 +147,10 @@ class Wiring(unittest.TestCase):
             self.assertTrue((folder / (name + ".md")).is_file(), name)
 
     def test_no_production_secrets_in_the_repository(self):
-        self.assertEqual(trust.TRUSTED_KEYS, {}, "chave pública de produção só entra com autorização do mantenedor")
+        # Só a chave PÚBLICA de produção, conferida pelo mantenedor em 2026-12-02. Trocar a âncora
+        # de confiança exige mudar aqui também, de propósito (docs/support/KEY_MANAGEMENT.md).
+        self.assertEqual(trust.TRUSTED_KEYS, {"c166fd0e203c8a4c": "wq5Jb4iLSJ4G1O1eb8aH+rUFa2HTVQFMLYbb8PUE9GQ="})
+        self.assertEqual(trust.REVOKED_KEY_IDS, frozenset())
         self.assertEqual(trust.BUYMEACOFFEE_URL, "https://buymeacoffee.com/pt2vhf")   # confirmado pelo mantenedor
         for path in list((ROOT / "docs").rglob("*")) + list((ROOT / "tools").rglob("*")) + list(
                 (ROOT / "mesh_analyzer" / "support").rglob("*")):
