@@ -28,7 +28,9 @@ const path=require('path');
   await page.route('**/api/devices/autoadd',r=>json(r,{success:true,data:{first_run:false,running:false,phase:'done',results:[],added:[]}}));
   await page.route('**/api/whats-new',r=>json(r,{success:true,data:null,seen:true}));
   // Rádio USB 1 conectado, para o aviso de sincronização pendente valer para ele.
-  await page.route(/\/api\/state(\?|$)/,async r=>{const res=await r.fetch();const body=await res.json();
+  // Uma consulta recusada (runner lento do Windows, ou servidor já encerrado) não pode derrubar
+  // o Node: a rota aborta e a página consulta de novo no ciclo seguinte (como em v0637/47/48, #196).
+  await page.route(/\/api\/state(\?|$)/,async r=>{let body;try{body=await (await r.fetch()).json();}catch(e){return r.abort().catch(()=>{});}
    body.sources=[{id:1,kind:'serial',name:'USB',enabled:true,config:{}}];
    body.connections={'1':{status:'connected',tx_capable:true}};json(r,body);});
   const ALFA=0x0a0a0a0a,BRAVO=0x0b0b0b0b,THAYS=0x139c139c,DELTA=0x0d0d0d0d;
