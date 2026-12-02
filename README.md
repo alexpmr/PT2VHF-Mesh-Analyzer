@@ -50,6 +50,7 @@ Abra `http://localhost:8789` no próprio servidor. Rádio USB em servidor Linux:
 - **Pix gerado no próprio aplicativo:** QR Code e Pix Copia e Cola com valores sugeridos, outro valor ou valor livre. O aplicativo nunca pede senha ou dados de cartão e não acompanha pagamentos.
 - **Dados conferidos por assinatura digital:** a chave Pix e os links só valem com assinatura Ed25519 válida. Os meios aparecem quando a configuração assinada estiver publicada no site; até lá, a tela informa que as contribuições estão temporariamente indisponíveis.
 - **Mapa com apelidos (#245):** o nó que tem apelido aparece no mapa com o apelido (rótulo, dica, mapa de calor e busca). O nome do rádio continua nos detalhes do nó.
+- **Correção no acesso pela rede (#246):** o mapa deixava de carregar ("Access blocked — 403") e aparecia uma janela "Novidades da versão undefined" para quem abria o aplicativo por outro aparelho.
 
 ### Novidades da v0.6.69
 

@@ -493,7 +493,14 @@ class Http(Base):
         self.assertNotIn(self.LOCAL_CSRF.encode(), payload)
         self.assertNotIn(b"__CSRF_TOKEN__", payload)
         self.assertEqual(headers["x-frame-options"], ["DENY"])
-        self.assertEqual(headers["referrer-policy"], ["no-referrer"])
+
+    def test_app_page_sends_only_the_origin_as_referrer_so_map_tiles_load(self):
+        """O OpenStreetMap devolve a imagem "Access blocked" (403) a pedidos sem Referer: com
+        ``no-referrer`` o mapa da página da rede ficava todo bloqueado. A página do aplicativo manda
+        só a origem, nunca o caminho, igual à janela local; a página de entrada não manda nada."""
+        self.enable(map="public")
+        self.assertEqual(self.request("GET", "/mapa")[1]["referrer-policy"], ["strict-origin-when-cross-origin"])
+        self.assertEqual(self.request("GET", "/entrar")[1]["referrer-policy"], ["no-referrer"])
 
     def visitor_meta(self, payload):
         import html as html_module

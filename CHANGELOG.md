@@ -5,6 +5,7 @@
 - **Buy Me a Coffee e GitHub Sponsors.** Os links abrem no navegador padrão do sistema, sempre nos endereços oficiais do projeto, com o destino mostrado ao lado.
 - **Dados conferidos por assinatura digital.** A chave Pix e os links vêm de uma configuração assinada (Ed25519), que o aplicativo confere antes de usar; configuração alterada, vencida ou antiga é recusada. Os meios de contribuição aparecem quando essa configuração estiver publicada no site. Sem ela, ou sem internet, a tela mostra "Contribuições temporariamente indisponíveis" e todo o resto segue funcionando.
 - **Mapa: apelido nos nós** (#245). O nó que tem apelido aparece no mapa com o apelido: no rótulo acima do ícone, na dica ao passar o mouse e no mapa de calor. A busca do mapa também encontra pelo apelido, e em **Mostrar somente identificados** o nó com apelido conta como identificado. O nome do rádio continua nos detalhes do nó; quem não tem apelido aparece como antes.
+- **Correção, acesso pela rede** (#246). Na página aberta por outro aparelho da rede, o mapa do OpenStreetMap aparecia todo com "Access blocked — 403" e abria uma janela vazia "Novidades da versão undefined". O mapa volta a carregar e a janela de novidades fica só na janela do próprio computador, que não tinha o problema.
 - Disponível em português, inglês e espanhol. Documentação técnica e de segurança em `docs/support` e em `SECURITY.md`.
 
 # v0.6.69 — Acesso pela rede com senha

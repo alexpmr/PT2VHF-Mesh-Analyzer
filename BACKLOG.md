@@ -32,6 +32,7 @@
 ## v0.7.0 — Implementado nesta entrega
 
 - [#245](https://github.com/alexpmr/PT2VHF-Mesh-Analyzer/issues/245): no mapa, o nó com apelido (#206) aparece com o apelido no rótulo, na dica, no texto alternativo e no mapa de calor; a busca do mapa encontra pelo apelido e "Mostrar somente identificados" conta o apelido. Teste no Chrome: `scripts/test_ui_v0700_apelido.cjs`.
+- [#246](https://github.com/alexpmr/PT2VHF-Mesh-Analyzer/issues/246) (defeito da v0.6.69, só na página da rede): mapa do OpenStreetMap bloqueado com 403 porque a página era entregue com `Referrer-Policy: no-referrer` (agora `strict-origin-when-cross-origin`, só a origem; a página de entrada continua sem Referer); janela "Novidades da versão undefined" aberta para o visitante (a página da rede não consulta nem mostra novidades). Testes: `test_app_page_sends_only_the_origin_as_referrer_so_map_tiles_load` e `scripts/test_ui_v0669.cjs`.
 - PT2VHF Support: contribuição voluntária por Pix, Buy Me a Coffee e GitHub Sponsors, com botão permanente no topo e acesso por Ajuda e Sobre; sem pop-up automático, sem lembrete e sem diferença de funções entre quem contribui e quem não contribui.
 - Configuração central em `www.pt2vhf.com/api/support.json`, válida só com assinatura Ed25519 de chave embutida no aplicativo; proteção contra retrocesso de versão, validade, cache de até 24 h e falha segura.
 - Pix gerado localmente (BR Code, CRC16, QR Code), lista fechada de endereços e ferramenta de assinatura `tools/pt2vhf_support_signer.py`.

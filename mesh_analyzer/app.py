@@ -423,10 +423,13 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
             denied=lambda:self._error("Não publicado para acesso pela rede",403)
             if path in PAGES or path == LOGIN_PAGE or path.startswith("/estatisticas/"):
                 visitor=web.visitor(session)
+                # Só a origem, nunca o caminho, igual à janela local: sem Referer o OpenStreetMap
+                # devolve a imagem "Access blocked" e o mapa fica todo bloqueado.
+                referrer="strict-origin-when-cross-origin"
                 policy="frame-ancestors 'none'"
                 if path == LOGIN_PAGE or not any(visitor["sections"].values()):
                     # Quem ainda não pode ver nada recebe só a página de entrada, não a aplicação.
-                    nonce=secrets.token_urlsafe(16)
+                    nonce=secrets.token_urlsafe(16);referrer="no-referrer"
                     content=login_page(db.system_settings().get("language"),nonce,visitor).encode("utf-8")
                     policy=("default-src 'none'; script-src 'nonce-%s'; style-src 'nonce-%s'; connect-src 'self'; "
                             "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")%(nonce,nonce)
@@ -439,7 +442,7 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                 self.send_response(200);self.send_header("Content-Type","text/html; charset=utf-8")
                 self.send_header("X-Frame-Options","DENY")
                 self.send_header("Content-Security-Policy",policy)
-                self.send_header("Referrer-Policy","no-referrer")
+                self.send_header("Referrer-Policy",referrer)
                 self.send_header("X-Content-Type-Options","nosniff")
                 self.send_header("Cache-Control","no-store")
                 self.send_header("Content-Length",str(len(content)));self.end_headers();self.wfile.write(content)

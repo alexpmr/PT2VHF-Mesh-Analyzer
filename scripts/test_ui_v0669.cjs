@@ -93,6 +93,12 @@ const PASSWORD='radio-na-serra-2026';
   assert.equal(await guest.evaluate(()=>document.querySelector('meta[name="pt2vhf-csrf"]').content),'','visitante sem sessão não recebe token');
   // PT2VHF Support: a tela de apoio é só da janela local (abre o navegador deste computador).
   assert.equal(await guest.isVisible('#supportButton'),false,'visitante não vê o botão Apoie o projeto');
+  // As novidades da versão são da janela local. Para o visitante a consulta nem vai ao servidor
+  // e a janela abria vazia, com o título "Novidades da versão undefined".
+  // (Num navegador automatizado o app não dispara a consulta sozinho: fecha o aviso inicial, como o usuário faria.)
+  await guest.evaluate(()=>closeOfficialSiteNotice());
+  await guest.waitForFunction(()=>whatsNewChecked===true,null,{timeout:20000});
+  assert.equal(await guest.evaluate(()=>$('whatsNewDialog').classList.contains('open')),false,'visitante não recebe a janela de novidades');
   assert(!(await guest.content()).includes(localToken),'o token da janela local nunca chega à rede');
   assert.equal(await guest.isVisible('#remoteLogin'),true);
   assert.equal(await guest.isVisible('#remoteLogout'),false);

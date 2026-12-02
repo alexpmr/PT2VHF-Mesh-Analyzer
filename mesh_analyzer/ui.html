@@ -1212,6 +1212,9 @@ async function showWhatsNewOnce(){
  if(whatsNewChecked){maybePromptUpdate(monitorState);return;}
  if(!updateNoticeChecked){setTimeout(showWhatsNewOnce,500);return;}
  whatsNewChecked=true;
+ // Novidades são da janela local. Na página da rede a consulta nem vai ao servidor e devolve
+ // uma lista vazia, que abria a janela com o título "Novidades da versão undefined".
+ if(REMOTE)return;
  try{
   const result=await api('/api/whats-new');
   if(!result.data&&installedNotice){
