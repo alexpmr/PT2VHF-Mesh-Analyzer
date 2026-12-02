@@ -1,5 +1,11 @@
 ## Pendentes (próxima versão)
 
+- **Backlog (02/12/2026):** autenticação para acessar a página remota, com controle do que será publicado — reforço da [#3](https://github.com/alexpmr/PT2VHF-Mesh-Analyzer/issues/3).
+  - Senha obrigatória para o acesso de outros computadores; a janela local continua sem senha.
+  - Lista de itens publicados, cada um com liga/desliga (Mapa e nós, Tráfego, Estatísticas, mensagens de canal, mensagens privadas, TX, Configurações e ferramentas), aplicada no servidor.
+  - Padrão: só leitura de Mapa, Nós, Tráfego e Estatísticas.
+  - A confirmar: só rede local ou também internet; um usuário ou perfis (visitante e operador).
+
 - **Backlog (29/10/2026, sugestões aprovadas):**
   - Cobertura prevista × real: sobrepor na Análise de cobertura os nós realmente ouvidos (SNR/RSSI
     diretos) e mostrar acertos/erros da previsão; usar para calibrar a altura de obstáculos.
