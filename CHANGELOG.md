@@ -1,3 +1,9 @@
+# v0.7.1 — Correções no Linux
+
+- **Linux: fim do erro falso na abertura** (#247). Ao abrir, o aplicativo mostrava no terminal, e no registro do systemd, "Não foi possível iniciar a janela desktop … Reinstale o aplicativo". Não havia defeito nem era preciso reinstalar: no Linux o Mesh Analyzer abre no navegador padrão, de propósito. Agora aparece só o endereço que foi aberto.
+- **Pedidos que não são HTTP** (#247). Quando chegava à porta do aplicativo algo que não era HTTP (por exemplo, um navegador tentando HTTPS), o terminal se enchia de mensagens `AttributeError: 'Handler' object has no attribute 'path'`. O aplicativo agora responde "400" e segue normalmente. Vale para a janela local e para o acesso pela rede.
+- **Linux como serviço:** para rodar pelo systemd ou sem área de trabalho, use `pt2vhf-mesh-analyzer --headless --no-browser`.
+
 # v0.7.0 — Apoie o projeto (PT2VHF Support)
 
 - **Apoie o projeto.** O aplicativo é e continua 100% gratuito, sem publicidade, sem assinatura e sem funções pagas. Para quem quiser contribuir voluntariamente, há o botão **♥ Apoie o projeto** no topo, e também em **Ajuda** e **Sobre**. A tela nunca abre sozinha e não há lembretes. Contribuir não libera nada, e não contribuir não limita nada.

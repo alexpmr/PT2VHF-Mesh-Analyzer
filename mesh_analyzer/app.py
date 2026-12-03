@@ -372,8 +372,10 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
             self.end_headers()
             self.wfile.write(body)
         def log_message(self,fmt,*args):
-            if not str(self.path).startswith("/api/"):
-                LOG.info("HTTP %s", fmt % args)
+            # #247: num pedido que não é HTTP o erro é registrado antes de existir self.path. O texto
+            # vem de quem está na rede, por isso a linha do registro tem tamanho limitado.
+            if not str(getattr(self,"path","")).startswith("/api/"):
+                LOG.info("HTTP %s", (fmt % args)[:200])
 
         def setup(self):
             # #3: quem vem da rede não pode segurar uma conexão aberta indefinidamente.
@@ -1037,6 +1039,20 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
     return Handler
 
 
+def desktop_failed(exc, address, open_browser, platform=None):
+    """A janela desktop não abriu. Devolve True quando o aplicativo segue no navegador padrão."""
+    linux=(platform or sys.platform).startswith("linux")
+    # #247: o pacote Linux não traz WebView (GTK/Qt). Seguir no navegador é o caminho normal:
+    # sem rastreamento de erro e sem mandar reinstalar. Qualquer outra falha continua registrada.
+    if not (linux and isinstance(exc.__cause__,ImportError)):
+        LOG.error("Não foi possível iniciar a janela desktop",exc_info=exc)
+    if linux:
+        # Linux packages do not bundle GTK/Qt: use the default
+        # browser and keep serving until the process is stopped.
+        LOG.warning("Abrindo %s no navegador padrão", address)
+        if not open_browser:webbrowser.open(address)
+    return linux
+
 def run(host="127.0.0.1", port=8789, launch_browser=None, database=None,
         desktop=True):
     """A private loopback backend serves the desktop WebView2 window."""
@@ -1241,13 +1257,7 @@ def run(host="127.0.0.1", port=8789, launch_browser=None, database=None,
                 from .desktop import open_desktop_window
                 open_desktop_window(address, data)
             except Exception as exc:
-                LOG.exception("Não foi possível iniciar a janela desktop")
-                if sys.platform.startswith("linux"):
-                    # Linux packages do not bundle GTK/Qt: use the default
-                    # browser and keep serving until the process is stopped.
-                    LOG.warning("Abrindo %s no navegador padrão", address)
-                    if not open_browser:webbrowser.open(address)
-                    browser_mode=True
+                browser_mode=desktop_failed(exc,address,open_browser)
                 # Windowed PyInstaller EXEs have no console. Show a visible
                 # diagnosis rather than silently redirecting to a browser.
                 if sys.platform == "win32":

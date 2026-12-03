@@ -468,6 +468,21 @@ class Http(Base):
         self.assertEqual(status, 200)
         return cookie.split(";")[0], body["csrf"]
 
+    def test_request_that_is_not_http_gets_400_and_does_not_break_the_handler(self):
+        # #247: navegador tentando HTTPS nesta porta manda um ClientHello TLS, não uma linha HTTP.
+        samples = (b"\x16\x03\x01\x02\x00\x01\x00\x01\xfc\x03\x03\r\n\r\n",   # uma parte só
+                   b"\x16\x03\x01 \x02\x00 \x01\xfc\r\n\r\n",                   # três partes, versão inválida
+                   b"um dois tres quatro\r\n\r\n",                               # partes demais
+                   b"GET / " + b"x" * 5000 + b"\r\n\r\n")                        # versão inválida e longa
+        for remote in (True, False):
+            for raw in samples:
+                sock = FakeSocket(raw)
+                with self.assertLogs("pt2vhf.mesh", level="INFO") as logs:
+                    self.handler(sock, ("192.168.0.20", 50000), types.SimpleNamespace(remote=remote))
+                self.assertIn(b" 400 ", sock.response.getvalue().split(b"\r\n")[0], (remote, raw[:20]))
+                # O conteúdo do pedido vem de quem está na rede: a linha do registro tem tamanho limitado.
+                self.assertLessEqual(max(len(record.getMessage()) for record in logs.records), 300)
+
     def test_local_window_keeps_full_access_without_password(self):
         self.enable()
         status, _, payload = self.request("GET", "/api/system/settings", remote=False)

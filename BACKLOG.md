@@ -2,9 +2,9 @@
 
 - **PT2VHF Support — ativação (procedimentos manuais do mantenedor):**
   - Feito em 2026-12-02: chave de assinatura de produção criada pelo mantenedor e chave pública embutida em `mesh_analyzer/support/trust.py` (`key_id` `c166fd0e203c8a4c`). Falta guardar a cópia offline da chave privada. Ver `docs/support/KEY_MANAGEMENT.md`.
-  - Publicar a versão 0.7.0 (depende de pedido do mantenedor). Até existir a configuração assinada no site, a tela mostra "Contribuições temporariamente indisponíveis".
-  - Definir a chave Pix e o nome do beneficiário, assinar o `support.json` e publicar os dois arquivos em `www.pt2vhf.com/api/`. Ver `docs/support/DEPLOYMENT.md`.
-  - Conferir no aplicativo do banco o beneficiário do QR Code gerado e os testes manuais de `docs/support/TEST_PLAN.md`.
+  - Feito em 2026-12-02: `support.json` e `support.json.sig` (versão 1) assinados pelo mantenedor e publicados em `www.pt2vhf.com/api/`, conferidos no ar. Pix e Buy Me a Coffee habilitados; GitHub Sponsors desabilitado. **A configuração vence em 2027-03-02: renovar antes.** Ver `docs/support/DEPLOYMENT.md`.
+  - Feito em 2026-12-02: versão 0.7.0 publicada a pedido do mantenedor, que confirmou a tela **Apoie o projeto** funcionando no aplicativo instalado.
+  - Falta conferir no aplicativo do banco o beneficiário do QR Code gerado e os demais testes manuais de `docs/support/TEST_PLAN.md`.
   - Levar o módulo aos demais programas PT2VHF (o pacote `mesh_analyzer/support` é reutilizável; a interface é própria de cada um).
 
 - **Segurança da distribuição (risco relevante, correção separada):**
@@ -28,6 +28,10 @@
   - PDF da cobertura reaproveitando o último cálculo, sem recalcular.
   - Testes de interface no Chrome também no job Linux do CI (hoje só no Windows, no fim do build).
   - Fluxo por pull request na `main` (a regra existe e os envios diretos passam por cima dela).
+
+## v0.7.1 — Implementado nesta entrega
+
+- [#247](https://github.com/alexpmr/PT2VHF-Mesh-Analyzer/issues/247) (relato de usuário no Linux, pacote `.deb`): (1) a abertura registrava como erro, com rastreamento e "Reinstale o aplicativo", o caminho normal do Linux, que não traz WebView e abre no navegador padrão. `desktop_failed` em `mesh_analyzer/app.py` deixa só a linha "Abrindo ... no navegador padrão" nesse caso e mantém o erro em qualquer outra falha e nos outros sistemas. (2) Pedido que não é HTTP terminava em `AttributeError` porque `log_message` consultava `self.path` antes de ele existir; agora recebe 400, e a linha do registro tem até 200 caracteres. Testes: `tests/test_linux_startup.py` e `test_request_that_is_not_http_gets_400_and_does_not_break_the_handler`. **Não validado num Linux com o pacote instalado.**
 
 ## v0.7.0 — Implementado nesta entrega
 
