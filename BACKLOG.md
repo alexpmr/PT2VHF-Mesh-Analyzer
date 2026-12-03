@@ -1,5 +1,6 @@
 ## Pendentes (próxima versão)
 
+- **[#252](https://github.com/alexpmr/PT2VHF-Mesh-Analyzer/issues/252) — Atualização automática (OTA) não instala sozinha no Windows** (relato do mantenedor em 2026-12-02, depois da v0.7.1: "tenho que clicar em nova versão para atualizar; deve ser automático, sem precisar clicar", como no SDR Tool). O OTA automático existe desde a v0.6.66 (#230) e nunca teve o teste manual com release real. Causa ainda não investigada; hipóteses na issue: intervalo da consulta ao site, instalação adiada por "ocupado", espera de 6 h depois de falha, e o estado do atualizador que não aparece na tela.
 - **PT2VHF Support — ativação (procedimentos manuais do mantenedor):**
   - Feito em 2026-12-02: chave de assinatura de produção criada pelo mantenedor e chave pública embutida em `mesh_analyzer/support/trust.py` (`key_id` `c166fd0e203c8a4c`). Falta guardar a cópia offline da chave privada. Ver `docs/support/KEY_MANAGEMENT.md`.
   - Feito em 2026-12-02: `support.json` e `support.json.sig` (versão 1) assinados pelo mantenedor e publicados em `www.pt2vhf.com/api/`, conferidos no ar. Pix e Buy Me a Coffee habilitados; GitHub Sponsors desabilitado. **A configuração vence em 2027-03-02: renovar antes.** Ver `docs/support/DEPLOYMENT.md`.
