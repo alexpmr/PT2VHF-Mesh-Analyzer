@@ -69,8 +69,9 @@ pagamento e mostra o nome do servidor de destino ao lado de cada link.
 - O aviso "Antes de confirmar o Pix, confira o nome e os dados do beneficiário apresentados
   pelo seu banco." fica sempre visível. Essa conferência no banco é a última barreira contra
   uma chave trocada, e depende do usuário.
-- O botão de copiar usa o código recebido do backend e guardado em memória, não o texto do
-  campo: uma alteração do campo na tela é desfeita antes da cópia.
+- O QR Code (desde o #254) é gerado no backend, da chave e do beneficiário já validados, como
+  Pix de valor livre. A tela recebe só a matriz e a desenha se ela for quadrada, de 21 a 177
+  módulos e feita só de "0" e "1"; caso contrário mostra a marca e a chave, sem QR Code.
 - O valor escolhido fica na máquina do usuário. Não vai ao site PT2VHF nem para o log.
 
 ## Privacidade (LGPD)

@@ -75,7 +75,7 @@ Todas as rotas passam pelas proteções já existentes do aplicativo (endereço 
 
 | Rota | Função |
 |---|---|
-| `GET /api/support/status` | Situação e meios habilitados. Nunca devolve a chave Pix. |
+| `GET /api/support/status` | Situação e meios habilitados. Para o Pix devolve a chave, o beneficiário e a matriz do QR Code de valor livre (lista vazia se não for possível gerar). Só na janela local. |
 | `POST /api/support/pix` `{"amount": "25.00"}` ou `{"amount": null}` | Gera o Pix Copia e Cola e a matriz do QR Code. `null` gera código de valor livre. **Sem uso pela tela desde a v0.7.1**, que mostra só a chave Pix devolvida por `/api/support/status`. |
 | `POST /api/support/open` `{"method": "github_sponsors"}` | Abre no navegador padrão o endereço validado. O cliente informa só o nome do meio. |
 

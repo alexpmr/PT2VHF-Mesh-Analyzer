@@ -32,8 +32,10 @@ const path=require('path');
 
   // Backend de apoio simulado. Chave e beneficiário fictícios (domínio reservado .invalid).
   const KEY='teste-nao-usar@example.invalid';
+  // QR fictício 21x21: módulo (0,0) escuro e (0,2) claro, para conferir o desenho.
+  const QR=Array.from({length:21},(_,r)=>Array.from({length:21},(_,c)=>((r*3+c*5)%4<2?'1':'0')).join(''));
   const OK={success:true,available:true,state:'ok',reason:'ok',site:'https://www.pt2vhf.com',methods:{
-   pix:{enabled:true,key:KEY,merchant_name:'TESTE NAO USAR',merchant_city:'BRASILIA'},
+   pix:{enabled:true,key:KEY,qr:QR,merchant_name:'TESTE NAO USAR',merchant_city:'BRASILIA'},
    buy_me_a_coffee:{enabled:false},github_sponsors:{enabled:true,url:'https://github.com/sponsors/alexpmr'}}};
   const OFF={success:true,available:false,state:'unavailable',reason:'offline',site:'https://www.pt2vhf.com',
    message:'Contribuições temporariamente indisponíveis. As demais funcionalidades permanecem operacionais.',
@@ -80,19 +82,34 @@ const path=require('path');
   assert(statusCalls>=2,'consulta de novo enquanto a verificação está em andamento');
   assert.equal(await page.textContent('#supportStatus'),'');
 
-  // 2b) #249 e #250: o Pix é só a chave, com o botão de copiar e o beneficiário, num bloco com a cor
-  // Verde Pix do manual da marca. Não há valores, "Gerar Pix", QR Code nem Pix Copia e Cola.
+  // 2b) #254: o Pix é um cartão branco com a marca, o QR Code e a chave embaixo, mais o beneficiário,
+  // num bloco com a cor Verde Pix. Não há título, botão de copiar, valores nem "Gerar Pix".
   const shape=()=>page.evaluate(()=>({key:$('supportPixKey').textContent,beneficiary:$('supportBeneficiary').textContent,
-   copy:$('supportCopy').textContent,title:$('supportPixTitle').textContent,
-   gone:['supportAmounts','supportCustom','supportCustomGo','supportRange','supportPixResult','supportQr','supportPayload','supportSavePng'].filter(id=>$(id)),
-   steps:document.querySelectorAll('#supportPix ol,#supportPix canvas,#supportPix input,#supportPix textarea').length,
+   gone:['supportAmounts','supportCustom','supportCustomGo','supportRange','supportPixResult','supportPayload','supportSavePng','supportCopy','supportCopyStatus','supportPixTitle'].filter(id=>$(id)),
+   steps:document.querySelectorAll('#supportPix ol,#supportPix input,#supportPix textarea,#supportPix h3').length,
+   card:(()=>{const card=$('supportCard'),q=$('supportQr'),k=$('supportPixKey'),m=$('supportPixMark');if(!card||!q)return null;
+    const r=q.getBoundingClientRect(),cr=card.getBoundingClientRect(),scale=q.width/29,ctx=q.getContext('2d');
+    const px=(row,col)=>Array.from(ctx.getImageData(Math.floor((col+4.5)*scale),Math.floor((row+4.5)*scale),1,1).data).slice(0,3).join(',');
+    return {inside:card.contains(q)&&card.contains(k)&&card.contains(m),canvases:document.querySelectorAll('#supportPix canvas').length,
+     shown:!q.hidden&&r.width>=150,square:Math.abs(r.width-r.height)<1,fits:r.left>=cr.left&&r.right<=cr.right+1,
+     modules:q.width/Math.round(scale),dark:px(0,0),light:px(0,2),margin:px(-2,-2),
+     order:!!(m.compareDocumentPosition(q)&4)&&!!(q.compareDocumentPosition(k)&4),
+     bg:getComputedStyle(card).backgroundColor,keyColor:getComputedStyle(k).color,select:getComputedStyle(k).userSelect,
+     keyBelow:k.getBoundingClientRect().top>=r.bottom-1};})(),
    buttons:document.querySelectorAll('#supportPix button').length,
    accent:getComputedStyle($('supportPix')).borderLeftColor,
    intro:[...$('supportIntro').children].map(e=>e.textContent),
    others:($('supportLinks').querySelector('h3')||{textContent:''}).textContent}));
   out.shape=await shape();
-  assert.deepEqual([out.shape.key,out.shape.beneficiary,out.shape.copy,out.shape.title],[KEY,'TESTE NAO USAR — BRASILIA','Copiar chave Pix','Chave Pix'],JSON.stringify(out.shape));
-  assert.deepEqual([out.shape.gone,out.shape.steps,out.shape.buttons],[[],0,1],'só a chave e um botão: '+JSON.stringify(out.shape));
+  assert.deepEqual([out.shape.key,out.shape.beneficiary],[KEY,'TESTE NAO USAR — BRASILIA'],JSON.stringify(out.shape));
+  assert.deepEqual([out.shape.gone,out.shape.steps,out.shape.buttons],[[],0,0],'sem título, botão ou campos: '+JSON.stringify(out.shape));
+  assert(out.shape.card,'cartão Pix na tela');
+  assert.deepEqual([out.shape.card.inside,out.shape.card.canvases,out.shape.card.shown,out.shape.card.square,out.shape.card.fits,out.shape.card.order,out.shape.card.keyBelow],
+   [true,1,true,true,true,true,true],JSON.stringify(out.shape.card));
+  assert.deepEqual([out.shape.card.modules,out.shape.card.dark,out.shape.card.light,out.shape.card.margin],[29,'0,0,0','255,255,255','255,255,255'],
+   'QR desenhado da matriz recebida, com margem de 4 módulos: '+JSON.stringify(out.shape.card));
+  assert.deepEqual([out.shape.card.bg,out.shape.card.keyColor,out.shape.card.select],['rgb(255, 255, 255)','rgb(0, 0, 0)','all'],
+   'cartão branco com a chave em preto, selecionável: '+JSON.stringify(out.shape.card));
   assert.equal(out.shape.accent,'rgb(119, 182, 168)','cor Verde Pix do manual da marca');
   assert.equal(out.shape.intro.length,2,'introdução em duas frases');
   assert(out.shape.intro[0].startsWith('Todos os aplicativos PT2VHF são 100% gratuitos')&&out.shape.intro[1].startsWith('Sua contribuição voluntária'),JSON.stringify(out.shape.intro));
@@ -116,16 +133,13 @@ const path=require('path');
   assert.deepEqual(out.links,[{id:'supportBmc',hidden:true,href:null,target:'_blank',rel:'noopener noreferrer',host:''},
    {id:'supportSponsors',hidden:false,href:'https://github.com/sponsors/alexpmr',target:'_blank',rel:'noopener noreferrer',host:'github.com'}]);
 
-  // 3) Copiar: confirma a cópia sem tratar como pagamento; a cópia não sai de um texto adulterado.
-  await page.click('#supportCopy');
-  await page.waitForFunction(()=>$('supportCopyStatus').textContent.includes('copiada'));
-  assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),KEY);
-  assert.equal(await page.textContent('#supportCopyStatus'),'Chave Pix copiada. Cole no aplicativo do seu banco, na opção Pix.');
-  await page.evaluate(()=>{$('supportPixKey').textContent='chave-de-outra-pessoa@example.invalid';$('supportCopyStatus').textContent='';});
-  await page.click('#supportCopy');
-  await page.waitForFunction(()=>$('supportCopyStatus').textContent.includes('copiada'));
-  assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),KEY,'copia a chave recebida do backend');
-  assert.equal(await page.textContent('#supportPixKey'),KEY,'texto adulterado é restaurado');
+  // 3) Sem QR Code (falha ao gerar) ou com matriz inválida: o cartão mostra a marca e a chave, sem erro.
+  for(const qr of [undefined,[],'1111',['10','0x'],["<img src=x>"],Array(400).fill('1'.repeat(400))]){
+   await close();statusQueue=[{...OK,methods:{...OK.methods,pix:{...OK.methods.pix,qr}}}];await open();await pixReady();
+   assert.deepEqual(await page.evaluate(()=>[$('supportQr').hidden,$('supportPixKey').textContent]),[true,KEY],'matriz recusada: '+String(JSON.stringify(qr)).slice(0,40));
+  }
+  await close();statusQueue=[OK];await open();await pixReady();
+  assert.equal(await page.evaluate(()=>$('supportQr').hidden),false,'o QR volta com a matriz válida');
 
   // 4) Na janela do aplicativo (pywebview): quem abre o link é o backend, no navegador padrão,
   // recebendo só o nome do meio (nunca um endereço).
@@ -188,8 +202,8 @@ const path=require('path');
 
   // 9) Idiomas: inglês e espanhol, com o aviso do Pix traduzido e a chave sem tradução.
   for(const [lang,label,warning,texts] of [
-    ['en','Support the project',"Before confirming the Pix, check the recipient's name and details shown by your bank.",['Pix key','Copy Pix key','Other ways to contribute','All PT2VHF applications ']],
-    ['es','Apoya el proyecto','Antes de confirmar el Pix, verifica el nombre y los datos del beneficiario que muestra tu banco.',['Clave Pix','Copiar clave Pix','Otras formas de contribuir','Todas las aplicaciones P']]]){
+    ['en','Support the project',"Before confirming the Pix, check the recipient's name and details shown by your bank.",['Other ways to contribute','All PT2VHF applications ']],
+    ['es','Apoya el proyecto','Antes de confirmar el Pix, verifica el nombre y los datos del beneficiario que muestra tu banco.',['Otras formas de contribuir','Todas las aplicaciones P']]]){
    await page.evaluate(l=>applyLanguage(l,false),lang);
    await page.waitForFunction(t=>document.querySelector('#supportButton .supportLabel').textContent===t,label);
    await open();
@@ -197,7 +211,7 @@ const path=require('path');
    await page.waitForFunction(w=>document.querySelector('.supportWarning').textContent===w,warning);
    assert.equal(await page.textContent('#supportTitle'),'♥PT2VHF Support','o nome do módulo não é traduzido');
    const translated=await shape();
-   assert.deepEqual([translated.title,translated.copy,translated.others,translated.intro[0].slice(0,24)],texts,lang+': '+JSON.stringify(translated));
+   assert.deepEqual([translated.others,translated.intro[0].slice(0,24)],texts,lang+': '+JSON.stringify(translated));
    assert.deepEqual([translated.key,translated.beneficiary],[KEY,'TESTE NAO USAR — BRASILIA']);
    await close();
   }
