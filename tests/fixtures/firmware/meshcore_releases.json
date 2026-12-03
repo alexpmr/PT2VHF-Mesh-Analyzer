@@ -1,0 +1,896 @@
+[
+ {
+  "tag_name": "room-server-v1.18.0",
+  "name": "Room Server Firmware v1.18.0",
+  "prerelease": false,
+  "draft": false,
+  "published_at": "2026-10-15T10:01:34Z",
+  "body": "Release notes: https://blog.meshcore.io/2026/10/15/release-1-18-0",
+  "html_url": "https://github.com/meshcore-dev/MeshCore/releases/tag/room-server-v1.18.0",
+  "assets": [
+   {
+    "name": "Heltec_t114_room_server-v1.18.0-81dbae5.uf2",
+    "size": 781824,
+    "digest": "sha256:a4cbf2dc1084fc7fd7981cc52c9ea1bc7207f8a9732627a30a66ed7fb1646065",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/room-server-v1.18.0/Heltec_t114_room_server-v1.18.0-81dbae5.uf2"
+   },
+   {
+    "name": "Heltec_t114_room_server-v1.18.0-81dbae5.zip",
+    "size": 391551,
+    "digest": "sha256:0cfc1dde3afced43c4f2a328822a1e815cd6ae2e4ee7006aa429e4c02b217472",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/room-server-v1.18.0/Heltec_t114_room_server-v1.18.0-81dbae5.zip"
+   },
+   {
+    "name": "Heltec_t114_without_display_room_server-v1.18.0-81dbae5.uf2",
+    "size": 718336,
+    "digest": "sha256:34774f9ba2375da5db971753583cca30fd3b612b0d789b068996b0f3efc183f2",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/room-server-v1.18.0/Heltec_t114_without_display_room_server-v1.18.0-81dbae5.uf2"
+   },
+   {
+    "name": "Heltec_t114_without_display_room_server-v1.18.0-81dbae5.zip",
+    "size": 359719,
+    "digest": "sha256:c0d7d548087ecbf704438f5d1a51f27ab426c3f8e0737eea30ad04bd6f27bcf2",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/room-server-v1.18.0/Heltec_t114_without_display_room_server-v1.18.0-81dbae5.zip"
+   },
+   {
+    "name": "Heltec_v3_room_server-v1.18.0-81dbae5-merged.bin",
+    "size": 1235520,
+    "digest": "sha256:fa6ceeabdaa03152cde0e3d290a2c04c2fc6732fc8a64d7cd852b1646b7c9048",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/room-server-v1.18.0/Heltec_v3_room_server-v1.18.0-81dbae5-merged.bin"
+   },
+   {
+    "name": "Heltec_v3_room_server-v1.18.0-81dbae5.bin",
+    "size": 1169984,
+    "digest": "sha256:c2ce61889fc00c6b6c66a562e09738d8ff20916d6a17d264d1c2ac05469e681b",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/room-server-v1.18.0/Heltec_v3_room_server-v1.18.0-81dbae5.bin"
+   },
+   {
+    "name": "Heltec_WSL3_room_server-v1.18.0-81dbae5-merged.bin",
+    "size": 1222128,
+    "digest": "sha256:54f7f7922b56e31dfe0ee3acdea04f7fcf87155b1fb7bd7f65073afc8451291e",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/room-server-v1.18.0/Heltec_WSL3_room_server-v1.18.0-81dbae5-merged.bin"
+   },
+   {
+    "name": "Heltec_WSL3_room_server-v1.18.0-81dbae5.bin",
+    "size": 1156592,
+    "digest": "sha256:6c7de8b9e8c34ad07863d3b24379b49340f28e1bbe0435b9adcf6b966d36dc84",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/room-server-v1.18.0/Heltec_WSL3_room_server-v1.18.0-81dbae5.bin"
+   },
+   {
+    "name": "LilyGo_T-Echo_Card_room_server-v1.18.0-81dbae5.uf2",
+    "size": 626688,
+    "digest": "sha256:c6f7ffb8675bbdee8e0b3945301e31bb1a47c29705ecbde0780c7084a2f0bc22",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/room-server-v1.18.0/LilyGo_T-Echo_Card_room_server-v1.18.0-81dbae5.uf2"
+   },
+   {
+    "name": "LilyGo_T-Echo_Card_room_server-v1.18.0-81dbae5.zip",
+    "size": 314091,
+    "digest": "sha256:174b0c759b7ff019edb942ff406d9881b3c872de7603ca0ce2212de28658e05f",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/room-server-v1.18.0/LilyGo_T-Echo_Card_room_server-v1.18.0-81dbae5.zip"
+   },
+   {
+    "name": "LilyGo_T-Echo_room_server-v1.18.0-81dbae5.uf2",
+    "size": 684544,
+    "digest": "sha256:888993e774410c5e38730e92113d5beee0ceee8af57a51427fe464d95caedde3",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/room-server-v1.18.0/LilyGo_T-Echo_room_server-v1.18.0-81dbae5.uf2"
+   },
+   {
+    "name": "LilyGo_T-Echo_room_server-v1.18.0-81dbae5.zip",
+    "size": 343058,
+    "digest": "sha256:393f8cbb6e8e2d8fc538c43ea09d9715aea56d3511b01695ea430a178eec22c8",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/room-server-v1.18.0/LilyGo_T-Echo_room_server-v1.18.0-81dbae5.zip"
+   },
+   {
+    "name": "PicoW_room_server-v1.18.0-81dbae5.bin",
+    "size": 500080,
+    "digest": "sha256:f033481e24fba68673cad70163e3107f026b682703f82bf3af29c4cc4d1961a3",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/room-server-v1.18.0/PicoW_room_server-v1.18.0-81dbae5.bin"
+   },
+   {
+    "name": "PicoW_room_server-v1.18.0-81dbae5.uf2",
+    "size": 1000448,
+    "digest": "sha256:58a1cf6717d231898c092e014ae20fc62e05689e89ef8be0e919d980c17e8482",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/room-server-v1.18.0/PicoW_room_server-v1.18.0-81dbae5.uf2"
+   },
+   {
+    "name": "RAK_4631_room_server-v1.18.0-81dbae5.uf2",
+    "size": 868352,
+    "digest": "sha256:a116ae6b119135ce752acae90c5e771ccca41337d996ea1f0eb945e6591e513f",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/room-server-v1.18.0/RAK_4631_room_server-v1.18.0-81dbae5.uf2"
+   },
+   {
+    "name": "RAK_4631_room_server-v1.18.0-81dbae5.zip",
+    "size": 434863,
+    "digest": "sha256:476b5559d69270039f29dedf137b09b60f9a0b92568d9e4da0c9b8f79c635bff",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/room-server-v1.18.0/RAK_4631_room_server-v1.18.0-81dbae5.zip"
+   },
+   {
+    "name": "Tbeam_SX1262_room_server-v1.18.0-81dbae5-merged.bin",
+    "size": 1271968,
+    "digest": "sha256:376453f511369da52b28cfe494f2896ba61c574099095d6ab5cc8110cd12e802",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/room-server-v1.18.0/Tbeam_SX1262_room_server-v1.18.0-81dbae5-merged.bin"
+   },
+   {
+    "name": "Tbeam_SX1262_room_server-v1.18.0-81dbae5.bin",
+    "size": 1206432,
+    "digest": "sha256:694f640b3e4456373dd8c5bdf3ad5376f7d6dff2a5c025fd8d4dc082e10f5e28",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/room-server-v1.18.0/Tbeam_SX1262_room_server-v1.18.0-81dbae5.bin"
+   }
+  ]
+ },
+ {
+  "tag_name": "repeater-v1.18.0",
+  "name": "Repeater Firmware v1.18.0",
+  "prerelease": false,
+  "draft": false,
+  "published_at": "2026-10-15T10:03:13Z",
+  "body": "Release notes: https://blog.meshcore.io/2026/10/15/release-1-18-0",
+  "html_url": "https://github.com/meshcore-dev/MeshCore/releases/tag/repeater-v1.18.0",
+  "assets": [
+   {
+    "name": "Heltec_t114_repeater-v1.18.0-81dbae5.uf2",
+    "size": 795648,
+    "digest": "sha256:613968428821ab54a77b124d9a4e30bcdb232b4d802906bb2f13cd46e0d7cb99",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/repeater-v1.18.0/Heltec_t114_repeater-v1.18.0-81dbae5.uf2"
+   },
+   {
+    "name": "Heltec_t114_repeater-v1.18.0-81dbae5.zip",
+    "size": 398463,
+    "digest": "sha256:9e672c6b260ca5f4c06c45a31020d8b196fb0499f613039c4ce35c68aeb31291",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/repeater-v1.18.0/Heltec_t114_repeater-v1.18.0-81dbae5.zip"
+   },
+   {
+    "name": "Heltec_t114_without_display_repeater-v1.18.0-81dbae5.uf2",
+    "size": 731136,
+    "digest": "sha256:0a349d9d20de4979f7cb4bb21a0babb613f73b5379dca7659b1b853d3b725ce6",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/repeater-v1.18.0/Heltec_t114_without_display_repeater-v1.18.0-81dbae5.uf2"
+   },
+   {
+    "name": "Heltec_t114_without_display_repeater-v1.18.0-81dbae5.zip",
+    "size": 366270,
+    "digest": "sha256:ade54ac5015217263ea7f5a874d6c0e81a6544cb32951f1ddc417e1f2d0bde85",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/repeater-v1.18.0/Heltec_t114_without_display_repeater-v1.18.0-81dbae5.zip"
+   },
+   {
+    "name": "Heltec_v3_repeater-v1.18.0-81dbae5-merged.bin",
+    "size": 1240240,
+    "digest": "sha256:396c8e2a65ffc8ce7618eed05574afae7cb8d63faeb3f23def9ce2260e869ef7",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/repeater-v1.18.0/Heltec_v3_repeater-v1.18.0-81dbae5-merged.bin"
+   },
+   {
+    "name": "Heltec_v3_repeater-v1.18.0-81dbae5.bin",
+    "size": 1174704,
+    "digest": "sha256:c34b200b40760ca473868510b6c7089a8215587a5320d19dae1c30d883566349",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/repeater-v1.18.0/Heltec_v3_repeater-v1.18.0-81dbae5.bin"
+   },
+   {
+    "name": "Heltec_WSL3_repeater-v1.18.0-81dbae5-merged.bin",
+    "size": 1226640,
+    "digest": "sha256:d7e6ba7bea43c89d37b0fdf34f5f3baa2925d20d97a32ea4e0916d2a40f8f4e0",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/repeater-v1.18.0/Heltec_WSL3_repeater-v1.18.0-81dbae5-merged.bin"
+   },
+   {
+    "name": "Heltec_WSL3_repeater-v1.18.0-81dbae5.bin",
+    "size": 1161104,
+    "digest": "sha256:b5e24f5957bd24e8344a29cbcaef59d1839ed07ad145f41a64a88fa463d9b036",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/repeater-v1.18.0/Heltec_WSL3_repeater-v1.18.0-81dbae5.bin"
+   },
+   {
+    "name": "LilyGo_T-Echo_Card_repeater-v1.18.0-81dbae5.uf2",
+    "size": 643584,
+    "digest": "sha256:cf7e8849efee46999b46a410611f90cb2ae16f80318c3487482abed22127aab2",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/repeater-v1.18.0/LilyGo_T-Echo_Card_repeater-v1.18.0-81dbae5.uf2"
+   },
+   {
+    "name": "LilyGo_T-Echo_Card_repeater-v1.18.0-81dbae5.zip",
+    "size": 322347,
+    "digest": "sha256:cedfe6ca2d5d84d5ac967eea48b0b8e281d3fd40d4298483f15a08cc58639cc1",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/repeater-v1.18.0/LilyGo_T-Echo_Card_repeater-v1.18.0-81dbae5.zip"
+   },
+   {
+    "name": "LilyGo_T-Echo_repeater-v1.18.0-81dbae5.uf2",
+    "size": 698368,
+    "digest": "sha256:377d809601cdb7b18611c47cc4c10717971227a3c8613d64f409d6deccfcac6e",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/repeater-v1.18.0/LilyGo_T-Echo_repeater-v1.18.0-81dbae5.uf2"
+   },
+   {
+    "name": "LilyGo_T-Echo_repeater-v1.18.0-81dbae5.zip",
+    "size": 349867,
+    "digest": "sha256:38ba37bd831597e41cd1616dd7a29ece4197efbaccb6e946d3942c0fb3b65d76",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/repeater-v1.18.0/LilyGo_T-Echo_repeater-v1.18.0-81dbae5.zip"
+   },
+   {
+    "name": "PicoW_repeater-v1.18.0-81dbae5.bin",
+    "size": 504016,
+    "digest": "sha256:a981176031b263cbd9106e311f982f10cf062bb475e3cb9f957a1f266f17eec4",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/repeater-v1.18.0/PicoW_repeater-v1.18.0-81dbae5.bin"
+   },
+   {
+    "name": "PicoW_repeater-v1.18.0-81dbae5.uf2",
+    "size": 1008128,
+    "digest": "sha256:024fb97876dbfd0815dc659d5910974c80157011ef34401937f3d8d82f55b26f",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/repeater-v1.18.0/PicoW_repeater-v1.18.0-81dbae5.uf2"
+   },
+   {
+    "name": "RAK_4631_repeater-v1.18.0-81dbae5.uf2",
+    "size": 882176,
+    "digest": "sha256:1a0c9adb8218c7b0e66e600706d532749875f912fe3f59481a2f916628e80328",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/repeater-v1.18.0/RAK_4631_repeater-v1.18.0-81dbae5.uf2"
+   },
+   {
+    "name": "RAK_4631_repeater-v1.18.0-81dbae5.zip",
+    "size": 441727,
+    "digest": "sha256:a5505147bd31aa83fdfb681525a25747250d670d46ca93e958db084b6fb9ec95",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/repeater-v1.18.0/RAK_4631_repeater-v1.18.0-81dbae5.zip"
+   },
+   {
+    "name": "Tbeam_SX1262_repeater-v1.18.0-81dbae5-merged.bin",
+    "size": 1277040,
+    "digest": "sha256:4928ed0b61e2126ac0e185daf0b5519d7707405dff18ad015b5c9e9a1d0dc95b",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/repeater-v1.18.0/Tbeam_SX1262_repeater-v1.18.0-81dbae5-merged.bin"
+   },
+   {
+    "name": "Tbeam_SX1262_repeater-v1.18.0-81dbae5.bin",
+    "size": 1211504,
+    "digest": "sha256:402d9921630a826b0be90504e9f093d2457fd04e847f8ff9ec2d9a507f02b5a8",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/repeater-v1.18.0/Tbeam_SX1262_repeater-v1.18.0-81dbae5.bin"
+   }
+  ]
+ },
+ {
+  "tag_name": "companion-v1.18.0",
+  "name": "Companion Firmware v1.18.0",
+  "prerelease": false,
+  "draft": false,
+  "published_at": "2026-10-15T10:20:19Z",
+  "body": "Release notes: https://blog.meshcore.io/2026/10/15/release-1-18-0",
+  "html_url": "https://github.com/meshcore-dev/MeshCore/releases/tag/companion-v1.18.0",
+  "assets": [
+   {
+    "name": "Heltec_t114_companion_radio_ble-v1.18.0-81dbae5.uf2",
+    "size": 831488,
+    "digest": "sha256:531e19ac98c6017c880f9c7481e488211da10f627c0a1180e18d24eb18e97e75",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.18.0/Heltec_t114_companion_radio_ble-v1.18.0-81dbae5.uf2"
+   },
+   {
+    "name": "Heltec_t114_companion_radio_ble-v1.18.0-81dbae5.zip",
+    "size": 416490,
+    "digest": "sha256:f24ea9d2b6f5a55a8458d89862740628c13c9da88558d02c37f6f3e9fa5e9e73",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.18.0/Heltec_t114_companion_radio_ble-v1.18.0-81dbae5.zip"
+   },
+   {
+    "name": "Heltec_t114_companion_radio_usb-v1.18.0-81dbae5.uf2",
+    "size": 821248,
+    "digest": "sha256:e84fc11319df1901685a3a6de9f64d1d5d2b00a35d817ae46ca157a0bb9131df",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.18.0/Heltec_t114_companion_radio_usb-v1.18.0-81dbae5.uf2"
+   },
+   {
+    "name": "Heltec_t114_companion_radio_usb-v1.18.0-81dbae5.zip",
+    "size": 411339,
+    "digest": "sha256:a2173dca1dc02d3f8fece17f7d38b0bef1e73369ad3d34f905be299a5fdf0f58",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.18.0/Heltec_t114_companion_radio_usb-v1.18.0-81dbae5.zip"
+   },
+   {
+    "name": "Heltec_t114_without_display_companion_radio_ble-v1.18.0-81dbae5.uf2",
+    "size": 780288,
+    "digest": "sha256:ae90e29b265adb776c04a41e58511ae7cbdef3e6a13c12ca2eb4463ba751b696",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.18.0/Heltec_t114_without_display_companion_radio_ble-v1.18.0-81dbae5.uf2"
+   },
+   {
+    "name": "Heltec_t114_without_display_companion_radio_ble-v1.18.0-81dbae5.zip",
+    "size": 390731,
+    "digest": "sha256:b8c6b68a3f1c80b0d2affe5a5e439c6cf650f7dddd01f951434df60fc756a272",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.18.0/Heltec_t114_without_display_companion_radio_ble-v1.18.0-81dbae5.zip"
+   },
+   {
+    "name": "Heltec_t114_without_display_companion_radio_usb-v1.18.0-81dbae5.uf2",
+    "size": 770048,
+    "digest": "sha256:62f2fca8e12f8fd86ec12e3ab243eb1e1f5b1dd5f8d445130f577a85f830fe74",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.18.0/Heltec_t114_without_display_companion_radio_usb-v1.18.0-81dbae5.uf2"
+   },
+   {
+    "name": "Heltec_t114_without_display_companion_radio_usb-v1.18.0-81dbae5.zip",
+    "size": 385627,
+    "digest": "sha256:11c9de26b2468c1b2d869ab6354461d24d7be00d3489bff3b8119c7cd4be1719",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.18.0/Heltec_t114_without_display_companion_radio_usb-v1.18.0-81dbae5.zip"
+   },
+   {
+    "name": "Heltec_v3_companion_radio_ble-v1.18.0-81dbae5-merged.bin",
+    "size": 1732160,
+    "digest": "sha256:79adc74ffc07f7f219c254abd154735995e3f3b486f40c77b834bc8a169d743b",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.18.0/Heltec_v3_companion_radio_ble-v1.18.0-81dbae5-merged.bin"
+   },
+   {
+    "name": "Heltec_v3_companion_radio_ble-v1.18.0-81dbae5.bin",
+    "size": 1666624,
+    "digest": "sha256:91c3c78558027bcf80a9c92ff2f19823710f68b70f933f0944b46332d702c5e2",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.18.0/Heltec_v3_companion_radio_ble-v1.18.0-81dbae5.bin"
+   },
+   {
+    "name": "Heltec_v3_companion_radio_usb-v1.18.0-81dbae5-merged.bin",
+    "size": 719312,
+    "digest": "sha256:310750aa110b99f4859b8a9bbaca8e75e7d51d6b19a0c59d91ceb0e3ac506f0a",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.18.0/Heltec_v3_companion_radio_usb-v1.18.0-81dbae5-merged.bin"
+   },
+   {
+    "name": "Heltec_v3_companion_radio_usb-v1.18.0-81dbae5.bin",
+    "size": 653776,
+    "digest": "sha256:04cf021e5db23b8dc4f6221b0cb7d4fb0de54119f2040ea221e1c3b729093e81",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.18.0/Heltec_v3_companion_radio_usb-v1.18.0-81dbae5.bin"
+   },
+   {
+    "name": "Heltec_WSL3_companion_radio_ble-v1.18.0-81dbae5-merged.bin",
+    "size": 1709632,
+    "digest": "sha256:0c1c216cdd1d56cc84bbd7f6992d4285c52741a1963cba81edf44026f4f9b896",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.18.0/Heltec_WSL3_companion_radio_ble-v1.18.0-81dbae5-merged.bin"
+   },
+   {
+    "name": "Heltec_WSL3_companion_radio_ble-v1.18.0-81dbae5.bin",
+    "size": 1644096,
+    "digest": "sha256:502238e3808c3ccf78b9c7f92227eaeb48d08a3b37b100d1e7ae4fbb45db8546",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.18.0/Heltec_WSL3_companion_radio_ble-v1.18.0-81dbae5.bin"
+   },
+   {
+    "name": "Heltec_WSL3_companion_radio_usb-v1.18.0-81dbae5-merged.bin",
+    "size": 698640,
+    "digest": "sha256:f4910eb0740095e52c3577ba61c696353bf234825fa7c65dbc780e8bca70ec7c",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.18.0/Heltec_WSL3_companion_radio_usb-v1.18.0-81dbae5-merged.bin"
+   },
+   {
+    "name": "Heltec_WSL3_companion_radio_usb-v1.18.0-81dbae5.bin",
+    "size": 633104,
+    "digest": "sha256:5e221228b2d254228a45f5edc8e3f6d9cd71938ad47a8bdae1f78c3141d6e15f",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.18.0/Heltec_WSL3_companion_radio_usb-v1.18.0-81dbae5.bin"
+   },
+   {
+    "name": "LilyGo_T-Echo_Card_companion_radio_ble-v1.18.0-81dbae5.uf2",
+    "size": 695808,
+    "digest": "sha256:2412cd056bb11a2b318d074c2fbf114d97ac623f78f8d84573568f21efe782a0",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.18.0/LilyGo_T-Echo_Card_companion_radio_ble-v1.18.0-81dbae5.uf2"
+   },
+   {
+    "name": "LilyGo_T-Echo_Card_companion_radio_ble-v1.18.0-81dbae5.zip",
+    "size": 348587,
+    "digest": "sha256:cc111267e03f695d24682aa8842311025e337d518634cc4eeffb6552c4c10edc",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.18.0/LilyGo_T-Echo_Card_companion_radio_ble-v1.18.0-81dbae5.zip"
+   },
+   {
+    "name": "LilyGo_T-Echo_Card_companion_radio_usb-v1.18.0-81dbae5.uf2",
+    "size": 684544,
+    "digest": "sha256:ad023ed95e8eb44313db55c93df70be0f50a99f7bcc6b8d36df332d64535ae5f",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.18.0/LilyGo_T-Echo_Card_companion_radio_usb-v1.18.0-81dbae5.uf2"
+   },
+   {
+    "name": "LilyGo_T-Echo_Card_companion_radio_usb-v1.18.0-81dbae5.zip",
+    "size": 342827,
+    "digest": "sha256:63007f0b90f120e39d290e57cb5d2350812657df3d62bb3c1d5edf2d3c0af86c",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.18.0/LilyGo_T-Echo_Card_companion_radio_usb-v1.18.0-81dbae5.zip"
+   },
+   {
+    "name": "LilyGo_T-Echo_companion_radio_ble-v1.18.0-81dbae5.uf2",
+    "size": 748544,
+    "digest": "sha256:2e71b399dfe4d252d6b8dfec4d3672ece89b018e6aeac53628bd5a035627dc1c",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.18.0/LilyGo_T-Echo_companion_radio_ble-v1.18.0-81dbae5.uf2"
+   },
+   {
+    "name": "LilyGo_T-Echo_companion_radio_ble-v1.18.0-81dbae5.zip",
+    "size": 374843,
+    "digest": "sha256:6d602a545479ba6e2bfc56699034b4a974a801a5e921e8720290d6a244c2bc62",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.18.0/LilyGo_T-Echo_companion_radio_ble-v1.18.0-81dbae5.zip"
+   },
+   {
+    "name": "LilyGo_T-Echo_companion_radio_usb-v1.18.0-81dbae5.uf2",
+    "size": 736768,
+    "digest": "sha256:f8a2f47bbc0ddb8c0bb24846f113fb0bc5c7b32ef2900e6cb945c0958a1a6c66",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.18.0/LilyGo_T-Echo_companion_radio_usb-v1.18.0-81dbae5.uf2"
+   },
+   {
+    "name": "LilyGo_T-Echo_companion_radio_usb-v1.18.0-81dbae5.zip",
+    "size": 369083,
+    "digest": "sha256:d1e54369de3c7e2ef415adc36b9866752476fe43dccf0bcc66af444ac7881e62",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.18.0/LilyGo_T-Echo_companion_radio_usb-v1.18.0-81dbae5.zip"
+   },
+   {
+    "name": "PicoW_companion_radio_ble-v1.18.0-81dbae5.bin",
+    "size": 648888,
+    "digest": "sha256:9ac4a20d2c336e1c796734849db28eb6f67c21dcb9429378c861b268aa78129d",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.18.0/PicoW_companion_radio_ble-v1.18.0-81dbae5.bin"
+   },
+   {
+    "name": "PicoW_companion_radio_ble-v1.18.0-81dbae5.uf2",
+    "size": 1297920,
+    "digest": "sha256:b5892ee577fa9becf19e951aadc400c0dbc6b8bcd5a22ff019c141373215e2f4",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.18.0/PicoW_companion_radio_ble-v1.18.0-81dbae5.uf2"
+   },
+   {
+    "name": "PicoW_companion_radio_usb-v1.18.0-81dbae5.bin",
+    "size": 505896,
+    "digest": "sha256:8574b24e627886ec932b23ca4061d12a23dd3117c4aa1f09f5f7919eb0bd0d7f",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.18.0/PicoW_companion_radio_usb-v1.18.0-81dbae5.bin"
+   },
+   {
+    "name": "PicoW_companion_radio_usb-v1.18.0-81dbae5.uf2",
+    "size": 1012224,
+    "digest": "sha256:cfcced05ae8626df8d90de5eb293786b896505bf33e879d31312ab9df58ff62e",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.18.0/PicoW_companion_radio_usb-v1.18.0-81dbae5.uf2"
+   },
+   {
+    "name": "RAK_4631_companion_radio_ble-v1.18.0-81dbae5.uf2",
+    "size": 925184,
+    "digest": "sha256:a6ef15b46a3cc5d380271aab9c13a0a239d010ea44437533380419987c11880c",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.18.0/RAK_4631_companion_radio_ble-v1.18.0-81dbae5.uf2"
+   },
+   {
+    "name": "RAK_4631_companion_radio_ble-v1.18.0-81dbae5.zip",
+    "size": 463291,
+    "digest": "sha256:64fcea9a551f33dea07fbc0d53b77f375374d4088fb53de5f5624bd3642359ae",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.18.0/RAK_4631_companion_radio_ble-v1.18.0-81dbae5.zip"
+   },
+   {
+    "name": "RAK_4631_companion_radio_usb-v1.18.0-81dbae5.uf2",
+    "size": 910336,
+    "digest": "sha256:9ac1fbcb2de6c101cd899ed2afd433cb8c9e45e19d8512700b7946a9d8c3e3c3",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.18.0/RAK_4631_companion_radio_usb-v1.18.0-81dbae5.uf2"
+   },
+   {
+    "name": "RAK_4631_companion_radio_usb-v1.18.0-81dbae5.zip",
+    "size": 455819,
+    "digest": "sha256:6b7320185b9f9ca5344736a0ed96d8b9afa3d09822146cda88465fd377db277c",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.18.0/RAK_4631_companion_radio_usb-v1.18.0-81dbae5.zip"
+   },
+   {
+    "name": "Tbeam_SX1262_companion_radio_ble-v1.18.0-81dbae5-merged.bin",
+    "size": 1551872,
+    "digest": "sha256:ef826e67ef56771c366dbfbe59775f6da679de51059a75c584b1d35089a0f411",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.18.0/Tbeam_SX1262_companion_radio_ble-v1.18.0-81dbae5-merged.bin"
+   },
+   {
+    "name": "Tbeam_SX1262_companion_radio_ble-v1.18.0-81dbae5.bin",
+    "size": 1486336,
+    "digest": "sha256:1c00a9e2081be58946b540cfd1e6e7ccd44c2330e0e25bd9846bf2488ced2bf0",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.18.0/Tbeam_SX1262_companion_radio_ble-v1.18.0-81dbae5.bin"
+   }
+  ]
+ },
+ {
+  "tag_name": "room-server-v1.17.1",
+  "name": "Room Server Firmware v1.17.1",
+  "prerelease": false,
+  "draft": false,
+  "published_at": "2026-08-14T13:31:40Z",
+  "body": "Release notes: https://blog.meshcore.io/2026/08/14/release-1-17-1\r\n",
+  "html_url": "https://github.com/meshcore-dev/MeshCore/releases/tag/room-server-v1.17.1",
+  "assets": [
+   {
+    "name": "Heltec_t114_room_server-v1.17.1-d929643.uf2",
+    "size": 843264,
+    "digest": "sha256:6911150c8875326e9fbb9bcc59d6f565a9b1ba9f0638426ce5b5d1cda8a1d849",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/room-server-v1.17.1/Heltec_t114_room_server-v1.17.1-d929643.uf2"
+   },
+   {
+    "name": "Heltec_t114_room_server-v1.17.1-d929643.zip",
+    "size": 422343,
+    "digest": "sha256:ba700b9798e8a6c56805e76dcce2236aa70376a6147a804653dee9f7a6fac10d",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/room-server-v1.17.1/Heltec_t114_room_server-v1.17.1-d929643.zip"
+   },
+   {
+    "name": "Heltec_t114_without_display_room_server-v1.17.1-d929643.uf2",
+    "size": 773120,
+    "digest": "sha256:1d01519e24626516467104ca2c9daca43c6c97463c2a9aaa271da197553fc000",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/room-server-v1.17.1/Heltec_t114_without_display_room_server-v1.17.1-d929643.uf2"
+   },
+   {
+    "name": "Heltec_t114_without_display_room_server-v1.17.1-d929643.zip",
+    "size": 387111,
+    "digest": "sha256:e6598da47ebd5b24819302bf7fbc317ebcb4dbcd496381fdf2ccad23c589fc99",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/room-server-v1.17.1/Heltec_t114_without_display_room_server-v1.17.1-d929643.zip"
+   },
+   {
+    "name": "Heltec_v3_room_server-v1.17.1-d929643-merged.bin",
+    "size": 1231552,
+    "digest": "sha256:a85f6720e4b8dd959e94a2d2bbfda625937275871a85da52c2cc378c1b5f8831",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/room-server-v1.17.1/Heltec_v3_room_server-v1.17.1-d929643-merged.bin"
+   },
+   {
+    "name": "Heltec_v3_room_server-v1.17.1-d929643.bin",
+    "size": 1166016,
+    "digest": "sha256:1b4894c125c738568bbcb7e94760a627a35817d26d86bb65feb12318e6e80a68",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/room-server-v1.17.1/Heltec_v3_room_server-v1.17.1-d929643.bin"
+   },
+   {
+    "name": "Heltec_WSL3_room_server-v1.17.1-d929643-merged.bin",
+    "size": 1218544,
+    "digest": "sha256:706ee91c75230bdb232da70a8ddee959124159a8a8e969e74676c6108ae9a042",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/room-server-v1.17.1/Heltec_WSL3_room_server-v1.17.1-d929643-merged.bin"
+   },
+   {
+    "name": "Heltec_WSL3_room_server-v1.17.1-d929643.bin",
+    "size": 1153008,
+    "digest": "sha256:9bbc48e0df8ba8c7453f0e14ccd7ce22003d98cf44503af939f8e2bc25a59fab",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/room-server-v1.17.1/Heltec_WSL3_room_server-v1.17.1-d929643.bin"
+   },
+   {
+    "name": "LilyGo_T-Echo_Card_room_server-v1.17.1-d929643.uf2",
+    "size": 690176,
+    "digest": "sha256:bf588bf32d99c81c37540e475c83accefd15d76526dba51c8b4b294b2f4dc02a",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/room-server-v1.17.1/LilyGo_T-Echo_Card_room_server-v1.17.1-d929643.uf2"
+   },
+   {
+    "name": "LilyGo_T-Echo_Card_room_server-v1.17.1-d929643.zip",
+    "size": 345775,
+    "digest": "sha256:6c2dca9af244aa7bdf7c1b0601b47e1d23e0fa165e2f4291b488b3bbda1d7810",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/room-server-v1.17.1/LilyGo_T-Echo_Card_room_server-v1.17.1-d929643.zip"
+   },
+   {
+    "name": "LilyGo_T-Echo_room_server-v1.17.1-d929643.uf2",
+    "size": 739840,
+    "digest": "sha256:dc2280055531e4ecab7c907a6305aa4ffa4d4c51f6a93e4df69f8e9c93007a9f",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/room-server-v1.17.1/LilyGo_T-Echo_room_server-v1.17.1-d929643.uf2"
+   },
+   {
+    "name": "LilyGo_T-Echo_room_server-v1.17.1-d929643.zip",
+    "size": 370663,
+    "digest": "sha256:bf1673623bf683353a2314b1ef5c512203d49be0047d3a131d7469a5101299a8",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/room-server-v1.17.1/LilyGo_T-Echo_room_server-v1.17.1-d929643.zip"
+   },
+   {
+    "name": "PicoW_room_server-v1.17.1-d929643.bin",
+    "size": 498352,
+    "digest": "sha256:c7764e9016172475cd61573093829d3cf7b7f514a73c5e723bdc7a03a719a645",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/room-server-v1.17.1/PicoW_room_server-v1.17.1-d929643.bin"
+   },
+   {
+    "name": "PicoW_room_server-v1.17.1-d929643.uf2",
+    "size": 996864,
+    "digest": "sha256:a863bc2b7d8bef49beccf1ee42175604b857c1bb7ec263aec79d719513efb73a",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/room-server-v1.17.1/PicoW_room_server-v1.17.1-d929643.uf2"
+   },
+   {
+    "name": "RAK_4631_room_server-v1.17.1-d929643.uf2",
+    "size": 928256,
+    "digest": "sha256:acb4ad36415e5d9fa2106ed33c7a6421f31cb5397c628d5749ddd6617bf6308a",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/room-server-v1.17.1/RAK_4631_room_server-v1.17.1-d929643.uf2"
+   },
+   {
+    "name": "RAK_4631_room_server-v1.17.1-d929643.zip",
+    "size": 464821,
+    "digest": "sha256:6d963ccdc5df5bd11057daa74495a101441a81ad05f714a0dcdea0443b7a6c36",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/room-server-v1.17.1/RAK_4631_room_server-v1.17.1-d929643.zip"
+   },
+   {
+    "name": "Tbeam_SX1262_room_server-v1.17.1-d929643-merged.bin",
+    "size": 1262320,
+    "digest": "sha256:60d2427ec4ba0b60038a18a365b007f53ad8eea294fcd579a16f577ae56f3f25",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/room-server-v1.17.1/Tbeam_SX1262_room_server-v1.17.1-d929643-merged.bin"
+   },
+   {
+    "name": "Tbeam_SX1262_room_server-v1.17.1-d929643.bin",
+    "size": 1196784,
+    "digest": "sha256:b20a6fff78cec3a5bc5520e93047bc26de788f75967d2d8671b0448394e8fe29",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/room-server-v1.17.1/Tbeam_SX1262_room_server-v1.17.1-d929643.bin"
+   }
+  ]
+ },
+ {
+  "tag_name": "repeater-v1.17.1",
+  "name": "Repeater Firmware v1.17.1",
+  "prerelease": false,
+  "draft": false,
+  "published_at": "2026-08-14T13:32:04Z",
+  "body": "Release notes: https://blog.meshcore.io/2026/08/14/release-1-17-1\r\n",
+  "html_url": "https://github.com/meshcore-dev/MeshCore/releases/tag/repeater-v1.17.1",
+  "assets": [
+   {
+    "name": "Heltec_t114_repeater-v1.17.1-d929643.uf2",
+    "size": 855552,
+    "digest": "sha256:5c95ba682cdedee46fe716aae623984886533c18adce22b96db5b860be51b94e",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/repeater-v1.17.1/Heltec_t114_repeater-v1.17.1-d929643.uf2"
+   },
+   {
+    "name": "Heltec_t114_repeater-v1.17.1-d929643.zip",
+    "size": 428327,
+    "digest": "sha256:319fdb8a3099695d94ab021a09c95492bf8988a859139104cd2b6fe9ecaaa1d2",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/repeater-v1.17.1/Heltec_t114_repeater-v1.17.1-d929643.zip"
+   },
+   {
+    "name": "Heltec_t114_without_display_repeater-v1.17.1-d929643.uf2",
+    "size": 783360,
+    "digest": "sha256:05e465073a1216b2ffdbca42a2a0224b28d8621831a8e0f6a659192ecab70478",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/repeater-v1.17.1/Heltec_t114_without_display_repeater-v1.17.1-d929643.uf2"
+   },
+   {
+    "name": "Heltec_t114_without_display_repeater-v1.17.1-d929643.zip",
+    "size": 392287,
+    "digest": "sha256:6e34e32239a9f6620444be4f6ca7b3dfd0d164c5084ed831d1ee29d944c58daa",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/repeater-v1.17.1/Heltec_t114_without_display_repeater-v1.17.1-d929643.zip"
+   },
+   {
+    "name": "Heltec_v3_repeater-v1.17.1-d929643-merged.bin",
+    "size": 1236640,
+    "digest": "sha256:85aadf3f2a99e1af9d1988352c84ce8b36c584eb6deed01c75920be07631a18d",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/repeater-v1.17.1/Heltec_v3_repeater-v1.17.1-d929643-merged.bin"
+   },
+   {
+    "name": "Heltec_v3_repeater-v1.17.1-d929643.bin",
+    "size": 1171104,
+    "digest": "sha256:2f1ea7fc26934e637139010c51376bade7cbcc3dd11185cb99a057d19b872180",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/repeater-v1.17.1/Heltec_v3_repeater-v1.17.1-d929643.bin"
+   },
+   {
+    "name": "Heltec_WSL3_repeater-v1.17.1-d929643-merged.bin",
+    "size": 1223136,
+    "digest": "sha256:e5de66cc29534e00786285eb03fc5d49cc3ad3cef41ff925d20782fc6f7caefe",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/repeater-v1.17.1/Heltec_WSL3_repeater-v1.17.1-d929643-merged.bin"
+   },
+   {
+    "name": "Heltec_WSL3_repeater-v1.17.1-d929643.bin",
+    "size": 1157600,
+    "digest": "sha256:5a3bdf447c23afa08c492087dd2ddde5a1997107d69868567ad98001d725bc52",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/repeater-v1.17.1/Heltec_WSL3_repeater-v1.17.1-d929643.bin"
+   },
+   {
+    "name": "LilyGo_T-Echo_Card_repeater-v1.17.1-d929643.uf2",
+    "size": 705024,
+    "digest": "sha256:039c12bdc38b888032b53207d7706d78a9f73689e38a2f32a365d130a58fea37",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/repeater-v1.17.1/LilyGo_T-Echo_Card_repeater-v1.17.1-d929643.uf2"
+   },
+   {
+    "name": "LilyGo_T-Echo_Card_repeater-v1.17.1-d929643.zip",
+    "size": 353087,
+    "digest": "sha256:46c78eb6ce349925dff12afcdeeca4e4a8912a54f24dd80438ff0644f917d456",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/repeater-v1.17.1/LilyGo_T-Echo_Card_repeater-v1.17.1-d929643.zip"
+   },
+   {
+    "name": "LilyGo_T-Echo_repeater-v1.17.1-d929643.uf2",
+    "size": 751616,
+    "digest": "sha256:8b33ea7baf4f97cd845c6d8a4e10046e4b5aa7b750818edb1698ee0b9de08dff",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/repeater-v1.17.1/LilyGo_T-Echo_repeater-v1.17.1-d929643.uf2"
+   },
+   {
+    "name": "LilyGo_T-Echo_repeater-v1.17.1-d929643.zip",
+    "size": 376511,
+    "digest": "sha256:21ee01a8d4ef3d66f12598b950e3804c9717ddd982d0742ad33916774f0500a2",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/repeater-v1.17.1/LilyGo_T-Echo_repeater-v1.17.1-d929643.zip"
+   },
+   {
+    "name": "PicoW_repeater-v1.17.1-d929643.bin",
+    "size": 502336,
+    "digest": "sha256:e04bd01ac1a13801b0b9b97c9c5cabc912d5123142afe04893d64193b525bf41",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/repeater-v1.17.1/PicoW_repeater-v1.17.1-d929643.bin"
+   },
+   {
+    "name": "PicoW_repeater-v1.17.1-d929643.uf2",
+    "size": 1005056,
+    "digest": "sha256:525190055218a3040b6830e7090de59d2d0ebd4f8c96668fdd087f88958bae9f",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/repeater-v1.17.1/PicoW_repeater-v1.17.1-d929643.uf2"
+   },
+   {
+    "name": "RAK_4631_repeater-v1.17.1-d929643.uf2",
+    "size": 939520,
+    "digest": "sha256:0dc3523c6035e1e17716a2880422f0150e4b25862d75dc5c8c8e25f0ede82c63",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/repeater-v1.17.1/RAK_4631_repeater-v1.17.1-d929643.uf2"
+   },
+   {
+    "name": "RAK_4631_repeater-v1.17.1-d929643.zip",
+    "size": 470343,
+    "digest": "sha256:2b67deb327f8eedc9d878ec8ce094c110be30dea854d88db007527056dba4189",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/repeater-v1.17.1/RAK_4631_repeater-v1.17.1-d929643.zip"
+   },
+   {
+    "name": "Tbeam_SX1262_repeater-v1.17.1-d929643-merged.bin",
+    "size": 1273552,
+    "digest": "sha256:a2c62d258b7bd50bb40372b01e43ac222bda60a4de44bd61bac2d84b2d6d2655",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/repeater-v1.17.1/Tbeam_SX1262_repeater-v1.17.1-d929643-merged.bin"
+   },
+   {
+    "name": "Tbeam_SX1262_repeater-v1.17.1-d929643.bin",
+    "size": 1208016,
+    "digest": "sha256:993ce5460e231cee9c9420f3804f8fedf9d66d471023fd5fa5a58bfec249be1a",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/repeater-v1.17.1/Tbeam_SX1262_repeater-v1.17.1-d929643.bin"
+   }
+  ]
+ },
+ {
+  "tag_name": "companion-v1.17.1",
+  "name": "Companion Firmware v1.17.1",
+  "prerelease": false,
+  "draft": false,
+  "published_at": "2026-08-14T13:32:31Z",
+  "body": "Release notes: https://blog.meshcore.io/2026/08/14/release-1-17-1\r\n",
+  "html_url": "https://github.com/meshcore-dev/MeshCore/releases/tag/companion-v1.17.1",
+  "assets": [
+   {
+    "name": "Heltec_t114_companion_radio_ble-v1.17.1-d929643.uf2",
+    "size": 897024,
+    "digest": "sha256:5b7b8dd8d35182a7c4effee0e4be1c7ee230e1b54e6e2aa3083ab16209cdabd9",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.17.1/Heltec_t114_companion_radio_ble-v1.17.1-d929643.uf2"
+   },
+   {
+    "name": "Heltec_t114_companion_radio_ble-v1.17.1-d929643.zip",
+    "size": 449250,
+    "digest": "sha256:8de2497c861eca16ae002dbc0e92e40ffcc7b98b009edf95b0149aeabf4882bc",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.17.1/Heltec_t114_companion_radio_ble-v1.17.1-d929643.zip"
+   },
+   {
+    "name": "Heltec_t114_companion_radio_usb-v1.17.1-d929643.uf2",
+    "size": 885760,
+    "digest": "sha256:266d8a8a4eb9a1963723c7437816f35543ee79b821974917417cef16adbf62c5",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.17.1/Heltec_t114_companion_radio_usb-v1.17.1-d929643.uf2"
+   },
+   {
+    "name": "Heltec_t114_companion_radio_usb-v1.17.1-d929643.zip",
+    "size": 443523,
+    "digest": "sha256:4d137c79f54540763a8552e100fd2d121ae213bf7009973d3e9c302f914de9b0",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.17.1/Heltec_t114_companion_radio_usb-v1.17.1-d929643.zip"
+   },
+   {
+    "name": "Heltec_t114_without_display_companion_radio_ble-v1.17.1-d929643.uf2",
+    "size": 837120,
+    "digest": "sha256:02e8273992b3243d7d2cc700ebd9ae2b7bc0d9455437fdedc0eccabd493059f8",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.17.1/Heltec_t114_without_display_companion_radio_ble-v1.17.1-d929643.uf2"
+   },
+   {
+    "name": "Heltec_t114_without_display_companion_radio_ble-v1.17.1-d929643.zip",
+    "size": 419195,
+    "digest": "sha256:d1795150cb45d6a043ee7ae2fd8dfac62b7c05cf6cb17b76b0fac000e060305d",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.17.1/Heltec_t114_without_display_companion_radio_ble-v1.17.1-d929643.zip"
+   },
+   {
+    "name": "Heltec_t114_without_display_companion_radio_usb-v1.17.1-d929643.uf2",
+    "size": 825344,
+    "digest": "sha256:704b208809bcdd44e60a20e7177307dd57395ff27351a2096a2f6129cce70260",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.17.1/Heltec_t114_without_display_companion_radio_usb-v1.17.1-d929643.uf2"
+   },
+   {
+    "name": "Heltec_t114_without_display_companion_radio_usb-v1.17.1-d929643.zip",
+    "size": 413467,
+    "digest": "sha256:6f894a2c033937aa47678cb6ff10de6e6deac0be2238074b17a85e1c941faa4f",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.17.1/Heltec_t114_without_display_companion_radio_usb-v1.17.1-d929643.zip"
+   },
+   {
+    "name": "Heltec_v3_companion_radio_ble-v1.17.1-d929643-merged.bin",
+    "size": 1337376,
+    "digest": "sha256:21996badeaf469fa94d0696555e03dcacb7c330af343ca06bed4daca6be7390a",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.17.1/Heltec_v3_companion_radio_ble-v1.17.1-d929643-merged.bin"
+   },
+   {
+    "name": "Heltec_v3_companion_radio_ble-v1.17.1-d929643.bin",
+    "size": 1271840,
+    "digest": "sha256:a8e1d4f8a55130f30ee6636b0f5cf5012a9e2bebcfbe77253a3f1bca77f2c02d",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.17.1/Heltec_v3_companion_radio_ble-v1.17.1-d929643.bin"
+   },
+   {
+    "name": "Heltec_v3_companion_radio_usb-v1.17.1-d929643-merged.bin",
+    "size": 709536,
+    "digest": "sha256:d0b81a09e5f6c87f1ff096fae9a64b1db521e341be41a0228128111270e7d3d1",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.17.1/Heltec_v3_companion_radio_usb-v1.17.1-d929643-merged.bin"
+   },
+   {
+    "name": "Heltec_v3_companion_radio_usb-v1.17.1-d929643.bin",
+    "size": 644000,
+    "digest": "sha256:70395e76c4f0ea2ad2848e723fea91bacc2660ae6b76735d0490f9023ba7985f",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.17.1/Heltec_v3_companion_radio_usb-v1.17.1-d929643.bin"
+   },
+   {
+    "name": "Heltec_WSL3_companion_radio_ble-v1.17.1-d929643-merged.bin",
+    "size": 1317632,
+    "digest": "sha256:01e781ede73bc315f679894e09aea4f76c240ed8b9c21a0e4aa81a3786841250",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.17.1/Heltec_WSL3_companion_radio_ble-v1.17.1-d929643-merged.bin"
+   },
+   {
+    "name": "Heltec_WSL3_companion_radio_ble-v1.17.1-d929643.bin",
+    "size": 1252096,
+    "digest": "sha256:4aee4868bc7ce265d95d6f2b7adcc75b02a6ef105704f6c020f0e170b1c6380a",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.17.1/Heltec_WSL3_companion_radio_ble-v1.17.1-d929643.bin"
+   },
+   {
+    "name": "Heltec_WSL3_companion_radio_usb-v1.17.1-d929643-merged.bin",
+    "size": 690000,
+    "digest": "sha256:9e7e8a64164342c2e8affb53fe695cd741d66dfbd6c7c8d430872e4b247b564e",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.17.1/Heltec_WSL3_companion_radio_usb-v1.17.1-d929643-merged.bin"
+   },
+   {
+    "name": "Heltec_WSL3_companion_radio_usb-v1.17.1-d929643.bin",
+    "size": 624464,
+    "digest": "sha256:57376678f46da1a7dc4684e78364cb23ac1699e679676ec42c3e005a354c5a2e",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.17.1/Heltec_WSL3_companion_radio_usb-v1.17.1-d929643.bin"
+   },
+   {
+    "name": "LilyGo_T-Echo_Card_companion_radio_ble-v1.17.1-d929643.uf2",
+    "size": 766976,
+    "digest": "sha256:d89073a4a1afafc40b0d0cbf39735588414bfe52d147dee7baf355c32b32ccfa",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.17.1/LilyGo_T-Echo_Card_companion_radio_ble-v1.17.1-d929643.uf2"
+   },
+   {
+    "name": "LilyGo_T-Echo_Card_companion_radio_ble-v1.17.1-d929643.zip",
+    "size": 384183,
+    "digest": "sha256:907333fc4a0a9d3c54562712572d8d9fcf46abcb09442730f980541540389ddb",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.17.1/LilyGo_T-Echo_Card_companion_radio_ble-v1.17.1-d929643.zip"
+   },
+   {
+    "name": "LilyGo_T-Echo_Card_companion_radio_usb-v1.17.1-d929643.uf2",
+    "size": 755712,
+    "digest": "sha256:64b6856974e0d53896d01a23c7b19bf21553d3cac50427fda52559738d47d994",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.17.1/LilyGo_T-Echo_Card_companion_radio_usb-v1.17.1-d929643.uf2"
+   },
+   {
+    "name": "LilyGo_T-Echo_Card_companion_radio_usb-v1.17.1-d929643.zip",
+    "size": 378471,
+    "digest": "sha256:a69c284756274fc6bc18e0251504996df6a5f0bc5eba49c2c8d0c3cdfc6a9b78",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.17.1/LilyGo_T-Echo_Card_companion_radio_usb-v1.17.1-d929643.zip"
+   },
+   {
+    "name": "LilyGo_T-Echo_companion_radio_ble-v1.17.1-d929643.uf2",
+    "size": 807936,
+    "digest": "sha256:64357b1be4c7038813ed8a23f400234510bf0c541bc6dff4ceba4bf6916abafc",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.17.1/LilyGo_T-Echo_companion_radio_ble-v1.17.1-d929643.uf2"
+   },
+   {
+    "name": "LilyGo_T-Echo_companion_radio_ble-v1.17.1-d929643.zip",
+    "size": 404591,
+    "digest": "sha256:05ff42ead760c519c610684a69dde00e2437ca4b9c8e4b69df50e4c66493eb98",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.17.1/LilyGo_T-Echo_companion_radio_ble-v1.17.1-d929643.zip"
+   },
+   {
+    "name": "LilyGo_T-Echo_companion_radio_usb-v1.17.1-d929643.uf2",
+    "size": 796160,
+    "digest": "sha256:9739f8a126f73bb15771ed20cc0f490c9ca1bb49c751dbf8206ec1775cb0c7b3",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.17.1/LilyGo_T-Echo_companion_radio_usb-v1.17.1-d929643.uf2"
+   },
+   {
+    "name": "LilyGo_T-Echo_companion_radio_usb-v1.17.1-d929643.zip",
+    "size": 398878,
+    "digest": "sha256:f2efbf2d9dec98306b3f197fee88e3507425d78c2e8dfedee3be12b9d487d96b",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.17.1/LilyGo_T-Echo_companion_radio_usb-v1.17.1-d929643.zip"
+   },
+   {
+    "name": "PicoW_companion_radio_usb-v1.17.1-d929643.bin",
+    "size": 499480,
+    "digest": "sha256:2455aa0d5476b73a2216e33e0b232a34b769bb9f99a6331fdd307d63449c6064",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.17.1/PicoW_companion_radio_usb-v1.17.1-d929643.bin"
+   },
+   {
+    "name": "PicoW_companion_radio_usb-v1.17.1-d929643.uf2",
+    "size": 999424,
+    "digest": "sha256:067488aa85efb3e3c3a492fac1d0c22c80e8322c5271d08f988e084c36a194c8",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.17.1/PicoW_companion_radio_usb-v1.17.1-d929643.uf2"
+   },
+   {
+    "name": "RAK_4631_companion_radio_ble-v1.17.1-d929643.uf2",
+    "size": 988672,
+    "digest": "sha256:288a15bc6cd87791847ee246cb7f050da09b925749271f36b9cbb093354fcfc8",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.17.1/RAK_4631_companion_radio_ble-v1.17.1-d929643.uf2"
+   },
+   {
+    "name": "RAK_4631_companion_radio_ble-v1.17.1-d929643.zip",
+    "size": 494979,
+    "digest": "sha256:5c70f6d91a06163d3d01826d2304815d54896ee8159a4259a311a00058efb95a",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.17.1/RAK_4631_companion_radio_ble-v1.17.1-d929643.zip"
+   },
+   {
+    "name": "RAK_4631_companion_radio_usb-v1.17.1-d929643.uf2",
+    "size": 972800,
+    "digest": "sha256:24c485457af8324e003527a8332d373db699966e588d1ed1bd0f35cf678d79cf",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.17.1/RAK_4631_companion_radio_usb-v1.17.1-d929643.uf2"
+   },
+   {
+    "name": "RAK_4631_companion_radio_usb-v1.17.1-d929643.zip",
+    "size": 486962,
+    "digest": "sha256:9f1cfb62a7faab4367e0138d25541a8253618792091c871dfc991c7e62b239f9",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.17.1/RAK_4631_companion_radio_usb-v1.17.1-d929643.zip"
+   },
+   {
+    "name": "Tbeam_SX1262_companion_radio_ble-v1.17.1-d929643-merged.bin",
+    "size": 1543408,
+    "digest": "sha256:f8a4c4039cb70ad8b30a54081f740f12d204c410fff11d1d3a922b1ef69bf704",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.17.1/Tbeam_SX1262_companion_radio_ble-v1.17.1-d929643-merged.bin"
+   },
+   {
+    "name": "Tbeam_SX1262_companion_radio_ble-v1.17.1-d929643.bin",
+    "size": 1477872,
+    "digest": "sha256:0c703d79989f640e529ada943beca223bdc1512f9c8e0ccc52ce72d726b2dad2",
+    "browser_download_url": "https://github.com/meshcore-dev/MeshCore/releases/download/companion-v1.17.1/Tbeam_SX1262_companion_radio_ble-v1.17.1-d929643.bin"
+   }
+  ]
+ }
+]
