@@ -1,3 +1,9 @@
+# v0.7.3 — Apoie o projeto com QR Code do Pix
+
+- **Apoie o projeto: cartão Pix com QR Code** (#254). O bloco do Pix agora é um cartão com a marca Pix, o **QR Code** e a chave Pix embaixo. Aponte a câmera do aplicativo do seu banco para o QR Code, digite o valor e confira o nome do beneficiário antes de confirmar. Saíram o título "Chave Pix", o campo com a chave e o botão de copiar.
+- O QR Code é gerado pelo próprio aplicativo, a partir da chave da configuração assinada do projeto, sem valor definido. A chave embaixo dele continua selecionável, para quem preferir copiar.
+- Se o QR Code não puder ser gerado, o cartão mostra a marca e a chave, e o restante do aplicativo segue normal.
+
 # v0.7.2 — Atualização automática sem clique
 
 - **Atualização automática mais rápida, sem clique** (#252). No Windows, com a opção **Atualização automática** ligada, o aplicativo agora começa a baixar a versão nova assim que a encontra e instala logo que o pacote é conferido (tamanho e SHA-256). Antes, ele só agia no ciclo seguinte, até 30 segundos depois, e mais 30 segundos para instalar; nesse intervalo o botão do topo ficava em "Nova Versão" e pedia um clique.

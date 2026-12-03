@@ -23,7 +23,7 @@ teste de interface roda no Chrome do job Windows, junto com os demais `test_ui_*
 | `tests/test_support_pix.py` | CRC16, BR Code (incluindo o exemplo do manual do Banco Central), chaves, valores, matriz do QR Code |
 | `tests/test_support_signer.py` | Ferramenta de assinatura: geração e proteção da chave, assinar, verificar, recusas, linha de comando |
 | `tests/test_support_app.py` | Rotas da API local pelo `Handler` real, ponte de salvar PNG, textos e traduções da interface, ausência de rastreamento, exemplo e esquema publicados |
-| `scripts/test_ui_v0700.cjs` | Interface no Chrome: botão, modal, chave Pix, copiar a chave, links, indisponibilidade, foco, idiomas, tema claro, janela estreita |
+| `scripts/test_ui_v0700.cjs` | Interface no Chrome: botão, modal, cartão Pix (marca, QR Code, chave), matriz inválida, links, indisponibilidade, foco, idiomas, tema claro, janela estreita |
 
 ### Testes funcionais
 
@@ -144,7 +144,7 @@ chegar. Agora ele espera a seção Pix ficar visível.
 - [x] Rodar o CI no branch e conferir os quatro sistemas e os testes do Chrome
       (run 46928636676, 02/12/2026).
 - [ ] Abrir o executável gerado pelo CI e a tela **Apoie o projeto** (confirma o empacotamento).
-- [ ] Depois de criar a chave e publicar a configuração: copiar a chave Pix pela tela, colar no
+- [ ] Depois de criar a chave e publicar a configuração: ler o QR Code da tela com o
       aplicativo do banco e conferir o beneficiário **antes** de confirmar.
 - [ ] Clicar nos links na janela do aplicativo e conferir que abrem no navegador padrão.
 - [ ] Publicar de propósito, numa cópia de teste, um par adulterado e conferir que o

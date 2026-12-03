@@ -75,11 +75,12 @@ class Wiring(unittest.TestCase):
         self.assertIn("<b>Todos os aplicativos PT2VHF são 100% gratuitos, sem publicidade, assinaturas obrigatórias "
                       "ou limitações de funcionalidades.</b> <span>Sua contribuição voluntária ajuda a manter a "
                       "infraestrutura, os equipamentos de teste e o desenvolvimento de novas funcionalidades.</span>", dialog)
-        # #250: o Pix é só a chave e o botão de copiar. A chave nasce vazia: vem da configuração validada.
-        self.assertIn('<code id="supportPixKey" translate="no"></code>'
-                      '<button id="supportCopy" type="button">Copiar chave Pix</button>', dialog)
-        for removed in ("supportAmounts", "supportCustom", "supportQr", "supportPayload", "supportSavePng", "<canvas",
-                        "<input", "<textarea"):
+        # #254: o Pix é um cartão: marca, QR Code e a chave embaixo. QR e chave nascem vazios:
+        # vêm da configuração validada.
+        self.assertIn('<canvas id="supportQr" role="img" aria-label="QR Code Pix" hidden></canvas>'
+                      '<code id="supportPixKey" translate="no"></code></div>', dialog)
+        for removed in ("supportAmounts", "supportCustom", "supportPayload", "supportSavePng", "supportCopy",
+                        "supportPixTitle", "Copiar chave Pix", "<button id=\"supportGenerate", "<input", "<textarea"):
             self.assertNotIn(removed, dialog)
         self.assertNotIn("/api/support/pix", HTML)
         self.assertIn("<b>" + WARNING + "</b>", dialog)
