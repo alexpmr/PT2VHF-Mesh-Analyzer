@@ -387,7 +387,7 @@ class Service(unittest.TestCase):
         self.assertEqual(status["state"], "ok")
         self.assertTrue(status["methods"]["pix"]["enabled"])
         self.assertEqual(status["methods"]["pix"], {
-            "enabled": True, "merchant_name": "TESTE NAO USAR", "merchant_city": "BRASILIA", "currency": "BRL",
+            "enabled": True, "key": TEST_PIX_KEY, "merchant_name": "TESTE NAO USAR", "merchant_city": "BRASILIA", "currency": "BRL",
             "amounts": ["10.00", "25.00", "50.00", "100.00"], "min_amount": "1.00", "max_amount": "10000.00"})
         self.assertEqual(status["methods"]["github_sponsors"], {"enabled": True, "url": "https://github.com/sponsors/alexpmr"})
         self.assertEqual(status["methods"]["buy_me_a_coffee"], {"enabled": False})

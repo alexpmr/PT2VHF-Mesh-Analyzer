@@ -1,4 +1,4 @@
-# PT2VHF Mesh Analyzer — v0.7.0
+# PT2VHF Mesh Analyzer — v0.7.1
 
 **Projeto independente do MeshMonitor, por Alex, PT2VHF.** Aplicativo Windows 10/11, Linux e macOS, com banco SQLite próprio e conexões Meshtastic por USB/Serial, Bluetooth LE, TCP/Wi-Fi e MQTT.
 
@@ -16,7 +16,7 @@ O repositório GitHub mantém o código-fonte, testes e automações de compila�
 
 O PT2VHF Mesh Analyzer é **100% gratuito**, sem publicidade, sem assinatura e sem funções pagas, e vai continuar assim. Quem quiser pode contribuir voluntariamente pelo botão **♥ Apoie o projeto**, no topo do aplicativo (também em **Ajuda** e **Sobre**):
 
-- **Pix** — o QR Code e o Pix Copia e Cola são gerados no próprio aplicativo;
+- **Pix** — a tela mostra a chave Pix, com um botão para copiar;
 - **[Buy Me a Coffee](https://buymeacoffee.com/pt2vhf)** — contribuição internacional;
 - **[GitHub Sponsors](https://github.com/sponsors/alexpmr)** — contribuição avulsa ou recorrente.
 
@@ -40,9 +40,15 @@ Abra `http://localhost:8789` no próprio servidor. Rádio USB em servidor Linux:
 
 **Requisitos macOS:** macOS 13 Ventura ou superior. Abra o DMG e arraste **PT2VHF Mesh Analyzer** para **Aplicativos**. O app não é assinado/notarizado pela Apple: na primeira abertura, clique com o botão direito → **Abrir** (ou em Ajustes do Sistema → Privacidade e Segurança → **Abrir Mesmo Assim**). O macOS pede permissão de Bluetooth na primeira conexão BLE.
 
-**Requisitos Linux:** distribuição 64 bits com glibc 2.35+ (Ubuntu 22.04, Linux Mint 21, Debian 12, Fedora 36 ou mais novos) e um navegador. **Ubuntu / Linux Mint:** dê dois cliques no `.deb` ou use `sudo apt install ./PT2VHF-Mesh-Analyzer-v0.6.56-amd64.deb`; o atalho aparece no menu e o comando `pt2vhf-mesh-analyzer` fica disponível. Remover o pacote preserva seus dados. **Outras distribuições:** extraia o `.tar.gz` e execute `./PT2VHF-Mesh-Analyzer` (a interface abre no navegador padrão) ou `./instalar.sh` para criar o atalho no menu de aplicativos. Para rádio USB, o usuário deve pertencer ao grupo `dialout`.
+**Requisitos Linux:** distribuição 64 bits com glibc 2.35+ (Ubuntu 22.04, Linux Mint 21, Debian 12, Fedora 36 ou mais novos) e um navegador. **Ubuntu / Linux Mint:** dê dois cliques no `.deb` ou use `sudo apt install ./PT2VHF-Mesh-Analyzer-v0.6.56-amd64.deb`; o atalho aparece no menu e o comando `pt2vhf-mesh-analyzer` fica disponível. Remover o pacote preserva seus dados. **Outras distribuições:** extraia o `.tar.gz` e execute `./PT2VHF-Mesh-Analyzer` (a interface abre no navegador padrão) ou `./instalar.sh` para criar o atalho no menu de aplicativos. Para rádio USB, o usuário deve pertencer ao grupo `dialout`. **Como serviço (systemd) ou sem área de trabalho:** `pt2vhf-mesh-analyzer --headless --no-browser`.
 
 **Atualização:** no Windows, a atualização é feita pelo próprio aplicativo. No macOS e no Linux, o aplicativo avisa quando houver versão nova e o botão abre a página da release para baixar o pacote (no `.deb`, instale o novo por cima). No container, atualize a imagem.
+
+### Novidades da v0.7.1
+
+- **Apoie o projeto (#249, #250):** a tela ficou mais simples. O Pix é a marca e a chave, com o botão de copiar e o nome do beneficiário; saíram os valores, o "Gerar Pix" e o QR Code.
+- **Linux, correção (#247):** ao abrir, o aplicativo deixou de mostrar o erro falso "Não foi possível iniciar a janela desktop … Reinstale o aplicativo". No Linux ele abre no navegador padrão, de propósito.
+- **Correção (#247):** um pedido que não é HTTP (por exemplo, um navegador tentando HTTPS na porta do aplicativo) recebe "400" em vez de encher o terminal de mensagens de erro.
 
 ### Novidades da v0.7.0
 

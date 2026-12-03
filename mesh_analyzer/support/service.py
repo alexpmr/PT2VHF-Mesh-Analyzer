@@ -114,7 +114,7 @@ class SupportService:
                 if not method["enabled"]:
                     continue
                 if name == "pix":
-                    methods[name] = {"enabled": True, "merchant_name": method["merchant_name"],
+                    methods[name] = {"enabled": True, "key": method["key"], "merchant_name": method["merchant_name"],
                                      "merchant_city": method["merchant_city"],
                                      "currency": pix.CURRENCY,
                                      "amounts": [pix.format_amount(a) for a in method["amounts"]],

@@ -81,7 +81,7 @@ sobre pagamentos. Não há rastreamento, pixels ou analytics.
 | Fluxo | O que sai da máquina |
 |---|---|
 | Abrir a tela de apoio | Dois `GET` a `www.pt2vhf.com`, com `User-Agent: PT2VHF-Mesh-Analyzer/<versão>`. Sem cookies, sem identificador do aparelho. A hospedagem registra o IP e a hora, como em qualquer acesso web. |
-| Gerar Pix | Nada. O código e o QR Code são calculados localmente. |
+| Copiar a chave Pix | Nada. A chave vem da configuração assinada e a cópia acontece no aparelho. |
 | Pagar o Pix | Acontece no aplicativo do banco do usuário. O PT2VHF não participa. |
 | Abrir Buy Me a Coffee ou GitHub Sponsors | O navegador do usuário acessa o serviço, sob a política de privacidade dele. |
 
