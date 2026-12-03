@@ -97,6 +97,16 @@ const path=require('path');
   assert.equal(out.shape.intro.length,2,'introdução em duas frases');
   assert(out.shape.intro[0].startsWith('Todos os aplicativos PT2VHF são 100% gratuitos')&&out.shape.intro[1].startsWith('Sua contribuição voluntária'),JSON.stringify(out.shape.intro));
   assert.equal(out.shape.others,'Outras formas de contribuir');
+  // 2c) #249: marca Pix (imagem fornecida pelo mantenedor) antes da chave, sem distorção nem efeitos,
+  // com pelo menos 145 px de largura (manual da marca) e sobre fundo branco também no tema escuro.
+  out.mark=await page.evaluate(()=>{const m=$('supportPixMark');if(!m)return null;const r=m.getBoundingClientRect(),s=getComputedStyle(m);
+   return {tag:m.tagName,alt:m.alt,loaded:m.complete&&m.naturalWidth>0,width:r.width,ratio:Math.abs(r.width/r.height-m.naturalWidth/m.naturalHeight),
+    bg:s.backgroundColor,filter:s.filter,shadow:s.boxShadow,opacity:s.opacity,
+    before:!!(m.compareDocumentPosition($('supportPixKey'))&Node.DOCUMENT_POSITION_FOLLOWING)};});
+  assert(out.mark,'marca Pix na tela');
+  assert.deepEqual([out.mark.tag,out.mark.alt,out.mark.loaded,out.mark.before],['IMG','Pix',true,true],JSON.stringify(out.mark));
+  assert(out.mark.width>=145&&out.mark.ratio<0.02,'tamanho mínimo e proporção: '+JSON.stringify(out.mark));
+  assert.deepEqual([out.mark.bg,out.mark.filter,out.mark.shadow,out.mark.opacity],['rgb(255, 255, 255)','none','none','1']);
   // Aviso permanente do Pix.
   const WARNING='Antes de confirmar o Pix, confira o nome e os dados do beneficiário apresentados pelo seu banco.';
   assert.equal(await page.textContent('.supportWarning'),WARNING);
@@ -142,7 +152,7 @@ const path=require('path');
   await pixReady();
   out.hostile=await page.evaluate(()=>['supportBmc','supportSponsors'].map(id=>[$(id).hidden,$(id).getAttribute('href')]).concat([[$('supportLinks').hidden]]));
   assert.deepEqual(out.hostile,[[true,null],[true,null],[true]]);
-  assert.deepEqual(await page.evaluate(()=>[$('supportPixKey').textContent,$('supportBeneficiary').textContent,document.querySelectorAll('#supportPix img,#supportPix b b').length]),
+  assert.deepEqual(await page.evaluate(()=>[$('supportPixKey').textContent,$('supportBeneficiary').textContent,document.querySelectorAll('#supportPix img:not(#supportPixMark),#supportPix b b').length]),
    [HOSTILE_KEY,'<b>X</b> — BRASILIA',0],'dado recebido entra como texto puro');
   await close();
   for(const url of ['http://github.com/sponsors/alexpmr','https://user@github.com/sponsors/alexpmr','https://github.com:8443/sponsors/alexpmr','https://buymeacoffee.com/x?ref=1','https://GITHUB.com/sponsors/alexpmr','//github.com/sponsors/alexpmr'])
