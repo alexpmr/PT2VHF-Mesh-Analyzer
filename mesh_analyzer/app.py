@@ -170,6 +170,8 @@ class ReleaseMonitor:
             except Exception as exc:
                 self._error=net_reason(exc)[:200]
             self._at=time.time()
+            auto=getattr(self,"auto",None)
+            if auto:auto.wake()  # #252: consulta terminada, o OTA age na hora
             return self.status()
         finally:
             self._lock.release()
