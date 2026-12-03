@@ -72,9 +72,16 @@ class Wiring(unittest.TestCase):
         dialog = HTML[HTML.index('<div id="supportDialog"'):HTML.index('<div id="whatsNewDialog"')]
         self.assertIn('role="dialog" aria-modal="true" aria-labelledby="supportTitle"', dialog)
         self.assertIn(">PT2VHF Support</span></h2>", dialog)
-        self.assertIn("Todos os aplicativos PT2VHF são 100% gratuitos, sem publicidade, assinaturas obrigatórias "
-                      "ou limitações de funcionalidades. Sua contribuição voluntária ajuda a manter a "
-                      "infraestrutura, os equipamentos de teste e o desenvolvimento de novas funcionalidades.", dialog)
+        self.assertIn("<b>Todos os aplicativos PT2VHF são 100% gratuitos, sem publicidade, assinaturas obrigatórias "
+                      "ou limitações de funcionalidades.</b> <span>Sua contribuição voluntária ajuda a manter a "
+                      "infraestrutura, os equipamentos de teste e o desenvolvimento de novas funcionalidades.</span>", dialog)
+        # #250: o Pix é só a chave e o botão de copiar. A chave nasce vazia: vem da configuração validada.
+        self.assertIn('<code id="supportPixKey" translate="no"></code>'
+                      '<button id="supportCopy" type="button">Copiar chave Pix</button>', dialog)
+        for removed in ("supportAmounts", "supportCustom", "supportQr", "supportPayload", "supportSavePng", "<canvas",
+                        "<input", "<textarea"):
+            self.assertNotIn(removed, dialog)
+        self.assertNotIn("/api/support/pix", HTML)
         self.assertIn("<b>" + WARNING + "</b>", dialog)
         self.assertIn("Obrigado pelo apoio! 73 de PT2VHF", dialog)
         self.assertIn('href="https://www.pt2vhf.com" target="_blank" rel="noopener noreferrer"', dialog)
@@ -231,7 +238,8 @@ class Http(unittest.TestCase):
         status, body = self.call("GET", "/api/support/status")
         self.assertEqual(status, 200)
         self.assertTrue(body["available"])
-        self.assertNotIn("teste-nao-usar@example.invalid", json.dumps(body))
+        # #250: a tela mostra a chave Pix, então a situação a devolve (só na janela local).
+        self.assertEqual(body["methods"]["pix"]["key"], "teste-nao-usar@example.invalid")
         status, body = self.call("POST", "/api/support/pix", {"amount": "25,00"})
         self.assertEqual((status, body["amount"]), (200, "25.00"))
         self.assertIn("540525.00", body["payload"])

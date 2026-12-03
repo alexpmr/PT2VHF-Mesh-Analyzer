@@ -471,26 +471,17 @@ html[data-theme] #sourceSaveButton{background:#f3cf48!important;color:#17202a!im
 @media(prefers-reduced-motion:reduce){#supportButton .supportHeart{transition:none}}
 #supportDialog{position:fixed;inset:0;z-index:9913;display:none;align-items:center;justify-content:center;padding:16px;background:#040a11d6}
 #supportDialog.open{display:flex}
-#supportDialog .supportBox{width:min(580px,96vw);max-height:92vh;overflow:auto;background:var(--card,#192c37);color:var(--ink,#eff6f9);border:1px solid #708a99;border-radius:13px;box-shadow:0 20px 60px #000b;padding:22px}
+#supportDialog .supportBox{width:min(620px,96vw);max-height:92vh;overflow:auto;background:var(--card,#192c37);color:var(--ink,#eff6f9);border:1px solid #708a99;border-radius:13px;box-shadow:0 20px 60px #000b;padding:22px}
 #supportDialog h2{font-size:20px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
 #supportDialog h3{font-size:15px;margin:14px 0 6px}
 #supportDialog p{margin:6px 0;line-height:1.45}
-.supportAmounts{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
-.supportAmounts button{min-width:88px;font-weight:600}
-.supportAmounts button[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
-.supportRow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
-.supportRow input{width:120px}
-.supportPixResult{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start;margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:9px}
-.supportPixResult[hidden]{display:none}
-@media(max-width:540px){.supportPixResult{grid-template-columns:minmax(0,1fr)}}
-#supportQr{width:200px;height:200px;max-width:100%;background:#fff;border-radius:8px;image-rendering:pixelated}
-#supportPayload{width:100%;min-height:78px;font-family:Consolas,Menlo,monospace;font-size:11px;word-break:break-all;resize:vertical}
+#supportIntro b{display:block;font-size:15px}#supportIntro span{display:block;margin-top:4px;color:var(--muted)}#supportPix{--pix:#77b6a8;margin:14px 0 6px;padding:14px 16px 12px;border:1px solid var(--line);border-left:4px solid var(--pix);border-radius:10px;background:#77b6a80f}#supportDialog #supportPix h3{margin:0 0 12px;display:flex;align-items:center;gap:10px;font-size:16px}.supportKey{display:flex;flex-wrap:wrap;align-items:stretch;gap:10px;margin:0 0 6px}#supportPixKey{flex:1 1 220px;min-width:0;display:flex;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--control);color:var(--ink);font:600 16px/1.3 Consolas,Menlo,monospace;overflow-wrap:anywhere;user-select:all}#supportCopy{padding:10px 16px;font-weight:700;border-color:var(--pix)}#supportDialog #supportCopyStatus:empty{display:none}#supportDialog #supportPix .supportWarning{margin:10px 0 0}
 .supportWarning{border-left:3px solid var(--accent);padding:6px 10px;background:#e4b80018;border-radius:4px}
-.supportLinks{display:flex;flex-direction:column;gap:8px;margin:12px 0 4px}
+.supportLinks{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;margin:14px 0 4px}#supportDialog .supportLinks h3{grid-column:1/-1;margin:0}#supportDialog .supportLinks p{grid-column:1/-1;margin:0;font-size:12px}
 .supportLinks[hidden],.supportLink[hidden]{display:none}
-.supportLink{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;color:var(--ink);text-decoration:none;background:var(--control)}
+.supportLinkIcon{font-size:22px;line-height:1;width:28px;text-align:center}.supportLinkText{display:grid;gap:1px;min-width:0}.supportLinkText span{font-size:13px}.supportLink{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;color:var(--ink);text-decoration:none;background:var(--control)}
 .supportLink:hover,.supportLink:focus-visible{background:var(--hover)}
-.supportLink small{color:var(--muted);white-space:nowrap}
+.supportLink small{color:var(--muted)}
 .supportFooter{margin-top:14px;padding-top:10px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center}
 #supportDialog .actions{display:flex;justify-content:flex-end;margin-top:10px}
 #whatsNewDialog{position:fixed;inset:0;z-index:9914;display:none;align-items:center;justify-content:center;padding:16px;background:#040a11d6}
@@ -930,31 +921,12 @@ try {
 <div id="supportDialog" role="dialog" aria-modal="true" aria-labelledby="supportTitle" aria-describedby="supportIntro">
   <div class="supportBox">
     <h2 id="supportTitle"><span class="supportHeart" aria-hidden="true">♥</span><span translate="no">PT2VHF Support</span></h2>
-    <p id="supportIntro">Todos os aplicativos PT2VHF são 100% gratuitos, sem publicidade, assinaturas obrigatórias ou limitações de funcionalidades. Sua contribuição voluntária ajuda a manter a infraestrutura, os equipamentos de teste e o desenvolvimento de novas funcionalidades.</p>
+    <p id="supportIntro"><b>Todos os aplicativos PT2VHF são 100% gratuitos, sem publicidade, assinaturas obrigatórias ou limitações de funcionalidades.</b> <span>Sua contribuição voluntária ajuda a manter a infraestrutura, os equipamentos de teste e o desenvolvimento de novas funcionalidades.</span></p>
     <p id="supportStatus" class="muted" role="status" aria-live="polite"></p>
-    <section id="supportPix" hidden aria-labelledby="supportPixTitle">
-      <h3 id="supportPixTitle">Pix — contribuição em reais</h3>
-      <p>Escolha um valor para gerar o QR Code e o Pix Copia e Cola.</p>
-      <div id="supportAmounts" class="supportAmounts" role="group" aria-label="Valor da contribuição"></div>
-      <div class="supportRow"><label for="supportCustom">Outro valor (R$)</label><input id="supportCustom" type="text" inputmode="decimal" autocomplete="off" maxlength="9" placeholder="0,00"><button type="button" id="supportCustomGo">Gerar Pix</button><small id="supportRange" class="muted"></small></div>
-      <div id="supportPixResult" class="supportPixResult" hidden>
-        <canvas id="supportQr" width="200" height="200" role="img" aria-label="QR Code Pix"></canvas>
-        <div>
-          <p><b>Beneficiário esperado:</b> <span id="supportBeneficiary"></span></p>
-          <p><b>Valor:</b> <span id="supportAmountText"></span></p>
-          <label for="supportPayload">Pix Copia e Cola</label>
-          <textarea id="supportPayload" readonly rows="4" spellcheck="false"></textarea>
-          <div class="supportRow"><button type="button" id="supportCopy">Copiar código Pix</button><button type="button" id="supportSavePng">Salvar QR Code (PNG)</button></div>
-          <p id="supportCopyStatus" class="muted" role="status" aria-live="polite"></p>
-        </div>
-      </div>
-      <p>Como pagar: abra o aplicativo do seu banco, escolha Pix e leia o QR Code, ou cole o código em Pix Copia e Cola.</p>
-      <p class="supportWarning"><b>Antes de confirmar o Pix, confira o nome e os dados do beneficiário apresentados pelo seu banco.</b></p>
-      <p class="muted">O aplicativo nunca pede senha, token, código de autenticação ou dados de cartão, e não acompanha nem confirma pagamentos.</p>
-    </section>
-    <div id="supportLinks" class="supportLinks" hidden>
-      <a id="supportBmc" class="supportLink" hidden target="_blank" rel="noopener noreferrer"><span><span aria-hidden="true">☕ </span><b translate="no">Buy Me a Coffee</b> — <span>contribuição internacional</span></span><small></small></a>
-      <a id="supportSponsors" class="supportLink" hidden target="_blank" rel="noopener noreferrer"><span><span class="supportHeart" aria-hidden="true">♥ </span><b translate="no">GitHub Sponsors</b> — <span>contribuição avulsa ou recorrente</span></span><small></small></a>
+    <section id="supportPix" hidden aria-labelledby="supportPixTitle"><h3 id="supportPixTitle">Chave Pix</h3><div class="supportKey"><code id="supportPixKey" translate="no"></code><button id="supportCopy" type="button">Copiar chave Pix</button></div><p id="supportCopyStatus" class="muted" role="status" aria-live="polite"></p><p><b>Beneficiário esperado:</b> <span id="supportBeneficiary" translate="no"></span></p><p class="supportWarning"><b>Antes de confirmar o Pix, confira o nome e os dados do beneficiário apresentados pelo seu banco.</b></p></section>
+    <div id="supportLinks" class="supportLinks" hidden><h3>Outras formas de contribuir</h3>
+      <a id="supportBmc" class="supportLink" hidden target="_blank" rel="noopener noreferrer"><span class="supportLinkIcon" aria-hidden="true">☕</span><span class="supportLinkText"><b translate="no">Buy Me a Coffee</b><span>contribuição internacional</span><small></small></span></a>
+      <a id="supportSponsors" class="supportLink" hidden target="_blank" rel="noopener noreferrer"><span class="supportLinkIcon supportHeart" aria-hidden="true">♥</span><span class="supportLinkText"><b translate="no">GitHub Sponsors</b><span>contribuição avulsa ou recorrente</span><small></small></span></a>
       <p class="muted">Os links abrem no navegador padrão do sistema. O pagamento é feito no site do serviço, nunca dentro do aplicativo.</p>
     </div>
     <div class="supportFooter"><span>Obrigado pelo apoio! 73 de PT2VHF</span><a id="supportSite" href="https://www.pt2vhf.com" target="_blank" rel="noopener noreferrer">www.pt2vhf.com</a></div>
@@ -1106,7 +1078,7 @@ for(const [lang,extra] of Object.entries({"en": {"Atualizar automaticamente": "U
 // v0.6.68: detalhes da entrega da mensagem (#238).
 for(const [lang,extra] of Object.entries({"en":{"Detalhes da entrega":"Delivery details","Ver rota (traceroute)":"Show route (traceroute)","O Meshtastic informa só o último retransmissor (1 byte, pode coincidir em mais de um nó) e quantos saltos a mensagem deu. O caminho completo exige traceroute.":"Meshtastic only reports the last relay (1 byte, which may match more than one node) and how many hops the message took. The full path requires a traceroute."},"es":{"Detalhes da entrega":"Detalles de la entrega","Ver rota (traceroute)":"Ver ruta (traceroute)","O Meshtastic informa só o último retransmissor (1 byte, pode coincidir em mais de um nó) e quantos saltos a mensagem deu. O caminho completo exige traceroute.":"Meshtastic solo informa el último retransmisor (1 byte, puede coincidir con más de un nodo) y cuántos saltos dio el mensaje. La ruta completa requiere traceroute."}}))for(const [k,v] of Object.entries(extra))I18N[lang][k]=v;
 // PT2VHF Support: contribuições voluntárias.
-for(const [lang,extra] of Object.entries({"en":{"Apoie o projeto":"Support the project","Apoie o projeto: contribuição voluntária. O aplicativo é e continuará gratuito.":"Support the project: voluntary contribution. The app is and will remain free.","Todos os aplicativos PT2VHF são 100% gratuitos, sem publicidade, assinaturas obrigatórias ou limitações de funcionalidades. Sua contribuição voluntária ajuda a manter a infraestrutura, os equipamentos de teste e o desenvolvimento de novas funcionalidades.":"All PT2VHF applications are 100% free, with no advertising, mandatory subscriptions or feature limitations. Your voluntary contribution helps maintain the infrastructure, the test equipment and the development of new features.","Verificando os meios de contribuição...":"Checking the contribution methods...","Contribuições temporariamente indisponíveis. As demais funcionalidades permanecem operacionais.":"Contributions are temporarily unavailable. All other features remain operational.","Pix — contribuição em reais":"Pix — contribution in Brazilian reais","Escolha um valor para gerar o QR Code e o Pix Copia e Cola.":"Choose an amount to generate the QR code and the Pix copy-and-paste code.","Valor da contribuição":"Contribution amount","Outro valor (R$)":"Other amount (R$)","Gerar Pix":"Generate Pix","Valor livre":"Open amount","O valor é informado por você no aplicativo do banco":"You enter the amount in your banking app","Valor livre (informado por você no aplicativo do banco)":"Open amount (you enter it in your banking app)","Mínimo":"Minimum","máximo":"maximum","Beneficiário esperado:":"Expected recipient:","Valor:":"Amount:","Pix Copia e Cola":"Pix copy and paste","Copiar código Pix":"Copy Pix code","Salvar QR Code (PNG)":"Save QR code (PNG)","Como pagar: abra o aplicativo do seu banco, escolha Pix e leia o QR Code, ou cole o código em Pix Copia e Cola.":"How to pay: open your banking app, choose Pix and scan the QR code, or paste the code under Pix copy and paste.","Antes de confirmar o Pix, confira o nome e os dados do beneficiário apresentados pelo seu banco.":"Before confirming the Pix, check the recipient's name and details shown by your bank.","O aplicativo nunca pede senha, token, código de autenticação ou dados de cartão, e não acompanha nem confirma pagamentos.":"The app never asks for passwords, tokens, authentication codes or card details, and it does not track or confirm payments.","contribuição internacional":"international contribution","contribuição avulsa ou recorrente":"one-time or recurring contribution","Os links abrem no navegador padrão do sistema. O pagamento é feito no site do serviço, nunca dentro do aplicativo.":"Links open in your system's default browser. Payment happens on the service's website, never inside the app.","Obrigado pelo apoio! 73 de PT2VHF":"Thank you for your support! 73 de PT2VHF","Código Pix copiado. Copiar não confirma o pagamento: conclua no aplicativo do seu banco.":"Pix code copied. Copying does not confirm the payment: complete it in your banking app.","Não foi possível copiar. Selecione o código e copie manualmente.":"Could not copy. Select the code and copy it manually.","QR Code salvo.":"QR code saved.","Salvamento cancelado.":"Save cancelled.","Download do QR Code solicitado. Verifique a pasta de downloads.":"QR code download requested. Check your downloads folder.","Não foi possível salvar o QR Code.":"Could not save the QR code.","Informe um valor.":"Enter an amount.","Valor inválido.":"Invalid amount.","Valor fora da faixa permitida.":"Amount outside the allowed range.","O PT2VHF Mesh Analyzer é gratuito, sem publicidade e sem funções pagas. Se quiser, você pode contribuir voluntariamente com o projeto.":"PT2VHF Mesh Analyzer is free, with no advertising and no paid features. If you wish, you can contribute voluntarily to the project."},"es":{"Apoie o projeto":"Apoya el proyecto","Apoie o projeto: contribuição voluntária. O aplicativo é e continuará gratuito.":"Apoya el proyecto: contribución voluntaria. La aplicación es y seguirá siendo gratuita.","Todos os aplicativos PT2VHF são 100% gratuitos, sem publicidade, assinaturas obrigatórias ou limitações de funcionalidades. Sua contribuição voluntária ajuda a manter a infraestrutura, os equipamentos de teste e o desenvolvimento de novas funcionalidades.":"Todas las aplicaciones PT2VHF son 100% gratuitas, sin publicidad, suscripciones obligatorias ni limitaciones de funciones. Tu contribución voluntaria ayuda a mantener la infraestructura, los equipos de prueba y el desarrollo de nuevas funciones.","Verificando os meios de contribuição...":"Verificando los medios de contribución...","Contribuições temporariamente indisponíveis. As demais funcionalidades permanecem operacionais.":"Contribuciones temporalmente no disponibles. Las demás funciones siguen operativas.","Pix — contribuição em reais":"Pix — contribución en reales","Escolha um valor para gerar o QR Code e o Pix Copia e Cola.":"Elige un valor para generar el código QR y el Pix Copia y Pega.","Valor da contribuição":"Valor de la contribución","Outro valor (R$)":"Otro valor (R$)","Gerar Pix":"Generar Pix","Valor livre":"Valor libre","O valor é informado por você no aplicativo do banco":"Tú indicas el valor en la aplicación del banco","Valor livre (informado por você no aplicativo do banco)":"Valor libre (lo indicas tú en la aplicación del banco)","Mínimo":"Mínimo","máximo":"máximo","Beneficiário esperado:":"Beneficiario esperado:","Valor:":"Valor:","Pix Copia e Cola":"Pix Copia y Pega","Copiar código Pix":"Copiar código Pix","Salvar QR Code (PNG)":"Guardar código QR (PNG)","Como pagar: abra o aplicativo do seu banco, escolha Pix e leia o QR Code, ou cole o código em Pix Copia e Cola.":"Cómo pagar: abre la aplicación de tu banco, elige Pix y escanea el código QR, o pega el código en Pix Copia y Pega.","Antes de confirmar o Pix, confira o nome e os dados do beneficiário apresentados pelo seu banco.":"Antes de confirmar el Pix, verifica el nombre y los datos del beneficiario que muestra tu banco.","O aplicativo nunca pede senha, token, código de autenticação ou dados de cartão, e não acompanha nem confirma pagamentos.":"La aplicación nunca pide contraseñas, tokens, códigos de autenticación ni datos de tarjeta, y no sigue ni confirma pagos.","contribuição internacional":"contribución internacional","contribuição avulsa ou recorrente":"contribución única o recurrente","Os links abrem no navegador padrão do sistema. O pagamento é feito no site do serviço, nunca dentro do aplicativo.":"Los enlaces se abren en el navegador predeterminado del sistema. El pago se hace en el sitio del servicio, nunca dentro de la aplicación.","Obrigado pelo apoio! 73 de PT2VHF":"¡Gracias por el apoyo! 73 de PT2VHF","Código Pix copiado. Copiar não confirma o pagamento: conclua no aplicativo do seu banco.":"Código Pix copiado. Copiar no confirma el pago: complétalo en la aplicación de tu banco.","Não foi possível copiar. Selecione o código e copie manualmente.":"No se pudo copiar. Selecciona el código y cópialo manualmente.","QR Code salvo.":"Código QR guardado.","Salvamento cancelado.":"Guardado cancelado.","Download do QR Code solicitado. Verifique a pasta de downloads.":"Descarga del código QR solicitada. Revisa la carpeta de descargas.","Não foi possível salvar o QR Code.":"No se pudo guardar el código QR.","Informe um valor.":"Indica un valor.","Valor inválido.":"Valor no válido.","Valor fora da faixa permitida.":"Valor fuera del rango permitido.","O PT2VHF Mesh Analyzer é gratuito, sem publicidade e sem funções pagas. Se quiser, você pode contribuir voluntariamente com o projeto.":"PT2VHF Mesh Analyzer es gratuito, sin publicidad y sin funciones de pago. Si quieres, puedes contribuir voluntariamente con el proyecto."}}))for(const [k,v] of Object.entries(extra))I18N[lang][k]=v;
+for(const [lang,extra] of Object.entries({"en":{"Apoie o projeto":"Support the project","Apoie o projeto: contribuição voluntária. O aplicativo é e continuará gratuito.":"Support the project: voluntary contribution. The app is and will remain free.","Todos os aplicativos PT2VHF são 100% gratuitos, sem publicidade, assinaturas obrigatórias ou limitações de funcionalidades.":"All PT2VHF applications are 100% free, with no advertising, mandatory subscriptions or feature limitations.","Sua contribuição voluntária ajuda a manter a infraestrutura, os equipamentos de teste e o desenvolvimento de novas funcionalidades.":"Your voluntary contribution helps maintain the infrastructure, the test equipment and the development of new features.","Verificando os meios de contribuição...":"Checking the contribution methods...","Contribuições temporariamente indisponíveis. As demais funcionalidades permanecem operacionais.":"Contributions are temporarily unavailable. All other features remain operational.","Mínimo":"Minimum","máximo":"maximum","Beneficiário esperado:":"Expected recipient:","Antes de confirmar o Pix, confira o nome e os dados do beneficiário apresentados pelo seu banco.":"Before confirming the Pix, check the recipient's name and details shown by your bank.","contribuição internacional":"international contribution","contribuição avulsa ou recorrente":"one-time or recurring contribution","Os links abrem no navegador padrão do sistema. O pagamento é feito no site do serviço, nunca dentro do aplicativo.":"Links open in your system's default browser. Payment happens on the service's website, never inside the app.","Obrigado pelo apoio! 73 de PT2VHF":"Thank you for your support! 73 de PT2VHF","O PT2VHF Mesh Analyzer é gratuito, sem publicidade e sem funções pagas. Se quiser, você pode contribuir voluntariamente com o projeto.":"PT2VHF Mesh Analyzer is free, with no advertising and no paid features. If you wish, you can contribute voluntarily to the project.","Outras formas de contribuir":"Other ways to contribute","Chave Pix":"Pix key","Copiar chave Pix":"Copy Pix key","Chave Pix copiada. Cole no aplicativo do seu banco, na opção Pix.":"Pix key copied. Paste it in your banking app, under Pix.","Não foi possível copiar. Selecione a chave e copie manualmente.":"Could not copy. Select the key and copy it manually."},"es":{"Apoie o projeto":"Apoya el proyecto","Apoie o projeto: contribuição voluntária. O aplicativo é e continuará gratuito.":"Apoya el proyecto: contribución voluntaria. La aplicación es y seguirá siendo gratuita.","Todos os aplicativos PT2VHF são 100% gratuitos, sem publicidade, assinaturas obrigatórias ou limitações de funcionalidades.":"Todas las aplicaciones PT2VHF son 100% gratuitas, sin publicidad, suscripciones obligatorias ni limitaciones de funciones.","Sua contribuição voluntária ajuda a manter a infraestrutura, os equipamentos de teste e o desenvolvimento de novas funcionalidades.":"Tu contribución voluntaria ayuda a mantener la infraestructura, los equipos de prueba y el desarrollo de nuevas funciones.","Verificando os meios de contribuição...":"Verificando los medios de contribución...","Contribuições temporariamente indisponíveis. As demais funcionalidades permanecem operacionais.":"Contribuciones temporalmente no disponibles. Las demás funciones siguen operativas.","Mínimo":"Mínimo","máximo":"máximo","Beneficiário esperado:":"Beneficiario esperado:","Antes de confirmar o Pix, confira o nome e os dados do beneficiário apresentados pelo seu banco.":"Antes de confirmar el Pix, verifica el nombre y los datos del beneficiario que muestra tu banco.","contribuição internacional":"contribución internacional","contribuição avulsa ou recorrente":"contribución única o recurrente","Os links abrem no navegador padrão do sistema. O pagamento é feito no site do serviço, nunca dentro do aplicativo.":"Los enlaces se abren en el navegador predeterminado del sistema. El pago se hace en el sitio del servicio, nunca dentro de la aplicación.","Obrigado pelo apoio! 73 de PT2VHF":"¡Gracias por el apoyo! 73 de PT2VHF","O PT2VHF Mesh Analyzer é gratuito, sem publicidade e sem funções pagas. Se quiser, você pode contribuir voluntariamente com o projeto.":"PT2VHF Mesh Analyzer es gratuito, sin publicidad y sin funciones de pago. Si quieres, puedes contribuir voluntariamente con el proyecto.","Outras formas de contribuir":"Otras formas de contribuir","Chave Pix":"Clave Pix","Copiar chave Pix":"Copiar clave Pix","Chave Pix copiada. Cole no aplicativo do seu banco, na opção Pix.":"Clave Pix copiada. Pégala en la aplicación de tu banco, en la opción Pix.","Não foi possível copiar. Selecione a chave e copie manualmente.":"No se pudo copiar. Selecciona la clave y cópiala manualmente."}}))for(const [k,v] of Object.entries(extra))I18N[lang][k]=v;
 const LANGS=['pt','en','es'];
 let uiLang=LANGS.includes(document.documentElement.lang)?document.documentElement.lang:'pt';
 const i18nText=new WeakMap(),i18nAttrs=new WeakMap(),I18N_ATTRS=['placeholder','title','aria-label'];
@@ -1257,10 +1229,7 @@ $('whatsNewDialog').addEventListener('keydown',e=>{
 // Os meios vêm de /api/support/status, que só devolve o que passou pela assinatura Ed25519.
 const SUPPORT_HOSTS={github_sponsors:['github.com'],buy_me_a_coffee:['buymeacoffee.com','www.buymeacoffee.com']};
 const SUPPORT_UNAVAILABLE='Contribuições temporariamente indisponíveis. As demais funcionalidades permanecem operacionais.';
-let supportPix=null,supportPoll=null,supportTries=0,supportOpener=null;
-function supportMoney(value){
- return new Intl.NumberFormat({pt:'pt-BR',en:'en-US',es:'es-ES'}[uiLang]||'pt-BR',{style:'currency',currency:'BRL'}).format(Number(value));
-}
+let supportKey='',supportPoll=null,supportTries=0,supportOpener=null;
 function supportSafeUrl(method,url){
  // Segunda conferência, além da do backend: https, sem usuário/porta e servidor exato.
  try{
@@ -1273,18 +1242,12 @@ function supportDialogOpen(){return $('supportDialog').classList.contains('open'
 function renderSupport(s){
  const pix=s.methods&&s.methods.pix,usable=s.available===true;
  $('supportStatus').textContent=s.state==='loading'?'Verificando os meios de contribuição...':(usable?'':SUPPORT_UNAVAILABLE);
- $('supportPix').hidden=!(usable&&pix&&pix.enabled===true);
- if(!$('supportPix').hidden){
-  const box=$('supportAmounts');box.textContent='';
-  for(const amount of pix.amounts){
-   const b=document.createElement('button');b.type='button';b.dataset.amount=amount;
-   b.textContent=supportMoney(amount);b.setAttribute('aria-pressed','false');box.appendChild(b);
-  }
-  const free=document.createElement('button');free.type='button';free.dataset.free='1';
-  free.textContent='Valor livre';free.title='O valor é informado por você no aplicativo do banco';
-  free.setAttribute('aria-pressed','false');box.appendChild(free);
-  $('supportRange').textContent=t('Mínimo')+' '+supportMoney(pix.min_amount)+' · '+t('máximo')+' '+supportMoney(pix.max_amount);
- }
+ // A chave vem da configuração assinada e entra na tela só como texto.
+ supportKey=usable&&pix&&pix.enabled===true&&typeof pix.key==='string'?pix.key:'';
+ $('supportPix').hidden=!supportKey;
+ $('supportPixKey').textContent=supportKey;
+ $('supportBeneficiary').textContent=supportKey?pix.merchant_name+' — '+pix.merchant_city:'';
+ $('supportCopyStatus').textContent='';
  let anyLink=false;
  for(const [id,method] of [['supportBmc','buy_me_a_coffee'],['supportSponsors','github_sponsors']]){
   const entry=s.methods&&s.methods[method],link=$(id);
@@ -1296,8 +1259,7 @@ function renderSupport(s){
  $('supportLinks').hidden=!anyLink;
 }
 function resetSupportPix(){
- supportPix=null;$('supportPixResult').hidden=true;$('supportPayload').value='';
- $('supportCopyStatus').textContent='';$('supportBeneficiary').textContent='';$('supportAmountText').textContent='';
+ supportKey='';$('supportPixKey').textContent='';$('supportBeneficiary').textContent='';$('supportCopyStatus').textContent='';
 }
 async function loadSupport(){
  clearTimeout(supportPoll);
@@ -1310,7 +1272,7 @@ async function loadSupport(){
 function openSupport(){
  if(supportDialogOpen())return;
  supportOpener=document.activeElement;supportTries=0;
- resetSupportPix();$('supportCustom').value='';
+ resetSupportPix();
  renderSupport({state:'loading',available:false,methods:{}});
  $('supportDialog').classList.add('open');$('supportClose').focus();
  loadSupport();
@@ -1320,56 +1282,16 @@ function closeSupport(){
  if(supportOpener&&document.contains(supportOpener))supportOpener.focus();
  supportOpener=null;
 }
-function drawSupportQr(rows){
- const canvas=$('supportQr'),quiet=4,total=rows.length+quiet*2,scale=Math.max(2,Math.floor(480/total));
- canvas.width=canvas.height=total*scale;
- const ctx=canvas.getContext('2d');
- ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#000000';
- rows.forEach((row,r)=>{for(let c=0;c<row.length;c++)if(row[c]==='1')ctx.fillRect((c+quiet)*scale,(r+quiet)*scale,scale,scale);});
-}
-async function supportGenerate(amount,button){
- // amount null = valor livre. O valor vai só para o backend local; nada é enviado ao site PT2VHF.
- resetSupportPix();
- for(const b of $('supportAmounts').querySelectorAll('button'))b.setAttribute('aria-pressed','false');
- if(amount===''){$('supportStatus').textContent='Informe um valor.';$('supportCustom').focus();return;}
- try{
-  const r=await api('/api/support/pix',{amount});
-  if(!supportDialogOpen())return;
-  supportPix=r;$('supportStatus').textContent='';
-  if(button)button.setAttribute('aria-pressed','true');
-  $('supportBeneficiary').textContent=r.merchant_name+' — '+r.merchant_city;
-  $('supportAmountText').textContent=r.amount?supportMoney(r.amount):t('Valor livre (informado por você no aplicativo do banco)');
-  $('supportPayload').value=r.payload;
-  drawSupportQr(r.qr);$('supportPixResult').hidden=false;
- }catch(e){$('supportStatus').textContent=e.message||SUPPORT_UNAVAILABLE;}
-}
 async function supportCopy(){
- if(!supportPix)return;
- // A cópia sai sempre do código recebido do backend, não do que estiver no campo.
- const text=supportPix.payload;
- if($('supportPayload').value!==text)$('supportPayload').value=text;
+ if(!supportKey)return;
+ // A cópia sai sempre da chave recebida do backend, não do texto que estiver na tela.
+ const text=supportKey,shown=$('supportPixKey');
+ if(shown.textContent!==text)shown.textContent=text;
  let copied=false;
  try{await navigator.clipboard.writeText(text);copied=true;}
- catch(e){try{$('supportPayload').select();copied=document.execCommand('copy');}catch(_){copied=false;}}
- $('supportCopyStatus').textContent=copied?'Código Pix copiado. Copiar não confirma o pagamento: conclua no aplicativo do seu banco.':
-  'Não foi possível copiar. Selecione o código e copie manualmente.';
-}
-async function supportSavePng(){
- if(!supportPix)return;
- const name='PT2VHF-Pix-QRCode.png';
- try{
-  const blob=await new Promise(resolve=>$('supportQr').toBlob(resolve,'image/png'));
-  if(!blob)throw new Error('png');
-  if(window.pywebview&&window.pywebview.api&&typeof window.pywebview.api.save_png==='function'){
-   const result=await window.pywebview.api.save_png(await pdfBlobToBase64(blob),name);
-   $('supportCopyStatus').textContent=result&&result.saved===true?'QR Code salvo.':'Salvamento cancelado.';
-  }else{
-   const url=URL.createObjectURL(blob),link=document.createElement('a');
-   link.href=url;link.download=name;link.style.display='none';document.body.appendChild(link);link.click();link.remove();
-   setTimeout(()=>URL.revokeObjectURL(url),30000);
-   $('supportCopyStatus').textContent='Download do QR Code solicitado. Verifique a pasta de downloads.';
-  }
- }catch(e){$('supportCopyStatus').textContent='Não foi possível salvar o QR Code.';}
+ catch(e){try{const range=document.createRange(),picked=getSelection();range.selectNodeContents(shown);picked.removeAllRanges();picked.addRange(range);copied=document.execCommand('copy');}catch(_){copied=false;}}
+ $('supportCopyStatus').textContent=copied?'Chave Pix copiada. Cole no aplicativo do seu banco, na opção Pix.':
+  'Não foi possível copiar. Selecione a chave e copie manualmente.';
 }
 async function supportOpenLink(event){
  // No navegador, o próprio link abre em nova aba. Na janela do aplicativo, quem abre é o
@@ -1396,14 +1318,7 @@ $('supportDialog').addEventListener('keydown',e=>{
  if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
  else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
 });
-$('supportAmounts').addEventListener('click',e=>{
- const b=e.target.closest('button');
- if(b)supportGenerate(b.dataset.free==='1'?null:b.dataset.amount,b);
-});
-$('supportCustomGo').onclick=()=>supportGenerate($('supportCustom').value.trim(),null);
-$('supportCustom').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('supportCustomGo').click();}});
 $('supportCopy').onclick=supportCopy;
-$('supportSavePng').onclick=supportSavePng;
 for(const id of ['supportBmc','supportSponsors'])$(id).addEventListener('click',supportOpenLink);
 
 function notify(txt,isError=false){txt=t(String(txt));const t_=$('toast');t_.textContent=txt;t_.style.display='block';t_.style.borderColor=isError?'#f48c8c':'#679ab8';clearTimeout(window._toastTimer);window._toastTimer=setTimeout(()=>t_.style.display='none',5600);}

@@ -30,7 +30,7 @@ A ordem importa: o aplicativo precisa conhecer a chave antes de existir algo ass
    reais e conferidos. Exemplo de preenchimento em [`support.example.json`](support.example.json).
 4. **Assinar** (`sign`) e conferir (`verify`).
 5. **Publicar** os dois arquivos, como descrito abaixo.
-6. **Conferir no aplicativo**: abrir a tela, gerar um Pix, ler o QR Code no aplicativo do
+6. **Conferir no aplicativo**: abrir a tela, copiar a chave Pix, colar no aplicativo do
    banco e verificar o nome do beneficiário **sem concluir o pagamento** (ou concluir com um
    valor mínimo, por decisão sua).
 

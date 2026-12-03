@@ -16,7 +16,7 @@ O repositório GitHub mantém o código-fonte, testes e automações de compila�
 
 O PT2VHF Mesh Analyzer é **100% gratuito**, sem publicidade, sem assinatura e sem funções pagas, e vai continuar assim. Quem quiser pode contribuir voluntariamente pelo botão **♥ Apoie o projeto**, no topo do aplicativo (também em **Ajuda** e **Sobre**):
 
-- **Pix** — o QR Code e o Pix Copia e Cola são gerados no próprio aplicativo;
+- **Pix** — a tela mostra a chave Pix, com um botão para copiar;
 - **[Buy Me a Coffee](https://buymeacoffee.com/pt2vhf)** — contribuição internacional;
 - **[GitHub Sponsors](https://github.com/sponsors/alexpmr)** — contribuição avulsa ou recorrente.
 
@@ -46,6 +46,7 @@ Abra `http://localhost:8789` no próprio servidor. Rádio USB em servidor Linux:
 
 ### Novidades da v0.7.1
 
+- **Apoie o projeto (#249, #250):** a tela ficou mais simples. O Pix é só a chave, com o botão de copiar e o nome do beneficiário; saíram os valores, o "Gerar Pix" e o QR Code.
 - **Linux, correção (#247):** ao abrir, o aplicativo deixou de mostrar o erro falso "Não foi possível iniciar a janela desktop … Reinstale o aplicativo". No Linux ele abre no navegador padrão, de propósito.
 - **Correção (#247):** um pedido que não é HTTP (por exemplo, um navegador tentando HTTPS na porta do aplicativo) recebe "400" em vez de encher o terminal de mensagens de erro.
 
