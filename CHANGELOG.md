@@ -1,3 +1,9 @@
+# v0.7.2 — Atualização automática sem clique
+
+- **Atualização automática mais rápida, sem clique** (#252). No Windows, com a opção **Atualização automática** ligada, o aplicativo agora começa a baixar a versão nova assim que a encontra e instala logo que o pacote é conferido (tamanho e SHA-256). Antes, ele só agia no ciclo seguinte, até 30 segundos depois, e mais 30 segundos para instalar; nesse intervalo o botão do topo ficava em "Nova Versão" e pedia um clique.
+- **Botão do topo:** enquanto a atualização automática está agindo, o botão mostra "Atualizando..." em vez de "Nova Versão". Clicar em "Atualizado" continua consultando o site na hora; se houver versão nova, a instalação segue sozinha.
+- O aplicativo consulta o site a cada 15 minutos (ajustável em Configurações). A instalação continua esperando operações em andamento terminarem, como gravação de firmware ou o Mesh Gateway ativo.
+
 # v0.7.1 — Tela de apoio mais simples e correções no Linux
 
 - **Apoie o projeto: tela mais simples** (#249, #250). O Pix agora é a marca Pix e a **chave Pix**, com o botão **Copiar chave Pix** e o nome do beneficiário para conferir no banco. Saíram os valores sugeridos, o "Gerar Pix", o QR Code e o Pix Copia e Cola, que deixavam a tela confusa e davam erro ao gerar. A introdução ficou mais curta e os outros meios (Buy Me a Coffee, GitHub Sponsors) aparecem lado a lado. A chave continua vindo da configuração conferida por assinatura digital.
