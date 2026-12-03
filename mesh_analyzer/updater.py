@@ -526,6 +526,7 @@ class AutoUpdater:
     atua no Windows empacotado; Linux, macOS e container continuam com o aviso.
     """
     TICK_S = 30
+    DOWNLOAD_POLL_S = 2   # #252: com o download em curso, instala logo que ele termina
 
     def __init__(self, manager, monitor, enabled, busy_reason, direct, shutdown=None, clock=time.time):
         self.manager = manager
@@ -540,6 +541,7 @@ class AutoUpdater:
         self._detail = ""
         self._started = None
         self._stop = threading.Event()
+        self._wake = threading.Event()
         self._thread = None
         self.import_runner_failure()
 
@@ -661,10 +663,18 @@ class AutoUpdater:
 
     def stop(self):
         self._stop.set()
+        self._wake.set()
+
+    def wake(self):
+        """#252: o monitor chama ao terminar uma consulta; age na hora, sem esperar o ciclo."""
+        self._wake.set()
 
     def _loop(self):
-        # Dá tempo para a primeira verificação no site e para a tela de abertura.
-        while not self._stop.wait(self.TICK_S):
+        while True:
+            self._wake.wait(self.DOWNLOAD_POLL_S if self._state == "downloading" else self.TICK_S)
+            self._wake.clear()
+            if self._stop.is_set():
+                return
             try:
                 self.tick()
             except Exception as exc:

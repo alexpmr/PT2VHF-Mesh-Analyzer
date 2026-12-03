@@ -4456,7 +4456,7 @@ function updateVersionState(info){
  else if(!info.checked_at&&info.check_updates===false){label='Verificar versão';}
  else if(!info.checked_at){btn.classList.add('waiting');label='Verificando...';}
  else if(info.available&&autoUpdateHandles(info)&&info.auto.state==='deferred'){btn.classList.add('available');label='Instala ao ficar livre';}
- else if(info.available&&autoUpdateHandles(info)&&['downloading','installing'].includes(info.auto.state)){btn.classList.add('waiting');label='Atualizando...';}
+ else if(info.available&&autoUpdateHandles(info)&&['idle','downloading','installing'].includes(info.auto.state)){btn.classList.add('waiting');label='Atualizando...';}
  else if(info.available){btn.classList.add('available');label='Nova Versão';}
  else{btn.classList.add('latest');label='Atualizado';}
  btn.textContent=label;
