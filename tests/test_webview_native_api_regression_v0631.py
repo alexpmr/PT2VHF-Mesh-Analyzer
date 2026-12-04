@@ -29,7 +29,9 @@ class NativeBridgeSafetyTests(unittest.TestCase):
         # v0.6.40 (#166): save_backup também é só um método; o perfil é privado.
         # #198: diagnóstico .zip; #227: backup da configuração do rádio (.json).
         # PT2VHF Support: save_png salva o QR Code Pix, também só um método.
-        self.assertEqual(exposed, ["save_backup", "save_diagnostic", "save_pdf", "save_png", "save_radio_backup"])
+        # #256: toggle_fullscreen (botão Apresentação) também é só um método; o estado é privado.
+        self.assertEqual(exposed, ["save_backup", "save_diagnostic", "save_pdf", "save_png", "save_radio_backup",
+                                   "toggle_fullscreen"])
         self.assertTrue(all(callable(getattr(bridge, name)) for name in exposed))
 
     def test_desktop_window_reference_is_private(self):

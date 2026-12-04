@@ -304,22 +304,26 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
     surveys_running=[0]
     surveys_lock=threading.Lock()
     def busy_reason():
-        """#230: a atualização automática espera estas operações terminarem."""
+        """#230/#261: só a gravação de firmware adia a atualização automática (interromper pode inutilizar o rádio)."""
         if firmware_service and firmware_service[0].busy():
             return "gravação de firmware em andamento"
+        return None
+    def interrupted_work():
+        """#261: o que a atualização interrompe sem esperar; vai para o update.log."""
+        work=[]
         try:
             if bridge and bridge.status().get("running"):
-                return "Mesh Gateway ativo"
+                work.append("Mesh Gateway ativo")
         except Exception:
             pass
         if surveys_running[0]:
-            return "análise de cobertura em andamento"
+            work.append("análise de cobertura em andamento")
         try:
             if any(r.get("state") in ("sending","awaiting_reply") for r in sources.queries.status()):
-                return "rádio enviando consultas"
+                work.append("rádio enviando consultas")
         except Exception:
             pass
-        return None
+        return work
     terrain_tiles=[]
     def coverage_tiles():
         # Análise de cobertura: os mesmos tiles de relevo (e o mesmo cache em disco) do survey.
@@ -1055,6 +1059,7 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                 LOG.exception("Falha no POST %s",path)
                 self._error("Falha interna: "+type(exc).__name__,500)
     Handler.busy_reason=staticmethod(busy_reason)
+    Handler.interrupted_work=staticmethod(interrupted_work)
     return Handler
 
 
@@ -1236,6 +1241,7 @@ def run(host="127.0.0.1", port=8789, launch_browser=None, database=None,
         auto_updater=AutoUpdater(updater,updates,
             enabled=lambda:db.system_settings()["auto_update"],
             busy_reason=handler.busy_reason,
+            interrupts=handler.interrupted_work,
             direct=lambda:bool(getattr(sys,"frozen",False)) and os.name=="nt" and not in_container(),
             shutdown=request_shutdown)
         updates.auto=auto_updater

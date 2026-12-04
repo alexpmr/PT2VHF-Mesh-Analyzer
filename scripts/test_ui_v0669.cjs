@@ -92,7 +92,12 @@ const PASSWORD='radio-na-serra-2026';
   assert.deepEqual(out.guestNav,{map:true,messages:true,nodes:true,traffic:false,stats:false,automations:false,mapToolsBtn:false,settings:false,help:false,about:false});
   assert.equal(await guest.evaluate(()=>document.querySelector('meta[name="pt2vhf-csrf"]').content),'','visitante sem sessão não recebe token');
   // PT2VHF Support: a tela de apoio é só da janela local (abre o navegador deste computador).
-  assert.equal(await guest.isVisible('#supportButton'),false,'visitante não vê o botão Apoie o projeto');
+  // #258: o visitante vê o botão; ele abre a página oficial de apoio, sem a tela de apoio deste computador.
+  assert.equal(await guest.isVisible('#supportButton'),true,'visitante vê o botão Apoie o projeto');
+  await guest.evaluate(()=>{window.open=(...a)=>{window._opened=a;return null;};});
+  await guest.click('#supportButton');
+  assert.deepEqual(await guest.evaluate(()=>window._opened),['https://www.pt2vhf.com/support','_blank','noopener,noreferrer']);
+  assert.equal(await guest.evaluate(()=>$('supportDialog').classList.contains('open')),false,'a tela de apoio não abre pela rede');
   // As novidades da versão são da janela local. Para o visitante a consulta nem vai ao servidor
   // e a janela abria vazia, com o título "Novidades da versão undefined".
   // (Num navegador automatizado o app não dispara a consulta sozinho: fecha o aviso inicial, como o usuário faria.)
@@ -135,7 +140,7 @@ const PASSWORD='radio-na-serra-2026';
   out.memberNav=await nav();
   assert.deepEqual(out.memberNav,{map:true,messages:true,nodes:true,traffic:true,stats:false,automations:false,mapToolsBtn:false,settings:false,help:false,about:false});
   assert.equal(await guest.isVisible('#remoteLogout'),true);
-  assert.equal(await guest.isVisible('#supportButton'),false,'com senha, o botão Apoie o projeto continua só na janela local');
+  assert.equal(await guest.isVisible('#supportButton'),true,'com senha, o botão Apoie o projeto continua visível');
   assert.equal(await guest.isVisible('#remoteLogin'),false);
   const cookies=await context.cookies(LAN);
   const cookie=cookies.find(c=>c.name==='pt2vhf_session');

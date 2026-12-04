@@ -1,3 +1,10 @@
+# v0.7.5 — Botão Apresentação, atualização com prioridade e correção do apelido
+
+- **Botão Apresentação (tela cheia)** (#256). Na barra do mapa, entre **Enquadrar** e **Atualizar**, o botão **Apresentação** deixa o aplicativo em tela cheia, como o F11 do navegador. Funciona na janela do aplicativo e no acesso pela rede. Para sair, tecle Esc ou clique no mesmo botão.
+- **Correção: "Token de segurança inválido" ao dar um apelido** (#262). O erro aparecia quando a página tinha ficado aberta enquanto o aplicativo reiniciava (depois de uma atualização, por exemplo). Agora a página obtém o token novo sozinha e repete o envio; o usuário não vê o erro. Vale para todos os envios: apelidos, mensagens, configurações, relatórios em PDF e restauração de backup.
+- **Atualização automática tem prioridade** (#261). Só a **gravação de firmware** adia a instalação de uma versão nova. Consultas ao rádio, o Mesh Gateway e a análise de cobertura não seguram mais a atualização: o aplicativo instala, reinicia e o `update.log` anota o que estava em andamento. As consultas que estavam na fila naquele momento não são retomadas depois do reinício.
+- **Apoie o projeto no acesso pela rede** (#258). O botão **Apoie o projeto** agora aparece também para quem abre o Mesh Analyzer por outro computador ou celular, mesmo sem entrar com a senha. Ali ele abre a página oficial de apoio em www.pt2vhf.com; a tela de apoio completa continua só na janela do computador onde o aplicativo está instalado.
+
 # v0.7.4 — Enlaces RF e MQTT separados no mapa e atualização automática sem espera
 
 - **Mapa: Enlaces RF e Enlaces MQTT separados no menu Ver** (#260). No lugar de uma opção só, o menu Ver tem **Enlaces RF** e **Enlaces MQTT**, cada uma com o próprio contador. Dá para esconder as linhas que vieram pela internet e ficar só com as recebidas por rádio, ou o contrário. A escolha fica guardada. Em Configurações → Mapa, "Mostrar linhas" continua ligando e desligando as duas.
