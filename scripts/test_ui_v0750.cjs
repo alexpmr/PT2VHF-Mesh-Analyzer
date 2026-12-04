@@ -51,8 +51,14 @@ const path=require('path');
   await page.keyboard.press('Escape');
   const withDialog=await page.evaluate(()=>[$('supportDialog').classList.contains('open'),$('mapPresent').getAttribute('aria-pressed')]);
   assert.deepEqual(withDialog,[false,'true']);
-  await page.keyboard.press('Escape');
-  await page.waitForFunction(()=>$('mapPresent').getAttribute('aria-pressed')==='false');
+  // Cada Esc fecha um diálogo que ainda esteja aberto (no primeiro uso há o de boas-vindas); o seguinte sai da tela cheia.
+  let pressed='true';
+  for(let i=0;i<5&&pressed==='true';i++){
+   await page.keyboard.press('Escape');await page.waitForTimeout(150);
+   pressed=await page.evaluate(()=>$('mapPresent').getAttribute('aria-pressed'));
+  }
+  assert.equal(pressed,'false','Esc sai da tela cheia na janela do aplicativo');
+  assert.equal(await page.evaluate(()=>document.querySelectorAll('.open[role=dialog]').length),0);
   // #262: token vencido (o aplicativo reiniciou com a página aberta) é trocado sem erro para o usuário.
   const t=await page.evaluate(async()=>{
    delete window.pywebview;
