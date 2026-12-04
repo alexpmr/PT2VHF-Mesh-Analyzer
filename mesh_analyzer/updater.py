@@ -527,6 +527,7 @@ class AutoUpdater:
     """
     TICK_S = 30
     DOWNLOAD_POLL_S = 2   # #252: com o download em curso, instala logo que ele termina
+    SOON = ("downloading", "deferred")   # #252: falta pouco; adiado instala assim que ficar livre
 
     def __init__(self, manager, monitor, enabled, busy_reason, direct, shutdown=None, clock=time.time):
         self.manager = manager
@@ -600,10 +601,18 @@ class AutoUpdater:
             out["retry_at"] = float(failed.get("at") or 0) + RETRY_FAIL_S
         return out
 
+    def note(self, text):
+        """#252: uma linha no update.log, para saber depois o que o OTA fez e por quê."""
+        self.manager._record_update_error("ota", text)
+
     def _set(self, state, detail=""):
+        detail = str(detail or "")[:200]
         with self._lock:
+            changed = (state, detail) != (self._state, self._detail)
             self._state = state
-            self._detail = str(detail or "")[:200]
+            self._detail = detail
+        if changed:
+            self.note("estado " + state + (": " + detail if detail else ""))
 
     def tick(self):
         if not self.enabled():
@@ -671,7 +680,7 @@ class AutoUpdater:
 
     def _loop(self):
         while True:
-            self._wake.wait(self.DOWNLOAD_POLL_S if self._state == "downloading" else self.TICK_S)
+            self._wake.wait(self.DOWNLOAD_POLL_S if self._state in self.SOON else self.TICK_S)
             self._wake.clear()
             if self._stop.is_set():
                 return
