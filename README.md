@@ -46,6 +46,7 @@ Abra `http://localhost:8789` no próprio servidor. Rádio USB em servidor Linux:
 
 ### Novidades da v0.7.4
 
+- **Mapa (#260):** o menu Ver separa **Enlaces RF** e **Enlaces MQTT**, e a legenda mostra a linha contínua (RF) e a tracejada (MQTT).
 - **Atualização automática (#252):** no Windows, a versão nova é instalada assim que o rádio fica livre, sem a espera de 30 segundos, e o `update.log` registra cada consulta ao site e cada etapa da atualização.
 
 ### Novidades da v0.7.3

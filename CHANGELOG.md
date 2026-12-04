@@ -1,5 +1,7 @@
-# v0.7.4 — Atualização automática sem espera
+# v0.7.4 — Enlaces RF e MQTT separados no mapa e atualização automática sem espera
 
+- **Mapa: Enlaces RF e Enlaces MQTT separados no menu Ver** (#260). No lugar de uma opção só, o menu Ver tem **Enlaces RF** e **Enlaces MQTT**, cada uma com o próprio contador. Dá para esconder as linhas que vieram pela internet e ficar só com as recebidas por rádio, ou o contrário. A escolha fica guardada. Em Configurações → Mapa, "Mostrar linhas" continua ligando e desligando as duas.
+- **Legenda do mapa.** A legenda agora mostra as duas linhas: **contínua = Enlace RF** e **tracejada = Enlace MQTT**, nas cores escolhidas em Configurações → Mapa.
 - **Atualização automática (Windows): instala assim que o rádio fica livre** (#252). Quando a versão nova terminava de baixar no momento em que o aplicativo enviava uma consulta a um nó, a instalação era adiada e só era tentada de novo 30 segundos depois. Agora o aplicativo confere a cada 2 segundos e instala logo que a consulta termina.
 - **Registro da atualização.** O arquivo `update.log` passa a anotar cada consulta ao site (versão encontrada ou erro) e cada etapa da atualização automática, com o motivo quando a instalação é adiada. Ajuda a entender por que uma atualização demorou.
 - **Busca por versão nova mais resistente.** Um erro passageiro ao ler as configurações não interrompe mais a busca periódica; o aplicativo anota o erro e tenta de novo em um minuto.

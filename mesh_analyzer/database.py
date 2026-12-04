@@ -430,7 +430,7 @@ class Database:
         allowed={
             "mapWindow","mapMinObservations","mapBrightness","mapTerrainMaxSetting",
             "mapRfColor","mapRfWidth","mapInternetColor","mapInternetWidth",
-            "mapShowLinksSetting","mapShowNodesSetting","mapShowWaypointsSetting","mapHeatmap","mapShowNamesSetting",
+            "mapShowLinksSetting","showMapMqttLinks","mapShowNodesSetting","mapShowWaypointsSetting","mapHeatmap","mapShowNamesSetting",
             "mapIdentifiedOnly","mapAutoZoom","soundEnabled","soundTheme","soundVolume",
             "soundDensity","soundMinInterval","soundMaxVoices","soundRouting","soundMessages",
             "soundAlerts","soundStereo","mapAnimateNodes","mapHighlightSource","mapHighlightRelay",
