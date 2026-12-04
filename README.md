@@ -1,4 +1,4 @@
-# PT2VHF Mesh Analyzer — v0.7.4
+# PT2VHF Mesh Analyzer — v0.7.5
 
 **Projeto independente do MeshMonitor, por Alex, PT2VHF.** Aplicativo Windows 10/11, Linux e macOS, com banco SQLite próprio e conexões Meshtastic por USB/Serial, Bluetooth LE, TCP/Wi-Fi e MQTT.
 
@@ -43,6 +43,13 @@ Abra `http://localhost:8789` no próprio servidor. Rádio USB em servidor Linux:
 **Requisitos Linux:** distribuição 64 bits com glibc 2.35+ (Ubuntu 22.04, Linux Mint 21, Debian 12, Fedora 36 ou mais novos) e um navegador. **Ubuntu / Linux Mint:** dê dois cliques no `.deb` ou use `sudo apt install ./PT2VHF-Mesh-Analyzer-v0.6.56-amd64.deb`; o atalho aparece no menu e o comando `pt2vhf-mesh-analyzer` fica disponível. Remover o pacote preserva seus dados. **Outras distribuições:** extraia o `.tar.gz` e execute `./PT2VHF-Mesh-Analyzer` (a interface abre no navegador padrão) ou `./instalar.sh` para criar o atalho no menu de aplicativos. Para rádio USB, o usuário deve pertencer ao grupo `dialout`. **Como serviço (systemd) ou sem área de trabalho:** `pt2vhf-mesh-analyzer --headless --no-browser`.
 
 **Atualização:** no Windows, a atualização é feita pelo próprio aplicativo. No macOS e no Linux, o aplicativo avisa quando houver versão nova e o botão abre a página da release para baixar o pacote (no `.deb`, instale o novo por cima). No container, atualize a imagem.
+
+### Novidades da v0.7.5
+
+- **Apresentação (#256):** botão de tela cheia na barra do mapa, entre Enquadrar e Atualizar, na janela do aplicativo e no acesso pela rede.
+- **Apelido (#262):** corrigido o erro "Token de segurança inválido" em páginas abertas desde antes de o aplicativo reiniciar.
+- **Atualização automática (#261):** só a gravação de firmware adia a instalação de uma versão nova.
+- **Apoio (#258):** o botão Apoie o projeto aparece também no acesso pela rede e leva à página oficial.
 
 ### Novidades da v0.7.4
 

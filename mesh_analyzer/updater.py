@@ -520,8 +520,8 @@ class AutoUpdater:
     """#230: OTA automático no padrão do SDR Tool.
 
     Com a opção ligada (padrão), baixa a versão nova do site oficial, confere
-    tamanho e SHA-256, fecha, instala e reabre sozinho. Enquanto houver operação
-    em andamento, a instalação fica adiada ("instala ao ficar livre"). Depois de
+    tamanho e SHA-256, fecha, instala e reabre sozinho. Só a gravação de firmware
+    adia a instalação ("instala ao ficar livre", #261). Depois de
     uma falha, espera RETRY_FAIL_S antes de tentar a mesma versão de novo. Só
     atua no Windows empacotado; Linux, macOS e container continuam com o aviso.
     """
@@ -529,11 +529,13 @@ class AutoUpdater:
     DOWNLOAD_POLL_S = 2   # #252: com o download em curso, instala logo que ele termina
     SOON = ("downloading", "deferred")   # #252: falta pouco; adiado instala assim que ficar livre
 
-    def __init__(self, manager, monitor, enabled, busy_reason, direct, shutdown=None, clock=time.time):
+    def __init__(self, manager, monitor, enabled, busy_reason, direct, shutdown=None, clock=time.time,
+                 interrupts=None):
         self.manager = manager
         self.monitor = monitor
         self.enabled = enabled
         self.busy_reason = busy_reason
+        self.interrupts = interrupts   # #261: o que a instalação interrompe, só para o log
         self.direct = direct
         self.shutdown = shutdown
         self.clock = clock
@@ -646,6 +648,12 @@ class AutoUpdater:
         if phase == "verified":
             if busy:
                 return self._set("deferred", busy)
+            try:
+                work = self.interrupts() if self.interrupts else []
+            except Exception:
+                work = []
+            if work:
+                self.note("instalando com tarefas em andamento: " + ", ".join(work))
             try:
                 self.manager.launch()
             except Exception as exc:

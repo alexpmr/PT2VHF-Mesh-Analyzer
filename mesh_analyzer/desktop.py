@@ -50,6 +50,15 @@ class PDFExportBridge:
         # can crash the new instance during the automatic updater restart.
         self._window = None
         self._profile = profile
+        self._fullscreen = False
+
+    def toggle_fullscreen(self) -> dict:
+        """#256: botão Apresentação. A janela ocupa a tela inteira, como F11 no navegador."""
+        if self._window is None:
+            raise RuntimeError("Janela nativa não disponível")
+        self._window.toggle_fullscreen()
+        self._fullscreen = not self._fullscreen
+        return {"fullscreen": self._fullscreen}
 
     def save_backup(self, file_name: str) -> dict:
         """#166: copia um backup já gerado em backups/ para o local escolhido."""
