@@ -1,3 +1,9 @@
+# v0.7.4 — Atualização automática sem espera
+
+- **Atualização automática (Windows): instala assim que o rádio fica livre** (#252). Quando a versão nova terminava de baixar no momento em que o aplicativo enviava uma consulta a um nó, a instalação era adiada e só era tentada de novo 30 segundos depois. Agora o aplicativo confere a cada 2 segundos e instala logo que a consulta termina.
+- **Registro da atualização.** O arquivo `update.log` passa a anotar cada consulta ao site (versão encontrada ou erro) e cada etapa da atualização automática, com o motivo quando a instalação é adiada. Ajuda a entender por que uma atualização demorou.
+- **Busca por versão nova mais resistente.** Um erro passageiro ao ler as configurações não interrompe mais a busca periódica; o aplicativo anota o erro e tenta de novo em um minuto.
+
 # v0.7.3 — Apoie o projeto com QR Code do Pix
 
 - **Apoie o projeto: cartão Pix com QR Code** (#254). O bloco do Pix agora é um cartão com a marca Pix, o **QR Code** e a chave Pix embaixo. Aponte a câmera do aplicativo do seu banco para o QR Code, digite o valor e confira o nome do beneficiário antes de confirmar. Saíram o título "Chave Pix", o campo com a chave e o botão de copiar.
