@@ -170,11 +170,18 @@ class ReleaseMonitor:
             except Exception as exc:
                 self._error=net_reason(exc)[:200]
             self._at=time.time()
+            self._note("consulta ao site: "+("erro: "+self._error if self._error else
+                "versão "+str(self._result.get("latest"))+(" disponível" if self._result.get("available") else ", sem novidade")))
             auto=getattr(self,"auto",None)
             if auto:auto.wake()  # #252: consulta terminada, o OTA age na hora
             return self.status()
         finally:
             self._lock.release()
+
+    def _note(self,text):
+        # #252: cada consulta fica no update.log, pelo atualizador automático.
+        note=getattr(getattr(self,"auto",None),"note",None)
+        if note:note(text)
 
     def status(self):
         settings=self.db.system_settings()
@@ -197,20 +204,30 @@ class ReleaseMonitor:
 
     def _loop(self):
         while not self._stop.is_set():
-            settings=self.db.system_settings()
-            if settings.get("check_updates",True) is False:
-                # Busca automática desligada (igual ao SDR Tool 1.0.10): só "Verificar agora"
-                # consulta o site. Religar acorda este laço pelas Configurações.
+            try:
+                self._step()
+            except Exception as exc:
+                # #252: um erro passageiro (ex.: banco ocupado) não pode encerrar a consulta periódica.
+                LOG.exception("Falha na consulta periódica de atualização")
+                self._note("consulta periódica: erro "+type(exc).__name__+": "+str(exc)[:160])
                 self._wake.wait(60)
                 self._wake.clear()
-                continue
-            delay=max(0,(self._at+settings["update_minutes"]*60)-time.time()) if self._at else 1
-            self._wake.wait(delay)
+
+    def _step(self):
+        settings=self.db.system_settings()
+        if settings.get("check_updates",True) is False:
+            # Busca automática desligada (igual ao SDR Tool 1.0.10): só "Verificar agora"
+            # consulta o site. Religar acorda este laço pelas Configurações.
+            self._wake.wait(60)
             self._wake.clear()
-            if self._stop.is_set():break
-            settings=self.db.system_settings()
-            due=not self._at or time.time()-self._at>=settings["update_minutes"]*60
-            if due and settings.get("check_updates",True) is not False:self.check(force=True)
+            return
+        delay=max(0,(self._at+settings["update_minutes"]*60)-time.time()) if self._at else 1
+        self._wake.wait(delay)
+        self._wake.clear()
+        if self._stop.is_set():return
+        settings=self.db.system_settings()
+        due=not self._at or time.time()-self._at>=settings["update_minutes"]*60
+        if due and settings.get("check_updates",True) is not False:self.check(force=True)
 
 
 def view_source(path):
