@@ -9,6 +9,9 @@ on:
 permissions:
   contents: write
   packages: write
+# #1: o app abre no idioma do sistema na primeira vez; os testes de interface conferem rótulos em português.
+env:
+  PT2VHF_LANGUAGE: pt
 jobs:
   package-win10-win11:
     runs-on: windows-2022

@@ -1077,6 +1077,12 @@ def desktop_failed(exc, address, open_browser, platform=None):
         if not open_browser:webbrowser.open(address)
     return linux
 
+def first_run_language(db):
+    """Instalação nova abre no idioma do sistema, ou em inglês (#1); quem já usa o app mantém o seu."""
+    if db.created:
+        from . import os_language
+        db.set_system_settings({"language": os_language.system_language()})
+
 def run(host="127.0.0.1", port=8789, launch_browser=None, database=None,
         desktop=True):
     """A private loopback backend serves the desktop WebView2 window."""
@@ -1086,6 +1092,7 @@ def run(host="127.0.0.1", port=8789, launch_browser=None, database=None,
     db=Database(database or (data/"mesh-analyzer.sqlite3"))
     if restored:db.log("Restauração de backup: "+restored.get("status",""),
                        "info" if restored.get("status")=="applied" else "error")
+    first_run_language(db)
     db.recover_node_roles()
     drivers=SourceManager(db)
     updates=ReleaseMonitor(db)
