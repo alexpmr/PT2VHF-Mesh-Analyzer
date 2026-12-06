@@ -1,3 +1,9 @@
+# v0.7.6 — Idioma no cabeçalho e seis idiomas novos
+
+- **Idioma no cabeçalho** (#1). No canto superior direito, um botão com a bandeira e o nome do idioma abre a lista de idiomas, como no PT2VHF APRS Client. A escolha é gravada igual a Configurações → Sistema → Idioma. No acesso pela rede, a escolha do visitante fica só no navegador dele.
+- **Seis idiomas novos** (#1): alemão (Deutsch), francês (Français), italiano (Italiano), polonês (Polski), malaio (Bahasa Melayu) e turco (Türkçe), além de português, inglês e espanhol. A interface inteira está traduzida, e também a página de entrada do acesso pela rede e os avisos. Se faltar alguma frase, ela aparece em inglês. As traduções foram feitas com ajuda de IA; correções de quem fala esses idiomas são bem-vindas na issue #1.
+- Ainda em português em todos os idiomas: alguns textos montados na hora (por exemplo "desconectado") e as notas destas Novidades.
+
 # v0.7.5 — Botão Apresentação, atualização com prioridade e correção do apelido
 
 - **Botão Apresentação (tela cheia)** (#256). Na barra do mapa, entre **Enquadrar** e **Atualizar**, o botão **Apresentação** deixa o aplicativo em tela cheia, como o F11 do navegador. Funciona na janela do aplicativo e no acesso pela rede. Para sair, tecle Esc ou clique no mesmo botão.
