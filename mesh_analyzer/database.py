@@ -36,6 +36,8 @@ class Database:
     def __init__(self, path: Path | str):
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        # Banco novo = instalação nova (#1): só ela recebe o idioma do sistema no primeiro uso.
+        self.created = not (self.path.exists() and self.path.stat().st_size > 0)
         self._lock = threading.RLock()
         self._db = sqlite3.connect(str(self.path), check_same_thread=False, timeout=15)
         self._db.row_factory = sqlite3.Row
