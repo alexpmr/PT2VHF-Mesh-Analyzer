@@ -432,7 +432,7 @@ class Language(Base):
         self.db.set_system_settings({"language": "es"})
         self.assertEqual(self.db.system_settings()["language"], "es")
         with self.assertRaises(ValueError):
-            self.db.set_system_settings({"language": "fr"})
+            self.db.set_system_settings({"language": "xx"})
 
     def test_dictionaries_cover_the_main_interface(self):
         html = (Path(__file__).resolve().parents[1] / "mesh_analyzer" / "ui.html").read_text(encoding="utf-8")

@@ -7,6 +7,8 @@ from mesh_analyzer.database import Database
 
 ROOT = Path(__file__).resolve().parents[1]
 HTML = (ROOT / "mesh_analyzer" / "ui.html").read_text(encoding="utf-8")
+# Inglês e espanhol, sem os dicionários dos idiomas novos (uma linha "I18N.xx={...};" cada).
+EN_ES = "\n".join(line for line in HTML.split("\n") if not line.startswith("I18N."))
 
 
 class VerMenuTests(unittest.TestCase):
@@ -39,7 +41,7 @@ class LegendTests(unittest.TestCase):
 
     def test_legend_is_translated_to_english_and_spanish(self):
         for text in (self.RF, self.MQTT):
-            self.assertEqual(HTML.count('"' + text + '":"'), 2, text)
+            self.assertEqual(EN_ES.count('"' + text + '":"'), 2, text)
 
 
 class PreferenceTests(unittest.TestCase):

@@ -66,6 +66,15 @@ const path=require('path');
    $('langCurrent').click();const m=$('langMenu').getBoundingClientRect();$('langCurrent').click();
    return {sameRow:b.top<logo.bottom,right:innerWidth-b.right<40,menuInside:m.left>=0&&m.right<=innerWidth};});
   assert.deepEqual(spot,{sameRow:true,right:true,menuInside:true});
+  // Idiomas novos: nove no menu, que cabe na tela; o alemão traduz a navegação; todos cobrem o inglês.
+  await page.click('#langCurrent');
+  await page.click('.langOption[data-lang="de"]');
+  await page.waitForFunction(()=>document.documentElement.lang==='de');
+  const more=await page.evaluate(()=>{$('langCurrent').click();const m=$('langMenu').getBoundingClientRect();$('langCurrent').click();
+   return {count:document.querySelectorAll('.langOption').length,menuInside:m.bottom<=innerHeight,
+    nav:document.querySelector('.navbtn[data-view="settings"]').textContent.trim(),label:$('langCurrent').textContent.trim(),
+    missing:['de','fr','it','pl','ms','tr'].map(l=>Object.keys(I18N.en).filter(k=>!(k.trim() in I18N[l])).length)};});
+  assert.deepEqual(more,{count:9,menuInside:true,nav:'Einstellungen',label:'Deutsch▾',missing:[0,0,0,0,0,0]});
   // Tela estreita: só a bandeira, com o nome no título.
   await page.setViewportSize({width:700,height:800});
   const narrow=await page.evaluate(()=>({label:getComputedStyle(document.querySelector('#langCurrent .langLabel')).display,

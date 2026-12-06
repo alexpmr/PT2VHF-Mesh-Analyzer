@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 SOURCE_TYPES = {"serial", "tcp", "ble", "mqtt"}
+LANGUAGES = ("pt", "en", "es", "de", "fr", "it", "pl", "ms", "tr")
 RETAIN_KEYS = ("nodes", "packets", "messages", "positions", "traces", "links", "events", "waypoints")
 DEFAULT_RETENTION = {key: 0 for key in RETAIN_KEYS}  # 0: never delete
 # #231: sons do aviso de mensagem recebida (sintetizados na interface, sem arquivos).
@@ -489,7 +490,7 @@ class Database:
         data["update_minutes"] = n if type(n) is int and 5 <= n <= 1440 else 15
         if data["theme"] not in ("dark", "gray", "light"):
             data["theme"] = "dark"
-        if data["language"] not in ("pt", "en", "es"):
+        if data["language"] not in LANGUAGES:
             data["language"] = "pt"
         detect = data["device_autodetect"] if isinstance(data["device_autodetect"], dict) else {}
         data["device_autodetect"] = {k: detect.get(k, True) is not False for k in ("serial", "tcp", "ble")}
@@ -521,8 +522,8 @@ class Database:
         if "theme" in changes and (not isinstance(changes["theme"], str) or
                                    changes["theme"] not in ("dark", "gray", "light")):
             raise ValueError("Tema deve ser Escuro, Cinza ou Claro")
-        if "language" in changes and changes["language"] not in ("pt", "en", "es"):
-            raise ValueError("Idioma deve ser pt, en ou es")
+        if "language" in changes and changes["language"] not in LANGUAGES:
+            raise ValueError("Idioma deve ser um destes: " + ", ".join(LANGUAGES))
         if "device_autodetect" in changes:
             detect = changes["device_autodetect"]
             if (not isinstance(detect, dict) or set(detect) - {"serial", "tcp", "ble"}

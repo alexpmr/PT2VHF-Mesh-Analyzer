@@ -1,5 +1,5 @@
 """Seletor de idioma no cabeçalho, como no PT2VHF APRS Client: bandeira e nome do idioma atual,
-menu com os três idiomas. Pedido do mantenedor em 2026-12-06; ver também o relato no BACKLOG
+menu com todos os idiomas. Pedido do mantenedor em 2026-12-06; ver também o relato no BACKLOG
 ("Idioma para quem não lê português")."""
 import re
 import unittest
@@ -17,12 +17,14 @@ class HeaderSwitchTests(unittest.TestCase):
         self.assertIn('<button type="button" id="langCurrent" aria-haspopup="menu" aria-expanded="false"', HEADER)
         self.assertIn('<div id="langMenu" role="menu" hidden>', HEADER)
 
-    def test_menu_offers_the_three_languages_with_flags_and_native_names(self):
+    def test_menu_offers_every_language_with_flags_and_native_names(self):
         options = re.findall(r'<button type="button" class="langOption" data-lang="(\w+)" role="menuitemradio" '
                              r'aria-checked="(?:true|false)">(<svg.*?</svg>)<span data-no-i18n>([^<]+)</span></button>',
                              HEADER)
         self.assertEqual([(lang, name) for lang, _svg, name in options],
-                         [("pt", "Português (Brasil)"), ("en", "English"), ("es", "Español")])
+                         [("pt", "Português (Brasil)"), ("en", "English"), ("es", "Español"), ("de", "Deutsch"),
+                          ("fr", "Français"), ("it", "Italiano"), ("pl", "Polski"), ("ms", "Bahasa Melayu"),
+                          ("tr", "Türkçe")])
         for _lang, svg, _name in options:
             self.assertIn('class="langFlag"', svg)
             self.assertIn('aria-hidden="true"', svg)
