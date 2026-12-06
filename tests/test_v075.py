@@ -17,6 +17,8 @@ from tests.test_auto_update_230 import FakeManager, FakeMonitor
 
 ROOT = Path(__file__).resolve().parents[1]
 HTML = (ROOT / "mesh_analyzer" / "ui.html").read_text(encoding="utf-8")
+# Inglês e espanhol, sem os dicionários dos idiomas novos (uma linha "I18N.xx={...};" cada).
+EN_ES = "\n".join(line for line in HTML.split("\n") if not line.startswith("I18N."))
 APP = (ROOT / "mesh_analyzer" / "app.py").read_text(encoding="utf-8")
 
 
@@ -106,7 +108,7 @@ class PresentationButtonTests(unittest.TestCase):
     def test_labels_are_translated(self):
         self.assertEqual(HTML.count('"Apresentação":"Presentation"'), 1)
         self.assertEqual(HTML.count('"Apresentação":"Presentación"'), 1)
-        self.assertEqual(HTML.count('"Tela cheia. Esc ou o mesmo botão para sair.":"'), 2)
+        self.assertEqual(EN_ES.count('"Tela cheia. Esc ou o mesmo botão para sair.":"'), 2)
 
     def test_app_window_toggles_fullscreen_through_the_bridge(self):
         calls = []

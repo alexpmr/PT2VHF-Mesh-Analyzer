@@ -48,7 +48,7 @@ const path=require('path');
   await page.waitForFunction(()=>typeof applyLanguage==='function'&&map!==null&&sysLoaded!==undefined);
   await page.evaluate(async()=>{await setView('settings');showSettings('system');});
   out.reload=await page.evaluate(()=>({lang:document.documentElement.lang,nav:document.querySelector('.navbtn[data-view="settings"]').textContent.trim(),select:$('systemLanguage').value}));
-  out.invalid=await page.evaluate(async()=>{try{await api('/api/system/settings',{language:'fr'});return 'accepted';}catch(e){return 'rejected';}});
+  out.invalid=await page.evaluate(async()=>{try{await api('/api/system/settings',{language:'xx'});return 'accepted';}catch(e){return 'rejected';}});
   await page.evaluate(async()=>{await api('/api/system/settings',{language:'pt'});applyLanguage('pt');await setView('map');});
   // #165: sino com contador e painel.
   out.alerts=await page.evaluate(async()=>{await refreshAlerts();const count=$('alertCount').textContent,hidden=$('alertCount').hidden;
