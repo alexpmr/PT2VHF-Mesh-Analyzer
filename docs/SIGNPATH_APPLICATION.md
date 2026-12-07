@@ -25,9 +25,9 @@ The application is 100% free, with no advertising, no subscriptions and no paid 
 
 ## License
 
-**Pending:** the repository needs a LICENSE file with an OSI-approved license before applying.
+**GNU General Public License v3.0 (GPL-3.0)**: https://github.com/alexpmr/PT2VHF-Mesh-Analyzer/blob/main/LICENSE
 
-The application bundles third-party Open Source components under their own licenses. Among them, `meshtastic` (Python) is GPL-3.0.
+The application bundles third-party Open Source components under their own OSI-approved licenses. Among them, `meshtastic` (Python) is also GPL-3.0.
 
 ## Build system
 

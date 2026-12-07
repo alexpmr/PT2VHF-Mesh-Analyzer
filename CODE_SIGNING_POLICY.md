@@ -6,6 +6,8 @@ This policy applies to official Windows releases of **PT2VHF Mesh Analyzer** bui
 
 https://github.com/alexpmr/PT2VHF-Mesh-Analyzer
 
+The project source code is licensed under the GNU General Public License v3.0; see [LICENSE](LICENSE). Third-party components keep their own licenses.
+
 ## Current signing status
 
 Official Windows releases are **not signed yet**. The project is applying for the SignPath Foundation Open Source Code Signing program.

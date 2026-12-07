@@ -95,6 +95,13 @@ class SigningDocsTest(unittest.TestCase):
         self.assertIn("Free code signing provided by SignPath.io, certificate by SignPath Foundation", text)
         self.assertIn("GitHub Actions", text)
 
+    def test_osi_license_gpl3(self):
+        text = (ROOT / "LICENSE").read_text(encoding="utf-8")
+        self.assertIn("GNU GENERAL PUBLIC LICENSE", text)
+        self.assertIn("Version 3, 29 June 2007", text)
+        self.assertIn("GPL-3.0", (ROOT / "docs/SIGNPATH_APPLICATION.md").read_text(encoding="utf-8"))
+        self.assertNotIn("Pending", (ROOT / "docs/SIGNPATH_APPLICATION.md").read_text(encoding="utf-8"))
+
     def test_privacy_discloses_every_network_use(self):
         text = (ROOT / "PRIVACY.md").read_text(encoding="utf-8")
         for host in ("www.pt2vhf.com", "download.php", "api.open-meteo.com", "api.rainviewer.com",
