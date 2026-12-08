@@ -13,6 +13,10 @@ jobs:
   package-win10-win11:
     runs-on: windows-2022
     timeout-minutes: 45
+    env:
+      # Assinatura SignPath Foundation (docs/SIGNPATH_SETUP.md): só com os dois segredos e nunca em
+      # pull request. Sem eles o build sai sem assinatura, como antes, sem falhar.
+      SIGNPATH_ENABLED: ${{ secrets.SIGNPATH_API_TOKEN != '' && secrets.SIGNPATH_ORGANIZATION_ID != '' && github.event_name != 'pull_request' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -103,6 +107,41 @@ jobs:
           $archive = & python -c "import zipfile; from pathlib import Path; from PyInstaller.archive.readers import CArchiveReader; a=CArchiveReader('dist/PT2VHF-Mesh-Analyzer.exe'); print('1' if any('branding/mesh-analyzer.ico' in key.replace('\\','/') for key in a.toc.keys()) else '0')"
           if ($archive.Trim() -ne '1') { throw 'ICO nativo nao empacotado no EXE PyInstaller' }
           python -c "import pefile; p=pefile.PE('dist/PT2VHF-Mesh-Analyzer.exe'); ids=[i.id for i in p.DIRECTORY_ENTRY_RESOURCE.entries]; assert 3 in ids and 14 in ids, 'EXE sem ícones Windows'; assert p.FILE_HEADER.Machine == 0x8664, 'Arquitetura não é AMD64'; assert p.OPTIONAL_HEADER.MajorSubsystemVersion <= 10, 'PE exige sistema superior ao Windows 10'; print('PE AMD64, subsystem Windows 10+, ICON e GROUP_ICON OK')"
+      - name: Assinatura SignPath desativada
+        if: ${{ env.SIGNPATH_ENABLED != 'true' }}
+        shell: pwsh
+        run: Write-Host '::notice::Assinatura SignPath desativada (sem SIGNPATH_API_TOKEN e SIGNPATH_ORGANIZATION_ID, ou pull request). Binarios Windows sem assinatura.'
+      - name: Enviar EXE sem assinatura para a SignPath
+        if: ${{ env.SIGNPATH_ENABLED == 'true' }}
+        id: unsigned-exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-exe
+          path: dist/PT2VHF-Mesh-Analyzer.exe
+          if-no-files-found: error
+          retention-days: 1
+      - name: Assinar EXE com SignPath
+        if: ${{ env.SIGNPATH_ENABLED == 'true' }}
+        uses: signpath/github-action-submit-signing-request@v2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'PT2VHF-Mesh-Analyzer' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_EXE_ARTIFACT_CONFIGURATION_SLUG }}
+          github-artifact-id: ${{ steps.unsigned-exe.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed-exe
+      - name: Aplicar EXE assinado
+        if: ${{ env.SIGNPATH_ENABLED == 'true' }}
+        shell: pwsh
+        run: |
+          $signed = 'signed-exe/PT2VHF-Mesh-Analyzer.exe'
+          if (!(Test-Path $signed)) { throw 'SignPath nao devolveu o EXE assinado' }
+          Copy-Item $signed 'dist/PT2VHF-Mesh-Analyzer.exe' -Force
+          $sig = Get-AuthenticodeSignature 'dist/PT2VHF-Mesh-Analyzer.exe'
+          if ($sig.Status -ne 'Valid') { throw "Assinatura do EXE invalida: $($sig.Status) $($sig.StatusMessage)" }
+          Write-Host "EXE assinado por $($sig.SignerCertificate.Subject)"
       - name: Testar HTTPS do EXE empacotado (certificados, #218)
         shell: pwsh
         run: |
@@ -146,6 +185,41 @@ jobs:
           Copy-Item 'dist/PT2VHF-Mesh-Analyzer-Setup-Win10-Win11-x64.exe' "dist/PT2VHF-Mesh-Analyzer-v$version-Setup-Win10-Win11-x64.exe" -Force
           Copy-Item 'dist/PT2VHF-Mesh-Analyzer-Setup-Win10-Win11-x64.exe' "dist/PT2VHF-Mesh-Analyzer-v$version-Setup-Win11-x64.exe" -Force
           Copy-Item 'dist/PT2VHF-Mesh-Analyzer-Setup-Win10-Win11-x64.exe' 'dist/PT2VHF-Mesh-Analyzer-Setup-Win11-x64.exe' -Force
+          Get-ChildItem dist -File | Where-Object { $_.Name -ne 'SHA256SUMS.txt' } | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash)  $($_.Name)" } | Set-Content dist/SHA256SUMS.txt -Encoding ascii
+      - name: Enviar instalador sem assinatura para a SignPath
+        if: ${{ env.SIGNPATH_ENABLED == 'true' }}
+        id: unsigned-setup
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-setup
+          path: dist/PT2VHF-Mesh-Analyzer-Setup-Win10-Win11-x64.exe
+          if-no-files-found: error
+          retention-days: 1
+      - name: Assinar instalador com SignPath
+        if: ${{ env.SIGNPATH_ENABLED == 'true' }}
+        uses: signpath/github-action-submit-signing-request@v2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'PT2VHF-Mesh-Analyzer' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_SETUP_ARTIFACT_CONFIGURATION_SLUG }}
+          github-artifact-id: ${{ steps.unsigned-setup.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed-setup
+      - name: Aplicar instalador assinado
+        if: ${{ env.SIGNPATH_ENABLED == 'true' }}
+        shell: pwsh
+        run: |
+          $signed = 'signed-setup/PT2VHF-Mesh-Analyzer-Setup-Win10-Win11-x64.exe'
+          if (!(Test-Path $signed)) { throw 'SignPath nao devolveu o instalador assinado' }
+          $sig = Get-AuthenticodeSignature $signed
+          if ($sig.Status -ne 'Valid') { throw "Assinatura do instalador invalida: $($sig.Status) $($sig.StatusMessage)" }
+          $version = (Get-Content VERSION -Raw).Trim()
+          foreach ($name in @('PT2VHF-Mesh-Analyzer-Setup-Win10-Win11-x64.exe', "PT2VHF-Mesh-Analyzer-v$version-Setup-Win10-Win11-x64.exe", "PT2VHF-Mesh-Analyzer-v$version-Setup-Win11-x64.exe", 'PT2VHF-Mesh-Analyzer-Setup-Win11-x64.exe')) {
+            Copy-Item $signed "dist/$name" -Force
+          }
+          # Os hashes do OTA valem para os arquivos publicados, ou seja, os assinados.
           Get-ChildItem dist -File | Where-Object { $_.Name -ne 'SHA256SUMS.txt' } | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash)  $($_.Name)" } | Set-Content dist/SHA256SUMS.txt -Encoding ascii
       - uses: actions/upload-artifact@v4
         with:

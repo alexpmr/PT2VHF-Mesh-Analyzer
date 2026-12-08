@@ -437,3 +437,7 @@ python -m unittest discover -s tests -v
 ## Projeto anterior
 
 Traffic Analyzer v1.x permanece separado: https://github.com/alexpmr/traffic-analyzer. Nenhum arquivo de instalação, configuração ou banco do Traffic Analyzer é sobrescrito pelo Mesh Analyzer.
+
+## Licença
+
+Código-fonte sob a **GNU General Public License v3.0** ([LICENSE](LICENSE)). Componentes de terceiros mantêm as próprias licenças. Veja também a [política de privacidade](PRIVACY.md) e a [política de assinatura de código](CODE_SIGNING_POLICY.md).
