@@ -29,7 +29,7 @@ console.log(JSON.stringify(result));'''
         self.assertTrue(r['reverse'] and r['source'] and r['transport'])
         self.assertTrue(r['duplicate'] and r['keepInternet'])
         self.assertEqual(r['flowRadio']['color'],'#ffff00')
-        self.assertIsNone(r['flowRadio']['dashArray'])
+        self.assertEqual(r['flowRadio']['dashArray'],'1 6')  # #271: não é enlace RF
         self.assertEqual(r['flowMqtt']['color'],'#ff3322')
         self.assertIsNotNone(r['flowMqtt']['dashArray'])
 
