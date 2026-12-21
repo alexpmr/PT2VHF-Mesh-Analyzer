@@ -3754,6 +3754,21 @@ function updateMessageBytes(){
  $('messageByteCount').textContent=used+'/220 bytes';
  $('messageByteCount').classList.toggle('overlimit',used>220);
 }
+const messageEmoticons=new Map([
+ [':)','🙂'],[':-)','🙂'],[':(','🙁'],[':-(','🙁'],
+ [';)','😉'],[';-)','😉'],[':D','😄'],[':-D','😄'],
+ [':P','😛'],[':p','😛'],[':-P','😛'],[':-p','😛'],['<3','❤️'],
+]);
+function replaceTypedEmoticon(event){
+ if(event.isComposing||event.inputType!=='insertText')return;
+ const field=event.currentTarget;
+ const cursor=field.selectionStart;
+ if(cursor!==field.selectionEnd||!/^(?:$|[\s.,!?;)\]])/.test(field.value.slice(cursor)))return;
+ const match=field.value.slice(0,cursor).match(/(?:^|\s)(\S{2,3})$/);
+ const emoticon=match?.[1];
+ const emoji=messageEmoticons.get(emoticon);
+ if(emoji)field.setRangeText(emoji,cursor-emoticon.length,cursor,'end');
+}
 const emojiList=['😀','😂','😊','🥰','😍','👍','👍🏽','❤️','💛','🎉','👏','🙏','📡','📻','🌦️','⚡','🔋','🛰️','🇧🇷','✅'];
 $('messageEmojiPicker').innerHTML=emojiList.map((emoji,i)=>
  '<button type="button" data-emoji="'+i+'" aria-label="Inserir emoji '+esc(emoji)+'">'+esc(emoji)+'</button>').join('');
@@ -3769,6 +3784,8 @@ $('messageEmojiPicker').querySelectorAll('[data-emoji]').forEach(el=>{
   $('messageEmojiPicker').hidden=true;updateMessageBytes();
  };
 });
+// Atualiza o texto antes dos ouvintes de menções e de contagem de bytes.
+$('messageText').addEventListener('input',replaceTypedEmoticon,true);
 $('messageText').addEventListener('input',updateMessageBytes);
 function chooseReply(msg){
  replyMessage={chat:currentChat,id:msg.id??null,packet_id:msg.packet_id??null,
