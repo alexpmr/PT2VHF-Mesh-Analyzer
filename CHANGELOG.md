@@ -1,3 +1,7 @@
+# v0.7.7 — Conversão automática de emoticons nas mensagens
+
+- **Emoticons viram emojis durante a digitação** (#273). Em canais e conversas privadas, `:)`, `:(`, `;)` e outros atalhos comuns são convertidos ao completar a sequência. O contador mostra o tamanho em bytes do texto convertido.
+
 # v0.7.6 — Idioma no cabeçalho e seis idiomas novos
 
 - **Idioma no cabeçalho** (#1). No canto superior direito, um botão com a bandeira e o nome do idioma abre a lista de idiomas, como no PT2VHF APRS Client. A escolha é gravada igual a Configurações → Sistema → Idioma. No acesso pela rede, a escolha do visitante fica só no navegador dele.
