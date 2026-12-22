@@ -1,3 +1,7 @@
+# Idioma
+
+Responda sempre em português ao mantenedor, em todas as mensagens, perguntas e resumos.
+
 # Reversa
 
 > Framework de Engenharia Reversa instalado neste projeto.
