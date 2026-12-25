@@ -558,6 +558,15 @@ class AutoUpdater:
     def status(self):
         with self._lock:
             out = {"state": self._state, "detail": self._detail}
+        # #276: "Atualizando para X… NN%" no botão do cabeçalho.
+        out["percent"] = None
+        try:
+            progress = self.manager.status()
+            total, received = int(progress.get("total") or 0), int(progress.get("received") or 0)
+            if out["state"] == "downloading" and total > 0:
+                out["percent"] = max(0, min(100, received * 100 // total))
+        except (AttributeError, TypeError, ValueError):
+            pass
         failed = self.failed()
         if failed:
             out["failed_version"] = failed.get("version")

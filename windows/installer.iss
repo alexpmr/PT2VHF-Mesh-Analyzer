@@ -20,6 +20,8 @@ WizardStyle=modern
 SetupIconFile=..\branding\mesh-analyzer.ico
 CloseApplications=no
 RestartApplications=no
+; #276: o app cria este mutex enquanto roda; o Setup espera ele sumir (no OTA, fecha as copias que sobraram).
+AppMutex=PT2VHF_Mesh_Analyzer_Running
 
 [Files]
 Source: "..\dist\PT2VHF-Mesh-Analyzer.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -34,7 +36,77 @@ Name: "{autodesktop}\PT2VHF Mesh Analyzer"; Filename: "{app}\PT2VHF-Mesh-Analyze
 Name: desktopicon; Description: "Criar atalho na área de trabalho"; Flags: unchecked
 [Run]
 Filename: "{app}\PT2VHF-Mesh-Analyzer.exe"; Description: "Abrir PT2VHF Mesh Analyzer"; Flags: nowait postinstall skipifsilent
+; #276: no OTA (/OTA) o proprio Setup reabre o programa, como usuario normal.
+Filename: "{app}\PT2VHF-Mesh-Analyzer.exe"; Flags: nowait runasoriginaluser; Check: IsOta
 [Code]
+// #276: atualizacao automatica no padrao do PT2VHF SAT Tool v1.10.2.
+function IsOta(): Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  for I := 1 to ParamCount do
+    if CompareText(ParamStr(I), '/OTA') = 0 then
+      Result := True;
+end;
+
+// Uma copia que sobrasse aberta seguraria o AppMutex; em /SILENT /SUPPRESSMSGBOXES o Inno responde
+// Cancelar ao "programa em execucao" e aborta com codigo 1. Como o InitializeSetup roda ANTES da checagem
+// do AppMutex, no OTA o Setup fecha as copias que ainda estiverem abertas.
+const
+  AppMutexName = 'PT2VHF_Mesh_Analyzer_Running';
+
+function WaitAppClosed(Seconds: Integer): Boolean;
+var
+  I: Integer;
+begin
+  for I := 1 to Seconds * 2 do
+  begin
+    if not CheckForMutexes(AppMutexName) then
+    begin
+      Result := True;
+      Exit;
+    end;
+    Sleep(500);
+  end;
+  Result := not CheckForMutexes(AppMutexName);
+end;
+
+// Somente processos do Mesh Analyzer (PT2VHF-Mesh-Analyzer*.exe), nunca o proprio Setup nem outros programas.
+procedure CloseOtherCopies(Force: Boolean);
+var
+  Action: String;
+  Code: Integer;
+begin
+  if Force then
+    Action := 'Stop-Process -Id $_.Id -Force'
+  else
+    Action := '[void]$_.CloseMainWindow()';
+  Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+    '-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "Get-Process | Where-Object { ' +
+    '$_.ProcessName -like ''PT2VHF-Mesh-Analyzer*'' -and $_.ProcessName -notlike ''*Setup*'' } | ' +
+    'ForEach-Object { ' + Action + ' }"',
+    '', SW_HIDE, ewWaitUntilTerminated, Code);
+end;
+
+function InitializeSetup(): Boolean;
+begin
+  Result := True;
+  if not IsOta then
+    Exit;
+  if not WaitAppClosed(15) then
+  begin
+    Log('OTA: ainda ha copias do programa abertas; pedindo para fecharem');
+    CloseOtherCopies(False);
+    if not WaitAppClosed(20) then
+    begin
+      Log('OTA: encerrando as copias que nao fecharam');
+      CloseOtherCopies(True);
+      WaitAppClosed(10);
+    end;
+  end;
+end;
+
 { The Restart Manager cannot reliably stop both PyInstaller one-file
   bootloader and its GUI child. Explicitly close only same-user instances
   whose full executable path equals this installation target. }

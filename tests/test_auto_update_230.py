@@ -199,10 +199,11 @@ class StartupUiTests(unittest.TestCase):
         self.assertIn("if(result.data&&(!result.seen||installedNotice)){", HTML)
 
     def test_auto_update_toggle_and_states(self):
-        self.assertIn('id="systemAutoUpdate" checked', HTML)
+        self.assertIn('id="systemAutoUpdate" checked> Atualizar automaticamente, sem perguntar (recomendado)', HTML)
         self.assertIn("api('/api/system/settings',{auto_update:on})", HTML)
         self.assertIn("if(autoUpdateHandles(info))return;", HTML)
-        self.assertIn("label='Instala ao ficar livre'", HTML)
+        self.assertIn("label=t('Atualizando para')+' '+info.latest+'…'+pct", HTML)
+        self.assertIn("label=t('Atualização automática falhou · clique para tentar')", HTML)
 
 
 if __name__ == "__main__":

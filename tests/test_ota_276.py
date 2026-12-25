@@ -338,6 +338,20 @@ class MainWiringTest(unittest.TestCase):
         self.assertLess(region.index("threading.Timer(8,"), region.index("clean_up_once()"))
 
 
+class ProgressTest(unittest.TestCase):
+    def test_auto_status_reports_download_percent(self):
+        manager = mock.Mock(profile=Path(tempfile.mkdtemp()), last_result=None, last_pending=None)
+        manager.status.return_value = {"phase": "downloading", "received": 25, "total": 100}
+        auto = AutoUpdater(manager, FakeMonitor(), enabled=lambda: True, busy_reason=lambda: "", direct=lambda: True)
+        auto._state = "downloading"
+        self.assertEqual(auto.status()["percent"], 25)
+        manager.status.return_value = {"phase": "downloading", "received": 5, "total": 0}
+        self.assertIsNone(auto.status()["percent"])
+
+    def test_result_notice_shown_2_5_seconds_after_start(self):
+        self.assertIn("},2500);", HTML[HTML.index("api('/api/update/notice')") - 400:HTML.index("api('/api/update/notice')") + 900])
+
+
 class FilesTest(unittest.TestCase):
     def test_helper_follows_sat_pattern(self):
         text = HELPER.read_text(encoding="utf-8")
@@ -366,7 +380,7 @@ class FilesTest(unittest.TestCase):
 
     def test_ui_texts(self):
         for text in ("Última versão", "Atualização automática falhou · clique para tentar",
-                     "Atualizar automaticamente, sem perguntar (recomendado)", "'Atualizando para '"):
+                     "Atualizar automaticamente, sem perguntar (recomendado)", "t('Atualizando para')+' '"):
             self.assertIn(text, HTML)
 
 
