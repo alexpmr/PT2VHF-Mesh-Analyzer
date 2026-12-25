@@ -1,3 +1,11 @@
+# v0.7.8 — Atualização automática mais confiável no Windows
+
+- **Atualização automática refeita** (#276), no mesmo modelo do PT2VHF SAT Tool. O botão do cabeçalho mostra o que está acontecendo: "Verificando…", "Última versão", "Nova versão 0.7.9 · instalar", "Atualizando para 0.7.9… 42%" ou "Atualização automática falhou · clique para tentar". A primeira consulta ao site sai 12 segundos depois de abrir e depois a cada 15 minutos.
+- **Instalação por um atualizador separado.** O pacote é baixado só de www.pt2vhf.com e conferido (tamanho e SHA-256) antes de instalar. Só um atualizador roda por vez, e o instalador fecha uma cópia do programa que tenha ficado aberta. Se algo der errado, a próxima abertura mostra o motivo exato e o link do site para instalar à mão.
+- **Uma cópia só do programa.** Abrir o Mesh Analyzer de novo traz para a frente a janela que já estava aberta, em vez de abrir uma segunda cópia disputando o rádio e a porta 8789.
+- **Data da versão no cabeçalho.** Ao lado do número aparece, entre parênteses e em letra menor, o dia em que a versão foi gerada.
+- Em Configurações → Sistema, a opção passa a se chamar "Atualizar automaticamente, sem perguntar (recomendado)" e continua ligada por padrão.
+
 # v0.7.7 — Conversão automática de emoticons nas mensagens
 
 - **Emoticons viram emojis durante a digitação** (#273). Em canais e conversas privadas, `:)`, `:(`, `;)` e outros atalhos comuns são convertidos ao completar a sequência. O contador mostra o tamanho em bytes do texto convertido.

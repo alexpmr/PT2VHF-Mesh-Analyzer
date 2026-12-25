@@ -7,12 +7,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+import ntpath
 import os
 from pathlib import Path
 import re
-import secrets
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.request
@@ -37,183 +38,153 @@ def restart_environment(environment=None):
     return clean
 
 
-# This runner executes *after the desktop and all sources have exited*. It
-# has no ability to kill processes or elevate privilege.
-RUNNER_PS = r"""
-param([Parameter(Mandatory=$true)][string]$Plan)
-$ErrorActionPreference = 'Stop'
-$p = Get-Content -LiteralPath $Plan -Raw -Encoding UTF8 | ConvertFrom-Json
-$log = [string]$p.log
-function WriteLog([string]$line) {
-    Add-Content -LiteralPath $log -Value ((Get-Date -Format 'o') + ' ' + $line) -Encoding UTF8
-}
-function WriteNotice([string]$status,[string]$detail) {
-    $obj = @{ version = [string]$p.version; notes = [string]$p.notes;
-              status = $status; error = $detail;
-              updated_at = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() } | ConvertTo-Json -Compress
-    $tmp = ([string]$p.notice + '.new')
-    [IO.File]::WriteAllText($tmp, $obj, [Text.Encoding]::UTF8)
-    Move-Item -LiteralPath $tmp -Destination ([string]$p.notice) -Force
-}
-$child = $null
-try {
-    # Detached runner readiness is acknowledged before app shutdown.
-    $ready = @{ nonce = [string]$p.run_nonce; pid = $PID; status = 'ready' } |
-        ConvertTo-Json -Compress
-    WriteLog ('Detached updater ready PID=' + $PID + '; mode=' + [string]$p.mode)
-    [IO.File]::WriteAllText([string]$p.runner_ready, $ready, [Text.Encoding]::UTF8)
+# #276: atualização no padrão do PT2VHF SAT Tool v1.10.2. O atualizador externo é o
+# windows/apply-update.ps1, empacotado no EXE e copiado para a pasta do download antes de rodar.
+UPDATER_UA = "PT2VHF-Mesh-Analyzer-updater"
+MAX_MANIFEST_BYTES = 2_000_000
+MANUAL_DOWNLOAD_URL = OFFICIAL_SITE + "/mesh"
+RESULT_FILE = "PT2VHF-Mesh-Analyzer-update-result.txt"
+PENDING_FILE = "PT2VHF-Mesh-Analyzer-update-pending.json"
+HELPER_LOG = "PT2VHF-Mesh-Analyzer-update-helper.log"
+HELPER_OUTPUT = "PT2VHF-Mesh-Analyzer-update-helper.out"
+SETUP_LOG = "PT2VHF-Mesh-Analyzer-setup.log"
 
-    WriteLog 'Waiting for Mesh Analyzer process and database handles to close'
-    $timeout = [DateTime]::UtcNow.AddSeconds(90)
-    while ([DateTime]::UtcNow -lt $timeout) {
-        $running = Get-Process -Id ([int]$p.parent_pid) -ErrorAction SilentlyContinue
-        if ($null -eq $running) { break }
-        try {
-            if ($running.Path -and ([IO.Path]::GetFullPath($running.Path) -ne
-                 [IO.Path]::GetFullPath([string]$p.executable))) { break }
-        } catch {}
-        Start-Sleep -Milliseconds 450
-    }
-    $running = Get-Process -Id ([int]$p.parent_pid) -ErrorAction SilentlyContinue
-    if ($running) {
-        $same = $false
-        try {
-            $same = ([IO.Path]::GetFullPath($running.Path) -eq
-                     [IO.Path]::GetFullPath([string]$p.executable))
-        } catch { $same = $true }
-        if ($same) { throw 'Original application still running after 90 seconds' }
-    }
-    # The app PID is the onefile child. Its bootloader parent may still be
-    # cleaning temporary resources and holding the executable open.
-    $processName = [IO.Path]::GetFileNameWithoutExtension([string]$p.executable)
-    $releaseDeadline = [DateTime]::UtcNow.AddSeconds(90)
-    do {
-        $holders = @(Get-Process -Name $processName -ErrorAction SilentlyContinue | Where-Object {
-            $_.Path -and [string]::Equals([IO.Path]::GetFullPath($_.Path),
-                [IO.Path]::GetFullPath([string]$p.executable), [StringComparison]::OrdinalIgnoreCase)
-        })
-        if (-not $holders.Count) { break }
-        Start-Sleep -Milliseconds 250
-    } while ([DateTime]::UtcNow -lt $releaseDeadline)
-    if ($holders.Count) { throw 'Executable still held by original onefile processes' }
-    # A fresh onefile instance must not reuse the old application's _MEI folder.
-    # Explicitly clear inherited private state as well as requesting a reset.
-    # UseShellExecute=false below makes this process's environment authoritative.
-    Get-ChildItem Env: | Where-Object { $_.Name -like '_PYI_*' -or $_.Name -eq '_MEIPASS2' } |
-        ForEach-Object { [Environment]::SetEnvironmentVariable($_.Name, $null, 'Process') }
-    $env:PYINSTALLER_RESET_ENVIRONMENT = '1'
-    WriteLog 'Restart environment reset enabled for independent PyInstaller instance'
-    if ([string]$p.mode -eq 'setup') {
-        WriteLog ('PHASE setup-started path=' + [string]$p.package)
-        # SILENT shows Inno's installation progress, without a second confirmation.
-        # VERYSILENT concealed the entire installer and looked like nothing happened.
-        $installDir = [IO.Path]::GetDirectoryName([string]$p.executable)
-        $setupLog = Join-Path ([IO.Path]::GetDirectoryName($log)) 'update-setup.log'
-        $setupArgs = @('/SILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',
-            ('/DIR="' + $installDir + '"'), ('/LOG="' + $setupLog + '"'))
-        $proc = Start-Process -FilePath ([string]$p.package) -ArgumentList $setupArgs -Wait -PassThru
-        WriteLog ('PHASE setup-finished exit=' + $proc.ExitCode)
-        if ($proc.ExitCode -ne 0) { throw ('Setup failed: exit code ' + $proc.ExitCode) }
-    } elseif ([string]$p.mode -eq 'portable') {
-        WriteLog 'Replacing portable executable'
-        $target = [string]$p.executable
-        $previous = [string]$p.previous
-        $candidate = [string]$p.candidate
-        if (-not (Test-Path -LiteralPath $candidate -PathType Leaf)) { throw 'Missing verified portable executable' }
-        Copy-Item -LiteralPath $target -Destination $previous -Force
-        try {
-            Copy-Item -LiteralPath $candidate -Destination ($target + '.new') -Force
-            Move-Item -LiteralPath ($target + '.new') -Destination $target -Force
-        } catch {
-            Copy-Item -LiteralPath $previous -Destination $target -Force
-            throw
-        }
-    } else { throw 'Invalid update mode' }
-    $exe = [string]$p.executable
-    if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
-        throw ('Executable missing after installation: ' + $exe)
-    }
-    WriteLog 'Launching updated executable'
-    WriteLog ('Launching path=' + $exe + '; cwd=' + [IO.Path]::GetDirectoryName($exe))
-    $start = New-Object System.Diagnostics.ProcessStartInfo
-    $start.FileName = $exe
-    $start.WorkingDirectory = [IO.Path]::GetDirectoryName($exe)
-    $start.UseShellExecute = $false
-    $start.EnvironmentVariables['PYINSTALLER_RESET_ENVIRONMENT'] = '1'
-    if ($p.launch_nonce) { $start.EnvironmentVariables['PT2VHF_UPDATE_NONCE'] = [string]$p.launch_nonce }
-    # Arguments are generated by the app, with each argument already quoted.
-    $start.Arguments = [string]$p.restart_arguments
-    $child = [System.Diagnostics.Process]::Start($start)
-    WriteLog ('Launched PID=' + $child.Id)
-    $healthy = $false
-    $deadline = [DateTime]::UtcNow.AddSeconds(180)
-    $lastHealth = 'HTTP service unavailable'
-    $normalLauncherExit = $false
-    while ([DateTime]::UtcNow -lt $deadline) {
-        Start-Sleep -Milliseconds 700
-        # Health is the authority. The PID reported by a PyInstaller onefile
-        # bootloader may exit normally before the effective GUI process starts.
-        # Never declare success for a prior server: require the exact nonce.
-        try {
-            $response = Invoke-RestMethod -Uri ([string]$p.health_url) -TimeoutSec 2 -ErrorAction Stop
-            $identity = ([string]$p.launch_nonce -ne '') -and ($response.update_nonce -eq [string]$p.launch_nonce)
-            $lastHealth = 'version=' + $response.version + '; ui_ready=' + $response.ui_ready + '; nonce_match=' + $identity
-            if ($identity -and $response.version -eq [string]$p.version -and $response.success -eq $true -and $response.ui_ready -eq $true) {
-                $healthy = $true
-                break
-            }
-        } catch {
-            # The authenticated HTTP service may not have started yet.
-        }
-        $child.Refresh()
-        if ($child.HasExited) {
-            if ($child.ExitCode -ne 0) {
-                throw ('Updated application process failed: exit=' + $child.ExitCode + '; health=' + $lastHealth)
-            }
-            if (-not $normalLauncherExit) {
-                $normalLauncherExit = $true
-                WriteLog 'Initial launcher exited with code 0; awaiting verified /health of successor'
-            }
-            # Exit 0 is not failure or success. Wait until readiness deadline.
-        }
-    }
-    if (-not $healthy) { throw ('Updated application did not confirm its version via /health: ' + $lastHealth +
-                                '; initial_launcher_exited_normally=' + $normalLauncherExit) }
-    # Never report success before the new process actually launches and reports readiness.
-    WriteNotice 'installed' ''
-    WriteLog 'Updated version confirmed via /health and running'
-    exit 0
-} catch {
-    $reason = $_.Exception.Message
-    WriteLog ('FAILED: ' + $reason)
-    if ([string]$p.mode -eq 'portable' -and
-        (Test-Path -LiteralPath ([string]$p.previous) -PathType Leaf)) {
-        try {
-            if ($null -eq $child -or $child.HasExited) {
-                Copy-Item -LiteralPath ([string]$p.previous) -Destination ([string]$p.executable) -Force
-                WriteLog 'Restored previous portable executable after failed restart'
-            }
-        } catch { WriteLog ('Rollback failed: ' + $_.Exception.Message) }
-    }
-    try { WriteNotice 'failed' $reason } catch { WriteLog ('Cannot save update failure: ' + $_.Exception.Message) }
-    # The original GUI is already closed: make the failure recoverable and visible.
-    try {
-        Add-Type -AssemblyName System.Windows.Forms
-        $answer = [System.Windows.Forms.MessageBox]::Show(
-          ('PT2VHF Mesh Analyzer nao reiniciou automaticamente.' + [Environment]::NewLine +
-           $reason + [Environment]::NewLine + [Environment]::NewLine +
-           'Abrir a pasta com o log de atualizacao?'),
-          'PT2VHF Mesh Analyzer - Atualizacao falhou',
-          [System.Windows.Forms.MessageBoxButtons]::YesNo,
-          [System.Windows.Forms.MessageBoxIcon]::Error)
-        if ($answer -eq [System.Windows.Forms.DialogResult]::Yes) {
-            Start-Process -FilePath 'explorer.exe' -ArgumentList ('/select,' + [string]$p.log)
-        }
-    } catch { WriteLog ('Recovery dialog unavailable: ' + $_.Exception.Message) }
-    exit 1
-}
-"""
 
+class _RefuseRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise ValueError("Redirecionamento bloqueado: só www.pt2vhf.com responde diretamente")
+
+
+def open_no_redirect(request, timeout):
+    """Abre a URL sem seguir redirecionamento (consulta e download do OTA)."""
+    opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=ssl_context()), _RefuseRedirect)
+    return opener.open(request, timeout=timeout)
+
+
+def fetch_manifest(url=OFFICIAL_API, timeout=20):
+    """Consulta update.php: sem redirecionamento, User-Agent do atualizador, até 2 MB."""
+    request = urllib.request.Request(url, headers={"User-Agent": UPDATER_UA, "Accept": "application/json"})
+    with open_no_redirect(request, timeout) as response:
+        data = response.read(MAX_MANIFEST_BYTES + 1)
+    if len(data) > MAX_MANIFEST_BYTES:
+        raise ValueError("Manifesto excede o limite de tamanho")
+    return json.loads(data.decode("utf-8"))
+
+
+def helper_script_path():
+    """apply-update.ps1 empacotado (PyInstaller) ou do repositório (desenvolvimento)."""
+    base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1]))
+    return base / "windows" / "apply-update.ps1"
+
+
+def update_script_args(helper, *, pid, package, destination, exe, portable, version=""):
+    """Linha de comando do apply-update.ps1, igual à do SAT Tool."""
+    # ntpath: o comando é sempre do Windows, inclusive quando os testes rodam no Linux ou no macOS.
+    shell = ntpath.join(os.environ.get("SYSTEMROOT", r"C:\Windows"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+    return [str(shell), "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", str(helper),
+            "-WaitPid", str(pid), "-Package", str(package), "-Destination", str(destination),
+            "-Executable", str(exe), "-Mode", "Portable" if portable else "Setup", "-Version", str(version)]
+
+
+def helper_creation_flags(breakaway=True):
+    """Console OCULTO, nunca DETACHED_PROCESS: sem entrada/saída válidas o PowerShell saía antes da 1ª linha."""
+    flags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x200) | getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+    if breakaway:
+        flags |= getattr(subprocess, "CREATE_BREAKAWAY_FROM_JOB", 0x01000000)
+    return flags
+
+
+def _temp(temp_dir=None):
+    return Path(temp_dir or tempfile.gettempdir())
+
+
+def start_update_helper(args, workdir, temp_dir=None, popen=None):
+    """Abre o atualizador independente; stdout/stderr vão para %TEMP% (erros do próprio PowerShell)."""
+    popen = popen or subprocess.Popen
+    with open(_temp(temp_dir) / HELPER_OUTPUT, "ab") as out:
+        common = dict(stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, close_fds=True,
+                      cwd=str(workdir), env=restart_environment())
+        try:
+            proc = popen(args, creationflags=helper_creation_flags(True), **common)
+        except OSError:
+            # Alguns ambientes proíbem sair do job: tenta sem CREATE_BREAKAWAY_FROM_JOB.
+            proc = popen(args, creationflags=helper_creation_flags(False), **common)
+    return proc.pid
+
+
+def read_update_result(temp_dir=None):
+    """Resultado da última atualização externa (status, versão, detalhe); o arquivo é removido."""
+    path = _temp(temp_dir) / RESULT_FILE
+    try:
+        lines = path.read_text(encoding="utf-8-sig").splitlines()
+        path.unlink()
+    except OSError:
+        return None
+    lines += ["", "", ""]
+    return lines[0].strip(), lines[1].strip(), lines[2].strip()
+
+
+def mark_update_pending(version, temp_dir=None):
+    """Anota a atualização em andamento antes de fechar o app (diagnóstico na abertura seguinte)."""
+    try:
+        (_temp(temp_dir) / PENDING_FILE).write_text(json.dumps({"version": str(version), "at": time.time()}),
+                                                    encoding="utf-8")
+    except OSError:
+        pass
+
+
+def check_pending_update(current_version, temp_dir=None):
+    """Atualização anotada que não deixou resultado: (versão alvo, últimas 8 linhas do log do atualizador).
+
+    None quando não havia nada, quando passou de 2 dias ou quando a versão aberta já é a nova.
+    O arquivo de pendência é removido.
+    """
+    folder = _temp(temp_dir)
+    path = folder / PENDING_FILE
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        path.unlink()
+    except (OSError, ValueError):
+        return None
+    target = str(data.get("version", ""))
+    if not target or time.time() - float(data.get("at", 0)) > 2 * 86400 or target == str(current_version):
+        return None
+    try:
+        lines = (folder / HELPER_LOG).read_text(encoding="utf-8-sig", errors="replace").splitlines()[-8:]
+    except OSError:
+        lines = []
+    return target, lines
+
+
+def selftest_request(environ=None):
+    """CI (#276): PT2VHF_SELFTEST_OTA faz o próprio app instalado aplicar aquele Setup pelo caminho do OTA.
+
+    As variáveis são removidas, para o programa reaberto não repetir o teste.
+    """
+    env = os.environ if environ is None else environ
+    package = env.pop("PT2VHF_SELFTEST_OTA", None)
+    version = env.pop("PT2VHF_SELFTEST_OTA_VERSION", None)
+    delay = env.pop("PT2VHF_SELFTEST_OTA_DELAY_MS", None)
+    if not package:
+        return None
+    try:
+        seconds = int(delay) / 1000 if delay else 15.0
+    except ValueError:
+        seconds = 15.0
+    return Path(package), str(version or ""), float(seconds)
+
+
+
+def run_selftest_ota(manager, shutdown, request, sleep=time.sleep):
+    """CI: espera o app abrir e aplica o Setup pelo mesmo caminho do OTA (atualizador + fechamento)."""
+    package, version, delay = request
+    sleep(delay)
+    try:
+        manager.launch_package(package, "setup", version)
+    except Exception as exc:
+        manager._record_update_error("selftest", type(exc).__name__ + ": " + str(exc))
+        return
+    shutdown()
 
 def release_assets(tag):
     if not VERSION_RE.fullmatch(str(tag)):
@@ -256,27 +227,35 @@ def approved_asset_url(url, version, name):
     return url
 
 
-def stream_verified(url, dest, expected_sha, max_size=MAX_SIZE, report=None, cancelled=None):
+def stream_verified(url, dest, expected_sha, expected_size=None, max_size=MAX_SIZE, report=None, cancelled=None):
+    """Baixa sem redirecionamento, confere Content-Length, tamanho e SHA-256 do manifesto; divergência apaga."""
     if not isinstance(expected_sha,str) or not re.fullmatch(r"[a-f0-9]{64}",expected_sha):
         raise ValueError("SHA256 esperado inválido")
+    if expected_size is not None and (type(expected_size) is not int or not 0 < expected_size <= max_size):
+        raise ValueError("Tamanho publicado inválido")
     partial = Path(str(dest) + ".part")
     h = hashlib.sha256()
     count = 0
     try:
-        req = urllib.request.Request(url,headers={"User-Agent":"PT2VHF-Mesh-Analyzer-updater"})
-        with urllib.request.urlopen(req,timeout=22,context=ssl_context()) as resp, partial.open("wb") as out:
-            total = int(resp.headers.get("Content-Length",0))
+        req = urllib.request.Request(url,headers={"User-Agent":UPDATER_UA})
+        with open_no_redirect(req,22) as resp, partial.open("wb") as out:
+            total = int(resp.headers.get("Content-Length") or expected_size or 0)
+            if expected_size is not None and total != expected_size:
+                raise ValueError("Tamanho do pacote diverge do manifesto do site")
             if total > max_size:raise ValueError("Pacote excede o tamanho seguro")
+            limit = expected_size if expected_size is not None else max_size
             while True:
                 if cancelled and cancelled.is_set():raise RuntimeError("Download cancelado")
                 chunk = resp.read(131072)
                 if not chunk:break
                 if cancelled and cancelled.is_set():raise RuntimeError("Download cancelado")
                 count += len(chunk)
-                if count > max_size:raise ValueError("Pacote excede o tamanho seguro")
+                if count > limit:raise ValueError("Pacote excede o tamanho publicado")
                 h.update(chunk)
                 out.write(chunk)
                 if report:report(count,total)
+        if expected_size is not None and count != expected_size:
+            raise ValueError("Tamanho do pacote diverge do manifesto do site")
         if h.hexdigest() != expected_sha:
             raise ValueError("SHA256 divergente: atualização cancelada")
         os.replace(partial,dest)
@@ -287,11 +266,13 @@ def stream_verified(url, dest, expected_sha, max_size=MAX_SIZE, report=None, can
 
 class UpdateManager:
     """Single verified download shared between clients; installed on user
-    confirmation or, with auto_update on, by AutoUpdater (#230)."""
-    def __init__(self,profile,monitor,executable=None):
+    confirmation or, with auto_update on, by AutoUpdater (#230). #276: pacote numa pasta
+    nova em %TEMP% e instalação pelo apply-update.ps1, no padrão do SAT Tool."""
+    def __init__(self,profile,monitor,executable=None,temp_dir=None):
         self.profile=Path(profile)
         self.monitor=monitor
         self.executable=Path(executable or sys.executable).resolve()
+        self.temp_dir=Path(temp_dir) if temp_dir else None
         self._lock=threading.RLock()
         self._phase="idle"
         self._error=None
@@ -299,11 +280,15 @@ class UpdateManager:
         self._received=0
         self._version=None
         self._mode=None
-        self._plan=None
+        self._package=None
         self._busy=None
         self._cancel=threading.Event()
-        self.health_url="http://127.0.0.1:8789/health"
         self.restart_arguments=[]
+        # Resultado da tentativa anterior, lido uma vez na abertura (o arquivo é apagado).
+        current=monitor.status().get("current")
+        self.last_result=read_update_result(self.temp_dir)
+        self.last_pending=None if self.last_result else check_pending_update(current,self.temp_dir)
+        self._dismissed=False
 
     def status(self):
         with self._lock:
@@ -311,7 +296,28 @@ class UpdateManager:
                     "received":self._received,"total":self._size,
                     "version":self._version,"mode":self._mode}
 
+    def _current_notice(self):
+        current=self.monitor.status()["current"]
+        if self.last_result:
+            state,version,detail=self.last_result
+            if state=="ok":
+                return {"status":"installed","version":version or current,"current_version":current}
+            return {"status":"failed","version":version,"current_version":current,"historical":False,
+                    "error":detail or "desconhecido","manual_url":MANUAL_DOWNLOAD_URL,
+                    "setup_log":"%TEMP%\\"+SETUP_LOG}
+        if self.last_pending:
+            version,lines=self.last_pending
+            return {"status":"failed","version":version,"current_version":current,"historical":False,
+                    "error":"A atualização para a versão "+version+" não deixou resultado. Últimas linhas do atualizador:\n"+
+                            ("\n".join(lines) if lines else "(sem registro)"),
+                    "manual_url":MANUAL_DOWNLOAD_URL}
+        return None
+
     def notice(self):
+        if not self._dismissed:
+            found=self._current_notice()
+            if found:return {"success":True,"notice":found}
+        # Atualizador das versões até a 0.7.7: grava update_complete.json no perfil.
         path=self.profile/"update_complete.json"
         try:
             obj=json.loads(path.read_text(encoding="utf-8-sig"))
@@ -322,10 +328,7 @@ class UpdateManager:
                 obj["current_version"]=current
                 obj["historical"]=obj.get("status")=="failed" and not same_version
                 if obj.get("status")=="failed" and same_version:
-                    # The attempted version is running now, so installation did
-                    # occur. Keep the failed /health diagnosis, but distinguish
-                    # unverified automatic restart from a failed installation.
-                    # Never claim update success without the exact launch nonce.
+                    # The attempted version is running now, so installation did occur.
                     obj["status"]="unverified"
                     obj["original_status"]="failed"
                 return {"success":True,"notice":obj}
@@ -333,6 +336,7 @@ class UpdateManager:
         return {"success":True,"notice":None}
 
     def dismiss(self):
+        self._dismissed=True
         path=self.profile/"update_complete.json"
         try:
             obj=json.loads(path.read_text(encoding="utf-8-sig"))
@@ -372,37 +376,24 @@ class UpdateManager:
 
     def _download(self,version,mode,filename):
         try:
-            folder=self.profile/"updates"/("v"+version)
-            folder.mkdir(parents=True,exist_ok=True)
+            folder=Path(tempfile.mkdtemp(prefix="pt2vhf_mesh_update_",dir=self.temp_dir))
             assets=self.monitor._result.get("assets",[]) if self.monitor._result else []
             matches=[a for a in assets if a.get("name")==filename]
             if len(matches)!=1:raise ValueError("Pacote oficial ausente do catálogo verificado")
             asset=matches[0]
             url=approved_asset_url(asset.get("url"),version,filename)
             expected=asset.get("sha256")
+            size=asset.get("size")
             if not isinstance(expected,str) or not re.fullmatch(r"[0-9a-f]{64}",expected):
                 raise ValueError("SHA-256 ausente ou inválido no catálogo")
+            if type(size) is not int or size<=0:
+                raise ValueError("Tamanho ausente ou inválido no catálogo")
             package=folder/filename
             def report(n,total):
                 with self._lock:self._received=n;self._size=total
-            stream_verified(url,package,expected,report=report,cancelled=self._cancel)
-            # Estatística acumulativa no próprio site, sem comprometer a instalação
-            # caso a API de contagem esteja temporariamente indisponível.
-            try:
-                import urllib.parse
-                key=asset.get("counterKey") or asset.get("category")
-                if isinstance(key,str) and key:
-                    body=urllib.parse.urlencode({"action":"count","product":"mesh","category":key}).encode("ascii")
-                    req=urllib.request.Request(COUNTER_API,data=body,headers={
-                        "Content-Type":"application/x-www-form-urlencoded",
-                        "User-Agent":"PT2VHF-Mesh-Analyzer-updater"})
-                    with urllib.request.urlopen(req,timeout=4,context=ssl_context()) as response:
-                        response.read(64)
-            except Exception:
-                pass
-            candidate=None
+            stream_verified(url,package,expected,size,report=report,cancelled=self._cancel)
             if mode=="portable":
-                candidate=folder/"candidate.exe"
+                candidate=folder/"PT2VHF-Mesh-Analyzer.exe"
                 with zipfile.ZipFile(package) as z:
                     names=z.namelist()
                     if names != ["PT2VHF-Mesh-Analyzer.exe"]:
@@ -417,23 +408,9 @@ class UpdateManager:
                             copied+=len(block)
                             if copied>MAX_SIZE:raise ValueError("EXE extraído excede limite")
                             dst.write(block)
-            plan={"parent_pid":os.getpid(),"executable":str(self.executable),
-                  "package":str(package),"candidate":str(candidate or ""),
-                  "previous":str(folder/"previous.exe"),"mode":mode,
-                  "version":version,"notes":(self.monitor._result or {}).get("notes","")[:3000],
-                  "notice":str(self.profile/"update_complete.json"),
-                  "log":str(self.profile/"update.log"),
-                  "health_url":self.health_url,
-                  "restart_arguments":subprocess.list2cmdline(self.restart_arguments),
-                  "launch_nonce":secrets.token_hex(16),
-                  "runner_ready":str(folder/"runner_ready.json"),
-                  "run_nonce":secrets.token_hex(8)}
-            planfile=folder/"plan.json"
-            planfile.write_text(json.dumps(plan,ensure_ascii=False),encoding="utf-8")
-            script=folder/"apply_update.ps1"
-            script.write_text(RUNNER_PS,encoding="utf-8")
+                package=candidate
             with self._lock:
-                self._plan=(str(script),str(planfile))
+                self._package=package
                 self._phase="verified"
         except Exception as exc:
             with self._lock:
@@ -457,60 +434,36 @@ class UpdateManager:
         except OSError:
             pass
 
+    def launch_package(self,package,mode,version,popen=None):
+        """Copia o apply-update.ps1 para a pasta do pacote, abre-o e anota a pendência. O app sai em seguida."""
+        if os.name!="nt":raise RuntimeError("Instalação interna requer Windows")
+        package=Path(package)
+        if package.suffix.lower()!=".exe" or not package.is_file():
+            raise ValueError("Atualização requer pacote EXE verificado")
+        script=helper_script_path()
+        if not script.is_file():raise FileNotFoundError("Atualizador externo não incluído no pacote")
+        helper=package.parent/"apply-update.ps1"
+        import shutil
+        shutil.copy2(script,helper)
+        args=update_script_args(helper,pid=os.getpid(),package=package,destination=self.executable.parent,
+                                exe=self.executable,portable=mode=="portable",version=version)
+        try:
+            pid=start_update_helper(args,package.parent,self.temp_dir,popen)
+        except OSError as exc:
+            self._record_update_error("launcher",type(exc).__name__+": "+str(exc))
+            raise RuntimeError("Não foi possível iniciar o atualizador externo; consulte update.log.") from exc
+        mark_update_pending(version,self.temp_dir)
+        self._record_update_error("ota","atualizador iniciado: PID "+str(pid)+" · v"+str(version)+" · "+mode)
+        with self._lock:
+            self._phase="installing"
+        return self.status()
+
     def launch(self):
         with self._lock:
-            if self._phase!="verified" or self._plan is None:
+            if self._phase!="verified" or self._package is None:
                 raise ValueError("Download não foi verificado ou não está pronto")
-            script,plan=self._plan
-            if os.name!="nt":raise RuntimeError("Instalação interna requer Windows")
-            expected=json.loads(Path(plan).read_text(encoding="utf-8"))
-            marker=Path(expected["runner_ready"])
-            marker.unlink(missing_ok=True)
-            # Windows PowerShell can exit before executing -File when
-            # DETACHED_PROCESS is combined with a console-less launch.
-            # CREATE_NO_WINDOW alone is sufficient for this hidden runner.
-            creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0)
-            diagnostic=self.profile/"update-runner-output.log"
-            command=["powershell.exe","-NoLogo","-NoProfile","-NonInteractive",
-                     "-ExecutionPolicy","Bypass","-File",script,"-Plan",plan]
-            try:
-                with diagnostic.open("ab",buffering=0) as output:
-                    proc=subprocess.Popen(
-                        command,cwd=str(self.profile),stdin=subprocess.DEVNULL,
-                        stdout=output,stderr=subprocess.STDOUT,
-                        creationflags=creationflags,close_fds=True,
-                        env=restart_environment())
-            except OSError as exc:
-                self._record_update_error("launcher",type(exc).__name__)
-                raise RuntimeError("Não foi possível iniciar o atualizador externo; consulte update.log.") from exc
-            # Do not close original application until the detached updater is alive.
-            acknowledged=False
-            deadline=time.monotonic()+12
-            while time.monotonic()<deadline:
-                if marker.exists():
-                    try:
-                        ready=json.loads(marker.read_text(encoding="utf-8-sig"))
-                        if ready.get("status")=="ready" and ready.get("nonce")==expected["run_nonce"]:
-                            acknowledged=True
-                            break
-                    except (OSError,ValueError,TypeError):pass
-                if proc.poll() is not None:break
-                time.sleep(.15)
-            if not acknowledged:
-                if proc.poll() is None:
-                    try:proc.terminate()
-                    except OSError:pass
-                code=proc.poll()
-                reason=("Processo externo encerrou com código "+str(code) if code is not None
-                        else "Tempo esgotado aguardando confirmação do atualizador")
-                self._record_update_error("handshake",reason+
-                    "; marcador="+("presente" if marker.exists() else "ausente")+
-                    "; runner_log="+str(diagnostic))
-                raise RuntimeError("Atualizador externo não confirmou inicialização: "+reason+
-                                   ". Aplicação atual preservada; consulte update.log.")
-
-            self._phase="installing"
-            return self.status()
+            package,mode,version=self._package,self._mode,self._version
+        return self.launch_package(package,mode,version)
 
 
 RETRY_FAIL_S = 6 * 3600
@@ -528,6 +481,8 @@ class AutoUpdater:
     TICK_S = 30
     DOWNLOAD_POLL_S = 2   # #252: com o download em curso, instala logo que ele termina
     SOON = ("downloading", "deferred")   # #252: falta pouco; adiado instala assim que ficar livre
+    # #276: o SAT Tool tenta de novo a cada 60 s em operação crítica; aqui ficam os 2 s da #252, que
+    # instalam logo que a operação termina (com 30 s o usuário via a instalação parada à toa).
 
     def __init__(self, manager, monitor, enabled, busy_reason, direct, shutdown=None, clock=time.time,
                  interrupts=None):
@@ -576,6 +531,14 @@ class AutoUpdater:
 
         Sem isso, o app reaberto com a versão antiga tentaria a mesma versão na hora, em laço.
         """
+        last = getattr(self.manager, "last_result", None)
+        if isinstance(last, tuple) and last[0] == "erro" and VERSION_RE.fullmatch(str(last[1])):
+            self.record_failure(last[1], last[2] or "Instalação não concluída")
+            return
+        pending = getattr(self.manager, "last_pending", None)
+        if isinstance(pending, tuple) and VERSION_RE.fullmatch(str(pending[0])):
+            self.record_failure(pending[0], "Atualização sem resultado do atualizador")
+            return
         path = self.manager.profile / "update_complete.json"
         try:
             obj = json.loads(path.read_text(encoding="utf-8-sig"))
@@ -597,6 +560,15 @@ class AutoUpdater:
     def status(self):
         with self._lock:
             out = {"state": self._state, "detail": self._detail}
+        # #276: "Atualizando para X… NN%" no botão do cabeçalho.
+        out["percent"] = None
+        try:
+            progress = self.manager.status()
+            total, received = int(progress.get("total") or 0), int(progress.get("received") or 0)
+            if out["state"] == "downloading" and total > 0:
+                out["percent"] = max(0, min(100, received * 100 // total))
+        except (AttributeError, TypeError, ValueError):
+            pass
         failed = self.failed()
         if failed:
             out["failed_version"] = failed.get("version")
@@ -686,9 +658,12 @@ class AutoUpdater:
         """#252: o monitor chama ao terminar uma consulta; age na hora, sem esperar o ciclo."""
         self._wake.set()
 
+    def interval(self):
+        return self.DOWNLOAD_POLL_S if self._state in self.SOON else self.TICK_S
+
     def _loop(self):
         while True:
-            self._wake.wait(self.DOWNLOAD_POLL_S if self._state in self.SOON else self.TICK_S)
+            self._wake.wait(self.interval())
             self._wake.clear()
             if self._stop.is_set():
                 return

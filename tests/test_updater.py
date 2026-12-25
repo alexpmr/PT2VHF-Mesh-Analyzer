@@ -42,11 +42,11 @@ class UpdateTests(unittest.TestCase):
                 b=self.blob[self.at:self.at+size];self.at+=len(b);return b
         with tempfile.TemporaryDirectory() as folder:
             file=Path(folder)/name
-            with patch("urllib.request.urlopen",return_value=Response(data)):
+            with patch("mesh_analyzer.updater.open_no_redirect",return_value=Response(data)):
                 stream_verified("https://example.com/file",file,checksum)
             self.assertEqual(file.read_bytes(),data)
             file.unlink()
-            with patch("urllib.request.urlopen",return_value=Response(data)):
+            with patch("mesh_analyzer.updater.open_no_redirect",return_value=Response(data)):
                 with self.assertRaisesRegex(ValueError,"SHA256"):
                     stream_verified("https://example.com/file",file,"0"*64)
             self.assertFalse(file.exists())

@@ -84,10 +84,10 @@ jobs:
       - name: Validar sintaxe do PowerShell de atualização
         shell: pwsh
         run: |
-          python -c "from mesh_analyzer.updater import RUNNER_PS; from pathlib import Path; Path('runner-ci.ps1').write_text(RUNNER_PS,encoding='utf-8')"
+          # #276: atualizador externo no padrão do SAT Tool (empacotado no EXE e copiado para %TEMP% no OTA).
           $tokens = $null
           $parseErrors = $null
-          [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path 'runner-ci.ps1'), [ref]$tokens, [ref]$parseErrors) | Out-Null
+          [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path 'windows/apply-update.ps1'), [ref]$tokens, [ref]$parseErrors) | Out-Null
           if ($parseErrors.Count -gt 0) {
             $parseErrors | ForEach-Object { Write-Host $_ }
             throw 'Script do atualizador com sintaxe PowerShell invalida'
@@ -102,7 +102,7 @@ jobs:
       - name: Compilar EXE Windows 10/11 x64
         shell: pwsh
         run: |
-          python -m PyInstaller --noconfirm --clean --onefile --windowed --name PT2VHF-Mesh-Analyzer --icon branding/mesh-analyzer.ico --add-data 'branding/mesh_analyzer_logo.png.b64;branding' --add-data 'branding/mesh-analyzer.ico;branding' --add-data 'mesh_analyzer/ui.html;mesh_analyzer' --add-data 'CHANGELOG.md;.' --add-data 'branding/welcome-banner.jpg;branding' --collect-submodules meshtastic --collect-submodules bleak --collect-submodules zeroconf --collect-submodules paho --collect-submodules pubsub --collect-all webview --collect-all esptool --collect-all esp_pylib --hidden-import serial.tools.list_ports --collect-data certifi --collect-submodules truststore launch.py
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name PT2VHF-Mesh-Analyzer --icon branding/mesh-analyzer.ico --add-data 'branding/mesh_analyzer_logo.png.b64;branding' --add-data 'branding/mesh-analyzer.ico;branding' --add-data 'mesh_analyzer/ui.html;mesh_analyzer' --add-data 'windows/apply-update.ps1;windows' --add-data 'CHANGELOG.md;.' --add-data 'branding/welcome-banner.jpg;branding' --collect-submodules meshtastic --collect-submodules bleak --collect-submodules zeroconf --collect-submodules paho --collect-submodules pubsub --collect-all webview --collect-all esptool --collect-all esp_pylib --hidden-import serial.tools.list_ports --collect-data certifi --collect-submodules truststore launch.py
           if (!(Test-Path 'dist/PT2VHF-Mesh-Analyzer.exe')) { throw 'EXE ausente' }
           $archive = & python -c "import zipfile; from pathlib import Path; from PyInstaller.archive.readers import CArchiveReader; a=CArchiveReader('dist/PT2VHF-Mesh-Analyzer.exe'); print('1' if any('branding/mesh-analyzer.ico' in key.replace('\\','/') for key in a.toc.keys()) else '0')"
           if ($archive.Trim() -ne '1') { throw 'ICO nativo nao empacotado no EXE PyInstaller' }
@@ -221,6 +221,155 @@ jobs:
           }
           # Os hashes do OTA valem para os arquivos publicados, ou seja, os assinados.
           Get-ChildItem dist -File | Where-Object { $_.Name -ne 'SHA256SUMS.txt' } | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash)  $($_.Name)" } | Set-Content dist/SHA256SUMS.txt -Encoding ascii
+      - name: Instalar em pasta temporária (base dos testes de OTA)
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'meshinst'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $version = (Get-Content VERSION -Raw).Trim()
+          $setup = (Resolve-Path "dist/PT2VHF-Mesh-Analyzer-v$version-Setup-Win10-Win11-x64.exe").Path
+          $p = Start-Process -FilePath $setup -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',"/DIR=`"$dir`"") -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Setup terminou com código $($p.ExitCode)" }
+          if (-not (Test-Path (Join-Path $dir 'PT2VHF-Mesh-Analyzer.exe'))) { throw 'EXE não instalado' }
+      - name: Simular o OTA (atualizador externo + Setup /OTA) e conferir que o programa reabre
+        timeout-minutes: 15
+        shell: pwsh
+        run: |
+          # #276: o atualizador é FILHO do processo que ele espera (o app o abre por Popen), como no app.
+          $dir = Join-Path $env:RUNNER_TEMP 'meshinst'
+          $version = (Get-Content VERSION -Raw).Trim()
+          $setup = (Resolve-Path "dist/PT2VHF-Mesh-Analyzer-v$version-Setup-Win10-Win11-x64.exe").Path
+          $pkgDir = Join-Path $env:RUNNER_TEMP 'otapkg'; New-Item -ItemType Directory -Force -Path $pkgDir | Out-Null
+          $pkg = Join-Path $pkgDir (Split-Path -Leaf $setup); Copy-Item $setup $pkg -Force
+          $helper = Join-Path $pkgDir 'apply-update.ps1'; Copy-Item 'windows/apply-update.ps1' $helper -Force
+          $log = Join-Path $env:TEMP 'PT2VHF-Mesh-Analyzer-update-helper.log'
+          Remove-Item $log -ErrorAction SilentlyContinue
+          $exe = Join-Path $dir 'PT2VHF-Mesh-Analyzer.exe'
+          $pidFile = Join-Path $pkgDir 'helper.pid'
+          $launcher = Join-Path $pkgDir 'fake-app.ps1'
+          @"
+          `$h = Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File','$helper',
+                '-WaitPid',`$PID,'-Package','$pkg','-Destination','$dir','-Executable','$exe','-Mode','Setup','-Version','$version') -PassThru
+          Set-Content -Path '$pidFile' -Value `$h.Id
+          Start-Sleep -Seconds 3
+          "@ | Set-Content -Path $launcher -Encoding UTF8
+          $fake = Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-File',$launcher) -PassThru
+          $fake.WaitForExit(60000) | Out-Null
+          $h = Get-Process -Id ([int](Get-Content $pidFile)) -ErrorAction SilentlyContinue
+          # Start-Process -Wait esperaria também o programa reaberto (processo filho): espera só o atualizador
+          if ($h -and -not $h.WaitForExit(600000)) { $h | Stop-Process -Force; throw 'OTA: o atualizador não terminou em 10 min' }
+          if (Test-Path $log) { Get-Content $log | ForEach-Object { Write-Host "helper: $_" } }
+          $setupLog = Join-Path $env:TEMP 'PT2VHF-Mesh-Analyzer-setup.log'
+          if (Test-Path $setupLog) { Get-Content $setupLog -Tail 15 | ForEach-Object { Write-Host "setup: $_" } }
+          Start-Sleep -Seconds 5
+          $procs = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'PT2VHF-Mesh-Analyzer*' -and $_.Path -and $_.Path.StartsWith($dir) })
+          Write-Host "Processos do programa depois do OTA: $($procs | ForEach-Object { $_.Path })"
+          $procs | Stop-Process -Force -ErrorAction SilentlyContinue
+          if (-not ((Get-Content $log -Raw) -match 'resultado: ok')) { throw 'OTA: o Setup não terminou com sucesso' }
+          if ($procs.Count -eq 0) { throw 'OTA: o programa não reabriu depois da atualização' }
+      - name: OTA com o programa real instalado
+        # #276: o Mesh Analyzer instalado de verdade aplica a si mesmo o Setup pelo caminho do OTA
+        # (Popen do atualizador, fechamento do app com WebView2, Setup /OTA, reabertura).
+        timeout-minutes: 15
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'meshinst'
+          $exe = Join-Path $dir 'PT2VHF-Mesh-Analyzer.exe'
+          if (-not (Test-Path $exe)) { throw "Programa instalado não encontrado: $exe" }
+          $version = (Get-Content VERSION -Raw).Trim()
+          $setup = (Resolve-Path "dist/PT2VHF-Mesh-Analyzer-v$version-Setup-Win10-Win11-x64.exe").Path
+          $pkgDir = Join-Path $env:RUNNER_TEMP 'otareal'; New-Item -ItemType Directory -Force -Path $pkgDir | Out-Null
+          $pkg = Join-Path $pkgDir (Split-Path -Leaf $setup); Copy-Item $setup $pkg -Force
+          $log = Join-Path $env:TEMP 'PT2VHF-Mesh-Analyzer-update-helper.log'
+          foreach ($f in @($log, (Join-Path $env:TEMP 'PT2VHF-Mesh-Analyzer-update-result.txt'), (Join-Path $env:TEMP 'PT2VHF-Mesh-Analyzer-update-helper.out'))) { Remove-Item $f -ErrorAction SilentlyContinue }
+          $env:PT2VHF_SELFTEST_OTA = $pkg; $env:PT2VHF_SELFTEST_OTA_VERSION = $version; $env:PT2VHF_SELFTEST_OTA_DELAY_MS = '20000'
+          $app = Start-Process -FilePath $exe -WorkingDirectory $dir -PassThru
+          $null = $app.Handle
+          Remove-Item Env:PT2VHF_SELFTEST_OTA, Env:PT2VHF_SELFTEST_OTA_VERSION, Env:PT2VHF_SELFTEST_OTA_DELAY_MS
+          $done = $false
+          for ($i = 0; $i -lt 300 -and -not $done; $i++) {
+            Start-Sleep -Seconds 2
+            $done = (Test-Path $log) -and ((Get-Content $log -Raw) -match 'programa aberto pelo instalador|abrindo:|nenhum executavel')
+          }
+          if (Test-Path $log) { Get-Content $log | ForEach-Object { Write-Host "helper: $_" } } else { Write-Host 'helper: (sem log: o atualizador não rodou)' }
+          $out = Join-Path $env:TEMP 'PT2VHF-Mesh-Analyzer-update-helper.out'
+          if (Test-Path $out) { Get-Content $out -Tail 20 | ForEach-Object { Write-Host "helper-out: $_" } }
+          $appLog = Join-Path $env:LOCALAPPDATA 'PT2VHF-Mesh-Analyzer\update.log'
+          if (Test-Path $appLog) { Get-Content $appLog -Tail 25 | ForEach-Object { Write-Host "app: $_" } }
+          $setupLog = Join-Path $env:TEMP 'PT2VHF-Mesh-Analyzer-setup.log'
+          if (Test-Path $setupLog) { Get-Content $setupLog -Tail 10 | ForEach-Object { Write-Host "setup: $_" } }
+          Start-Sleep -Seconds 15   # o programa reaberto precisa continuar aberto
+          $procs = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'PT2VHF-Mesh-Analyzer*' -and $_.Path -and $_.Path.StartsWith($dir) })
+          Write-Host "Programa antigo encerrado: $($app.HasExited) · processos depois do OTA: $($procs | ForEach-Object { "$($_.Id) $($_.Path)" })"
+          $procs | Stop-Process -Force -ErrorAction SilentlyContinue
+          if (-not $done) { throw 'OTA real: o atualizador não terminou (ver helper acima)' }
+          if (-not ((Get-Content $log -Raw) -match 'resultado: ok')) { throw 'OTA real: o Setup não terminou com sucesso' }
+          if (-not $app.HasExited) { throw 'OTA real: o programa antigo não fechou' }
+          if (@($procs | Where-Object { $_.Id -ne $app.Id }).Count -eq 0) { throw 'OTA real: o programa não reabriu (ou fechou logo depois de abrir)' }
+      - name: OTA com outra cópia aberta e dois atualizadores ao mesmo tempo
+        # #276 (do SAT Tool v1.10.2): uma cópia aberta segura o AppMutex e dois atualizadores rodam juntos,
+        # cada um esperando um "programa" falso: o Setup tem de fechar a cópia, um atualizador instala e o
+        # outro sai sem erro.
+        timeout-minutes: 15
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'meshinst'
+          $exe = Join-Path $dir 'PT2VHF-Mesh-Analyzer.exe'
+          if (-not (Test-Path $exe)) { throw "Programa instalado não encontrado: $exe" }
+          $version = (Get-Content VERSION -Raw).Trim()
+          $setup = (Resolve-Path "dist/PT2VHF-Mesh-Analyzer-v$version-Setup-Win10-Win11-x64.exe").Path
+          $pkgDir = Join-Path $env:RUNNER_TEMP 'otadupla'; New-Item -ItemType Directory -Force -Path $pkgDir | Out-Null
+          $pkg = Join-Path $pkgDir (Split-Path -Leaf $setup); Copy-Item $setup $pkg -Force
+          $helper = Join-Path $pkgDir 'apply-update.ps1'; Copy-Item 'windows/apply-update.ps1' $helper -Force
+          $log = Join-Path $env:TEMP 'PT2VHF-Mesh-Analyzer-update-helper.log'
+          $setupLog = Join-Path $env:TEMP 'PT2VHF-Mesh-Analyzer-setup.log'
+          foreach ($f in @($log, $setupLog, (Join-Path $env:TEMP 'PT2VHF-Mesh-Analyzer-update-result.txt'))) { Remove-Item $f -ErrorAction SilentlyContinue }
+          $other = Start-Process -FilePath $exe -WorkingDirectory $dir -PassThru
+          $null = $other.Handle
+          Start-Sleep -Seconds 20   # a cópia aberta cria o mutex PT2VHF_Mesh_Analyzer_Running
+          foreach ($n in 1, 2) {
+            $pidFile = Join-Path $pkgDir "helper$n.pid"; Remove-Item $pidFile -ErrorAction SilentlyContinue
+            $launcher = Join-Path $pkgDir "fake-app$n.ps1"
+            @"
+          `$h = Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File','$helper',
+                '-WaitPid',`$PID,'-Package','$pkg','-Destination','$dir','-Executable','$exe','-Mode','Setup','-Version','$version') -PassThru
+          Set-Content -Path '$pidFile' -Value `$h.Id
+          Start-Sleep -Seconds 3
+          "@ | Set-Content -Path $launcher -Encoding UTF8
+            Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-File',$launcher) | Out-Null
+            Start-Sleep -Milliseconds 700
+          }
+          for ($i = 0; $i -lt 60 -and -not ((Test-Path (Join-Path $pkgDir 'helper1.pid')) -and (Test-Path (Join-Path $pkgDir 'helper2.pid'))); $i++) { Start-Sleep -Seconds 1 }
+          foreach ($n in 1, 2) {
+            $h = Get-Process -Id ([int](Get-Content (Join-Path $pkgDir "helper$n.pid"))) -ErrorAction SilentlyContinue
+            if ($h -and -not $h.WaitForExit(600000)) { $h | Stop-Process -Force; throw "OTA duplo: o atualizador $n não terminou em 10 min" }
+          }
+          if (Test-Path $log) { Get-Content $log | ForEach-Object { Write-Host "helper: $_" } }
+          if (Test-Path $setupLog) { Get-Content $setupLog | Select-String 'OTA:|EAbort|Exit code|Log closed' | ForEach-Object { Write-Host "setup: $_" } }
+          Start-Sleep -Seconds 10
+          $procs = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'PT2VHF-Mesh-Analyzer*' -and $_.Path -and $_.Path.StartsWith($dir) })
+          Write-Host "Cópia antiga encerrada: $($other.HasExited) · processos depois do OTA: $($procs | ForEach-Object { "$($_.Id) $($_.Path)" })"
+          $procs | Stop-Process -Force -ErrorAction SilentlyContinue
+          $text = Get-Content $log -Raw
+          if (([regex]::Matches($text, 'resultado: ok')).Count -ne 1) { throw 'OTA duplo: um atualizador devia instalar e terminar com resultado ok' }
+          if ($text -notmatch 'outro atualizador ja esta rodando') { throw 'OTA duplo: o segundo atualizador devia sair sem instalar' }
+          if ($text -match 'resultado: erro') { throw 'OTA duplo: um atualizador terminou com erro' }
+          if ($text -match 'codigo 1') { throw 'OTA duplo: o Setup abortou com código 1 (cópia aberta segurando o AppMutex)' }
+          if (-not $other.HasExited) { throw 'OTA duplo: a cópia que estava aberta não foi fechada' }
+          if (@($procs | Where-Object { $_.Id -ne $other.Id }).Count -eq 0) { throw 'OTA duplo: o programa não reabriu' }
+      - name: Remover a instalação de teste
+        if: always()
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'meshinst'
+          Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'PT2VHF-Mesh-Analyzer*' -and $_.Path -and $_.Path.StartsWith($dir) } | Stop-Process -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 2
+          $unins = Get-ChildItem $dir -Filter 'unins*.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($unins) { Start-Process -FilePath $unins.FullName -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -Wait }
+          foreach ($f in 'PT2VHF-Mesh-Analyzer-update-helper.log','PT2VHF-Mesh-Analyzer-setup.log') {
+            $p = Join-Path $env:TEMP $f; if (Test-Path $p) { Write-Host "== $f"; Get-Content $p -Tail 40 | ForEach-Object { Write-Host $_ } }
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: PT2VHF-Mesh-Analyzer-Windows10-Windows11
@@ -470,6 +619,58 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python scripts/retain_latest_release.py
+
+  publish_site:
+    # #276: depois da release, publica no www.pt2vhf.com (downloads + updates.json do OTA), como no SAT Tool.
+    name: Atualizar o site e liberar a versão
+    needs: publish-release
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    concurrency: pt2vhf-site-publish
+    env:
+      SITE_REPO: ${{ vars.SITE_REPO || 'alexpmr/PT2VHF-Site' }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verificar credencial do site
+        env:
+          SITE_DEPLOY_TOKEN: ${{ secrets.SITE_DEPLOY_TOKEN }}
+        run: |
+          if [ -z "$SITE_DEPLOY_TOKEN" ]; then
+            echo '::error::Secret SITE_DEPLOY_TOKEN ausente para publicar no PT2VHF-Site'
+            exit 1
+          fi
+      - name: Checkout repositório do site
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.SITE_REPO }}
+          token: ${{ secrets.SITE_DEPLOY_TOKEN }}
+          ref: main
+          path: site
+      - name: Atualizar instaladores, contadores e OTA
+        run: |
+          version=$(tr -d '[:space:]' < VERSION)
+          python3 scripts/publish_mesh_to_site.py --version "$version" --site-dir site
+      - name: Commit e push no site (Hostinger)
+        working-directory: site
+        run: |
+          set -e
+          version=$(tr -d '[:space:]' < ../VERSION)
+          git add -A downloads/mesh-analyzer updates.json
+          if git diff --cached --quiet; then
+            echo 'Pacotes desta versão já estão no site.'
+            exit 0
+          fi
+          git -c user.name='PT2VHF CI' -c user.email='ci@pt2vhf.com' commit -m "release(mesh): binários oficiais v$version"
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep $((i*5))
+          done
+          exit 1
+      - name: Marcar release validada e publicada
+        run: |
+          version=$(tr -d '[:space:]' < VERSION)
+          gh release edit "v$version" --repo "$GITHUB_REPOSITORY" --prerelease=false --latest
 
   publish-container:
     needs: publish-release

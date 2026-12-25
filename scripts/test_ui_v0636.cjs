@@ -53,7 +53,7 @@ const path=require('path');
    renderChat();
    out.followsAtBottom=box.scrollHeight-box.scrollTop-box.clientHeight<=48;
    out.timeStillShown=!!firstTime;
-   // #146: label without version number.
+   // #276: label with the new version (SAT Tool pattern); waiting/error still without numbers.
    updateVersionState({current:'0.6.36',latest:'0.6.36',available:false,checked_at:Date.now()/1000,interval_minutes:15});
    out.latest=[$('topUpdate').textContent,getComputedStyle($('topUpdate')).color];
    updatePromptedFor='9.9.9';
@@ -70,8 +70,8 @@ const path=require('path');
   assert(result.future.label.includes('21/10/2026')&&result.future.title.includes('à frente'));
   assert.equal(result.invalid,null);
   assert(result.startsAtBottom&&result.keptOnRefresh&&result.keptOnNew&&result.newButton&&result.jumped&&result.followsAtBottom);
-  assert.equal(result.latest[0],'Atualizado');assert.equal(result.latest[1],'rgb(161, 231, 191)');
-  assert.equal(result.available[0],'Nova Versão');assert(result.available[1].includes('9.9.9'));
+  assert.equal(result.latest[0],'Última versão');assert.equal(result.latest[1],'rgb(161, 231, 191)');
+  assert.equal(result.available[0],'Nova versão 9.9.9 · instalar');assert(result.available[1].includes('9.9.9'));
   assert(!/\d+\.\d+\.\d+/.test(result.waiting+result.error));
   assert.deepEqual(errors,[]);console.log('Chromium UI v0.6.36 OK',JSON.stringify(result));
  }finally{

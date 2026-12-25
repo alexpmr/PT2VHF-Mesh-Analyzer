@@ -147,7 +147,7 @@ class MonitorTests(unittest.TestCase):
         monitor.auto = FakeAuto()
         monitor._wake = FakeWake([lambda: None, monitor._stop.set])
         monitor._loop()  # antes: a exceção encerrava a consulta periódica até reabrir o aplicativo
-        self.assertEqual(monitor._wake.timeouts, [60, 1])
+        self.assertEqual(monitor._wake.timeouts, [60, 12])   # #276: primeira consulta aos 12 s
         self.assertEqual(monitor.auto.notes, ["consulta periódica: erro RuntimeError: database is locked"])
 
     def test_check_without_auto_updater_still_works(self):

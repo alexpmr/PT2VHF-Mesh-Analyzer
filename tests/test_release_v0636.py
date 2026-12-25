@@ -56,12 +56,12 @@ class ChatScroll(unittest.TestCase):
 
 
 class UpdateButton(unittest.TestCase):
-    def test_label_has_no_version_number(self):
+    def test_label_states_follow_the_sat_pattern(self):
+        # #276 substitui a #146: o rótulo traz a versão nova, como no PT2VHF SAT Tool.
         state=HTML[HTML.index("function updateVersionState(info){"):HTML.index("btn.textContent=label;")]
-        self.assertIn("label='Nova Versão'",state)
-        self.assertIn("label='Atualizado'",state)
-        self.assertNotIn("'NOVA VERSÃO v'",state)
-        self.assertNotIn("' · ATUALIZADO'",state)
+        self.assertIn("label=t('Nova versão')+' '+info.latest+' · '+t('instalar')",state)
+        self.assertIn("label=t('Última versão')",state)
+        self.assertNotIn("label='Nova Versão'",state)
 
     def test_direct_update_only_on_windows(self):
         from mesh_analyzer.app import ReleaseMonitor
