@@ -1,5 +1,6 @@
 """#276: publicação no site pelo CI reaproveita o script do próprio site (sem segundo mecanismo)."""
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -32,7 +33,8 @@ def site(version="0.7.7", sync=FAKE_SYNC):
 
 
 def run(*args):
-    return subprocess.run([sys.executable, str(SCRIPT), *args], capture_output=True, text=True, timeout=60)
+    return subprocess.run([sys.executable, str(SCRIPT), *args], capture_output=True, text=True, encoding="utf-8",
+                          env={**os.environ, "PYTHONIOENCODING": "utf-8"}, timeout=60)
 
 
 class PublishTest(unittest.TestCase):
