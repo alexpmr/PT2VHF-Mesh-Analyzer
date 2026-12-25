@@ -36,14 +36,10 @@ def latest_release(force=False):
     with _UPDATE_LOCK:
         if not force and _UPDATE_CACHE["data"] is not None and time.monotonic()-_UPDATE_CACHE["at"] < 300:
             return _UPDATE_CACHE["data"]
+        from . import updater
         from .updater import OFFICIAL_API, OFFICIAL_SITE, approved_asset_url, release_assets
-        request = urllib.request.Request(
-            OFFICIAL_API, headers={"User-Agent":"PT2VHF-Mesh-Analyzer/"+__version__,
-                                   "Accept":"application/json"})
-        with urllib.request.urlopen(request, timeout=9, context=ssl_context()) as response:
-            if response.geturl() != OFFICIAL_API:
-                raise ValueError("Redirecionamento não autorizado na API oficial")
-            info = json.load(response)
+        # #276: User-Agent do atualizador, 20 s, sem redirecionamento e até 2 MB (padrão do SAT Tool).
+        info = updater.fetch_manifest(OFFICIAL_API, timeout=20)
         if not isinstance(info,dict) or info.get("schema") != 1 or \
                 info.get("source") != OFFICIAL_SITE or info.get("product") != "mesh":
             raise ValueError("Resposta inválida da API oficial PT2VHF")
@@ -65,7 +61,7 @@ def latest_release(force=False):
                 sha=item.get("sha256")
                 size=item.get("size")
                 if not isinstance(sha,str) or not re.fullmatch(r"[0-9a-f]{64}",sha) \
-                        or not isinstance(size,int) or size<=0:
+                        or type(size) is not int or size<=0:
                     raise ValueError("Tamanho ou SHA-256 inválido no catálogo")
                 assets.append({"name":name,"url":url,"sha256":sha,"size":size,
                                "category":item.get("category"),"counterKey":item.get("counterKey")})
@@ -199,7 +195,8 @@ class ReleaseMonitor:
                 "checked_at":self._at or None,
                 "next_check":self._at+minutes*60 if self._at and settings.get("check_updates",True) is not False else None,
                 "interval_minutes":minutes,"error":self._error,
-                "direct_update":os.name=="nt" and not in_container(),
+                # #276: desenvolvimento nunca se atualiza; só o EXE empacotado do Windows instala sozinho.
+                "direct_update":os.name=="nt" and bool(getattr(sys,"frozen",False)) and not in_container(),
                 "container":in_container()}
 
     def _loop(self):
@@ -221,7 +218,8 @@ class ReleaseMonitor:
             self._wake.wait(60)
             self._wake.clear()
             return
-        delay=max(0,(self._at+settings["update_minutes"]*60)-time.time()) if self._at else 1
+        # #276: primeira consulta 12 s depois de abrir (padrão do SAT Tool), depois a cada update_minutes.
+        delay=max(0,(self._at+settings["update_minutes"]*60)-time.time()) if self._at else 12
         self._wake.wait(delay)
         self._wake.clear()
         if self._stop.is_set():return
@@ -1192,6 +1190,11 @@ def run(host="127.0.0.1", port=8789, launch_browser=None, database=None,
         def update_shutdown_coordinator():
             shutdown_requested.wait()
             shutdown_started.set()
+            # #276: se algo travar ao fechar (rádio, WebView2), a saída é forçada em 8 s; o atualizador
+            # externo só segue quando este processo some.
+            hard_exit=threading.Timer(8,lambda:os._exit(0))
+            hard_exit.daemon=True
+            hard_exit.start()
             try:
                 # Stop accepting new requests, close radio/SQLite *before*
                 # the updater sees our PID exit. The windowed main thread can
@@ -1245,6 +1248,12 @@ def run(host="127.0.0.1", port=8789, launch_browser=None, database=None,
             direct=lambda:bool(getattr(sys,"frozen",False)) and os.name=="nt" and not in_container(),
             shutdown=request_shutdown)
         updates.auto=auto_updater
+        from .updater import run_selftest_ota, selftest_request
+        selftest=selftest_request()
+        if selftest and os.name=="nt":
+            # CI (#276): o programa instalado aplica a si mesmo o Setup pelo caminho do OTA.
+            threading.Thread(target=run_selftest_ota,args=(updater,request_shutdown,selftest),
+                             name="selftest-ota",daemon=True).start()
         address="http://127.0.0.1:"+str(server.server_address[1])
         updater.health_url=address+"/health"
         updater.restart_arguments=['--data-dir',str(data),'--port',str(server.server_address[1]),'--no-browser']
@@ -1385,6 +1394,20 @@ def main(argv=None):
     if opts.data_dir:os.environ["PT2VHF_MESH_DATA"]=opts.data_dir
     logging.basicConfig(level=logging.WARNING,format="%(levelname)s: %(message)s")
     opening=True if opts.browser else False if opts.no_browser else None
-    return run(opts.host,opts.port,opening,desktop=not opts.headless)
+    instance=None
+    if os.name=="nt" and not container:
+        from . import single_instance
+        # #276: AppMutex do instalador; o Setup /OTA espera este mutex sumir antes de copiar arquivos.
+        single_instance.hold_running_mutex()
+        if not opts.headless:
+            from .desktop import bring_to_front
+            instance=single_instance.SingleInstance(on_show=bring_to_front)
+            # Reaberto pelo próprio app (#166): espera a cópia antiga largar o canal.
+            if not instance.acquire(wait_s=30 if os.environ.get("PT2VHF_RESTARTED") else 0):
+                return 0
+    try:
+        return run(opts.host,opts.port,opening,desktop=not opts.headless)
+    finally:
+        if instance:instance.release()
 
 if __name__=="__main__":raise SystemExit(main())

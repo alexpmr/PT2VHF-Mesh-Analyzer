@@ -172,6 +172,18 @@ def selftest_request(environ=None):
     return Path(package), str(version or ""), float(seconds)
 
 
+
+def run_selftest_ota(manager, shutdown, request, sleep=time.sleep):
+    """CI: espera o app abrir e aplica o Setup pelo mesmo caminho do OTA (atualizador + fechamento)."""
+    package, version, delay = request
+    sleep(delay)
+    try:
+        manager.launch_package(package, "setup", version)
+    except Exception as exc:
+        manager._record_update_error("selftest", type(exc).__name__ + ": " + str(exc))
+        return
+    shutdown()
+
 def release_assets(tag):
     if not VERSION_RE.fullmatch(str(tag)):
         raise ValueError("Versão remota inválida")

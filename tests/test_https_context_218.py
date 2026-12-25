@@ -123,7 +123,7 @@ class EveryHttpsCallUsesContextTests(unittest.TestCase):
                     ctx = [k for k in node.keywords if k.arg == "context"]
                     if not ctx or "ssl_context" not in ast.unparse(ctx[0].value):
                         missing.append("%s:%d" % (path.name, node.lineno))
-        self.assertGreaterEqual(count, 7)
+        self.assertGreaterEqual(count, 5)   # #276: consulta e download do OTA usam open_no_redirect (abaixo)
         self.assertEqual(missing, [])
 
     def test_smtp_and_mqtt_use_shared_context(self):
@@ -140,31 +140,31 @@ class EveryHttpsCallUsesContextTests(unittest.TestCase):
 
 class LatestReleaseMockTests(unittest.TestCase):
     def test_latest_release_uses_context_and_keeps_redirect_check(self):
+        # #276: a consulta passa por updater.fetch_manifest (sem redirecionamento, até 2 MB);
+        # o opener dele usa o mesmo contexto TLS do resto do app.
         from mesh_analyzer import app, updater
         seen = {}
+        body = {"schema": 1, "source": updater.OFFICIAL_SITE, "product": "mesh", "status": "unpublished"}
 
-        class Resp(io.BytesIO):
-            def __init__(self, url, body):
-                super().__init__(body); self._url = url
-            def geturl(self): return self._url
-            def __enter__(self): return self
-            def __exit__(self, *a): return False
-
-        body = json.dumps({"schema": 1, "source": updater.OFFICIAL_SITE, "product": "mesh",
-                           "status": "unpublished"}).encode()
-
-        def fake(req, timeout=None, context=None):
-            seen["context"] = context
-            return Resp(updater.OFFICIAL_API, body)
-
-        with mock.patch("urllib.request.urlopen", fake):
+        def fake(url=updater.OFFICIAL_API, timeout=20):
+            seen["url"] = url
+            return body
+        with mock.patch.object(updater, "fetch_manifest", fake):
             self.assertTrue(app.latest_release(force=True)["success"])
-        self.assertIs(seen["context"], net.ssl_context())
+        self.assertEqual(seen["url"], updater.OFFICIAL_API)
+        built = {}
+        real = urllib.request.build_opener
 
-        with mock.patch("urllib.request.urlopen",
-                        lambda req, timeout=None, context=None: Resp("https://evil.example/x", body)):
-            with self.assertRaisesRegex(ValueError, "Redirecionamento"):
-                app.latest_release(force=True)
+        def capture(*handlers):
+            built["handlers"] = handlers
+            return real(*handlers)
+        with mock.patch("urllib.request.build_opener", capture), \
+                mock.patch("urllib.request.OpenerDirector.open", return_value=None):
+            updater.open_no_redirect(urllib.request.Request(updater.OFFICIAL_API), 1)
+        https = [h for h in built["handlers"] if isinstance(h, urllib.request.HTTPSHandler)]
+        self.assertEqual(len(https), 1)
+        self.assertIs(https[0]._context, net.ssl_context())
+        self.assertIn(updater._RefuseRedirect, built["handlers"])
 
     def test_update_check_shows_friendly_certificate_error(self):
         from mesh_analyzer import app

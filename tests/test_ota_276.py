@@ -242,6 +242,46 @@ class AutoUpdaterTimingTest(unittest.TestCase):
         self.assertEqual(auto.interval(), AutoUpdater.TICK_S)
 
 
+class MonitorTest(unittest.TestCase):
+    def _monitor(self):
+        from mesh_analyzer import app
+        db = mock.Mock()
+        db.system_settings.return_value = {"update_minutes": 15, "check_updates": True, "auto_update": True}
+        return app, app.ReleaseMonitor(db)
+
+    def test_first_check_waits_12_seconds(self):
+        app, monitor = self._monitor()
+        waits = []
+        monitor._wake = mock.Mock(wait=lambda s: waits.append(s), clear=lambda: None)
+        with mock.patch.object(monitor, "check"):
+            monitor._step()
+        self.assertEqual(waits, [12])
+
+    def test_direct_update_only_for_frozen_windows_build(self):
+        app, monitor = self._monitor()
+        with mock.patch.object(app.os, "name", "nt"), mock.patch.object(app, "in_container", return_value=False):
+            with mock.patch.object(app.sys, "frozen", False, create=True):
+                self.assertFalse(monitor.status()["direct_update"])
+            with mock.patch.object(app.sys, "frozen", True, create=True):
+                self.assertTrue(monitor.status()["direct_update"])
+
+    def test_latest_release_requires_greater_version_and_positive_size(self):
+        from mesh_analyzer import app, __version__
+        name = updater.release_assets("99.0.0")["setup"]
+        item = {"name": name, "url": updater.RELEASE_BASE + name, "sha256": "a" * 64, "size": 0}
+        info = {"schema": 1, "source": updater.OFFICIAL_SITE, "product": "mesh", "status": "available",
+                "version": "99.0.0", "files": [item]}
+        with mock.patch.object(updater, "fetch_manifest", return_value=info):
+            with self.assertRaisesRegex(ValueError, "Tamanho"):
+                app.latest_release(force=True)
+        item["size"] = 10
+        info["version"] = __version__
+        name = updater.release_assets(__version__)["setup"]
+        item.update(name=name, url=updater.RELEASE_BASE + name)
+        with mock.patch.object(updater, "fetch_manifest", return_value=info):
+            self.assertFalse(app.latest_release(force=True)["available"])
+
+
 class SelftestTest(unittest.TestCase):
     def test_selftest_request_pops_variables(self):
         env = {"PT2VHF_SELFTEST_OTA": "C:/p/S.exe", "PT2VHF_SELFTEST_OTA_VERSION": "0.7.8",
@@ -249,6 +289,53 @@ class SelftestTest(unittest.TestCase):
         self.assertEqual(updater.selftest_request(env), (Path("C:/p/S.exe"), "0.7.8", 20.0))
         self.assertEqual(env, {"OTHER": "1"})
         self.assertIsNone(updater.selftest_request({}))
+
+
+class SelftestRunTest(unittest.TestCase):
+    def test_selftest_applies_setup_through_ota_path_then_closes(self):
+        calls = []
+        manager = mock.Mock()
+        manager.launch_package.side_effect = lambda *a: calls.append(("launch",) + a)
+        updater.run_selftest_ota(manager, lambda: calls.append(("shutdown",)),
+                                 (Path("C:/p/S.exe"), "0.7.8", 20.0), sleep=lambda s: calls.append(("sleep", s)))
+        self.assertEqual(calls, [("sleep", 20.0), ("launch", Path("C:/p/S.exe"), "setup", "0.7.8"), ("shutdown",)])
+
+    def test_selftest_failure_is_logged_and_app_keeps_running(self):
+        manager = mock.Mock()
+        manager.launch_package.side_effect = RuntimeError("sem atualizador")
+        closed = []
+        updater.run_selftest_ota(manager, lambda: closed.append(1), (Path("x.exe"), "1", 0), sleep=lambda s: None)
+        self.assertEqual(closed, [])
+        manager._record_update_error.assert_called_once()
+
+
+class MainWiringTest(unittest.TestCase):
+    def test_second_copy_exits_without_starting(self):
+        from mesh_analyzer import app
+        fake = mock.Mock()
+        fake.return_value.acquire.return_value = False
+        with mock.patch.object(app.os, "name", "nt"), mock.patch.object(app, "in_container", return_value=False), \
+                mock.patch("mesh_analyzer.single_instance.SingleInstance", fake), \
+                mock.patch("mesh_analyzer.single_instance.hold_running_mutex"), \
+                mock.patch.object(app, "run") as run:
+            self.assertEqual(app.main([]), 0)
+        run.assert_not_called()
+
+    def test_headless_skips_single_instance(self):
+        from mesh_analyzer import app
+        fake = mock.Mock()
+        with mock.patch.object(app.os, "name", "nt"), mock.patch.object(app, "in_container", return_value=False), \
+                mock.patch("mesh_analyzer.single_instance.SingleInstance", fake), \
+                mock.patch("mesh_analyzer.single_instance.hold_running_mutex"), \
+                mock.patch.object(app, "run", return_value=0):
+            self.assertEqual(app.main(["--headless"]), 0)
+        fake.assert_not_called()
+
+    def test_update_shutdown_forces_exit_after_8_seconds(self):
+        source = (ROOT / "mesh_analyzer" / "app.py").read_text(encoding="utf-8")
+        region = source[source.index("def update_shutdown_coordinator():"):source.index("def request_restart():")]
+        self.assertIn("threading.Timer(8,", region)
+        self.assertLess(region.index("threading.Timer(8,"), region.index("clean_up_once()"))
 
 
 class FilesTest(unittest.TestCase):

@@ -179,7 +179,25 @@ class PDFExportBridge:
         return {"saved": True, "filename": path.name, "size": len(data)}
 
 
+_window = None
+
+
+def bring_to_front() -> None:
+    """#276: outra cópia foi aberta; esta janela volta para a frente (restaura se minimizada)."""
+    window = _window
+    if window is None:
+        return
+    try:
+        window.restore()
+        window.show()
+        window.on_top = True
+        window.on_top = False
+    except Exception:
+        pass
+
+
 def open_desktop_window(url: str, profile: Path) -> None:
+    global _window
     try:
         import webview
     except ImportError as exc:
@@ -209,6 +227,7 @@ def open_desktop_window(url: str, profile: Path) -> None:
     if window is None:
         raise RuntimeError("Não foi possível criar a janela desktop.")
     pdf_bridge._window = window
+    _window = window
     # Runs on the main thread; returns only after the last desktop window closes.
     # Windows 10 1809+ requires Microsoft Edge WebView2 Runtime (Evergreen), if absent.
     windows = os.name == "nt"
