@@ -3,7 +3,7 @@ import json
 import subprocess
 import unittest
 from pathlib import Path
-from mesh_analyzer.updater import RUNNER_PS
+HELPER_PS=(Path(__file__).resolve().parents[1]/"windows"/"apply-update.ps1").read_text(encoding="utf-8")
 
 HTML = (Path(__file__).parents[1]/'mesh_analyzer/ui.html').read_text(encoding='utf-8')
 
@@ -34,7 +34,8 @@ console.log(JSON.stringify(result));'''
         self.assertIsNotNone(r['flowMqtt']['dashArray'])
 
     def test_runner_resets_before_launch_and_waits_for_bootloader(self):
-        self.assertLess(RUNNER_PS.index("$env:PYINSTALLER_RESET_ENVIRONMENT = '1'"),RUNNER_PS.index("$child = [System.Diagnostics.Process]::Start"))
-        self.assertIn('Executable still held by original onefile processes',RUNNER_PS)
-        self.assertIn("('/DIR=\"' + $installDir",RUNNER_PS)
-        self.assertIn('update-setup.log',RUNNER_PS)
+        # #276: o atualizador externo é o windows/apply-update.ps1 (padrão do SAT Tool).
+        self.assertLess(HELPER_PS.index("$env:PYINSTALLER_RESET_ENVIRONMENT = '1'"),HELPER_PS.index("Start-Process -FilePath $launch"))
+        self.assertIn('aguardando o carregador liberar o EXE',HELPER_PS)
+        self.assertIn('"/DIR=`"$Destination`""',HELPER_PS)
+        self.assertIn('PT2VHF-Mesh-Analyzer-setup.log',HELPER_PS)

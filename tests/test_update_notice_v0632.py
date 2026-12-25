@@ -4,7 +4,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from mesh_analyzer.updater import RUNNER_PS, UpdateManager
+from mesh_analyzer.updater import UpdateManager
+HELPER_PS=(Path(__file__).resolve().parents[1]/"windows"/"apply-update.ps1").read_text(encoding="utf-8")
 
 ROOT=Path(__file__).parents[1]
 
@@ -58,19 +59,12 @@ class PostUpdateStateTests(unittest.TestCase):
             manager.dismiss()
             self.assertFalse(path.exists())
 
-    def test_runner_never_accepts_process_exit_without_valid_health(self):
-        ps=RUNNER_PS
-        start=ps.index("$healthy = $false")
-        end=ps.index("WriteNotice 'installed'",start)
-        region=ps[start:end]
-        self.assertIn("update_nonce -eq [string]$p.launch_nonce",region)
-        self.assertIn("([string]$p.launch_nonce -ne '') -and",region)
-        self.assertIn("$response.version -eq [string]$p.version",region)
-        self.assertIn("$response.ui_ready -eq $true",region)
-        self.assertIn("$healthy = $true",region)
-        self.assertLess(region.index("Invoke-RestMethod"),region.index("$child.Refresh()"))
-        self.assertIn("if (-not $healthy) { throw",region)
-        self.assertNotIn("if ($child.ExitCode -eq 0) { $healthy = $true",region)
+    def test_helper_result_never_ok_without_installer_exit_zero(self):
+        # #276: sem /health; o resultado do apply-update.ps1 é "ok" só com código 0 do Setup.
+        ps=HELPER_PS
+        self.assertIn("if ($code -ne 0) {",ps)
+        self.assertIn("throw \"Instalador terminou com codigo $code",ps)
+        self.assertLess(ps.index("throw \"Instalador terminou com codigo $code"),ps.index("$status = 'ok'"))
 
     def test_ui_distinguishes_unverified_install_from_failure(self):
         html=(ROOT/"mesh_analyzer"/"ui.html").read_text(encoding="utf-8")

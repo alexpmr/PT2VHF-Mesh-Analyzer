@@ -6,7 +6,8 @@ from pathlib import Path
 
 from mesh_analyzer.database import Database
 from mesh_analyzer.transports import SourceManager, PacketIngestor
-from mesh_analyzer.updater import RUNNER_PS, UpdateManager
+from mesh_analyzer.updater import UpdateManager
+HELPER_PS=(Path(__file__).resolve().parents[1]/"windows"/"apply-update.ps1").read_text(encoding="utf-8")
 
 
 class ReliabilityTests(unittest.TestCase):
@@ -63,15 +64,11 @@ class ReliabilityTests(unittest.TestCase):
         self.assertEqual(manager.snapshot()[str(sid)]["rx_seq"],0)
         manager.close()
 
-    def test_updater_success_is_after_new_health_check(self):
-        self.assertIn("Invoke-RestMethod",RUNNER_PS)
-        self.assertIn("$response.version -eq [string]$p.version",RUNNER_PS)
-        self.assertIn("$response.ui_ready -eq $true",RUNNER_PS)
-        self.assertIn("WriteNotice 'failed' $reason",RUNNER_PS)
-        self.assertIn("WriteNotice 'installed' ''",RUNNER_PS)
-        self.assertLess(RUNNER_PS.index("if (-not $healthy)"),
-                        RUNNER_PS.index("WriteNotice 'installed' ''"))
-        self.assertIn("Restored previous portable executable", RUNNER_PS)
+    def test_updater_success_only_after_setup_exit_zero(self):
+        # #276: "ok" só depois do instalador terminar com código 0; o portátil volta ao .previous se a cópia falhar.
+        ps=HELPER_PS
+        self.assertLess(ps.index("if ($code -ne 0) {"),ps.index("$status = 'ok'"))
+        self.assertIn("Copy-Item -LiteralPath $backup -Destination $Executable -Force",ps)
         class Monitor:
             def status(self):return {"current":"0.6.2"}
         p=Path(self.tmp.name)/"update_complete.json"

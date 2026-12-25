@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from mesh_analyzer.database import Database,now_ms
 from mesh_analyzer.transports import PacketIngestor
-from mesh_analyzer.updater import UpdateManager,deployment_mode,stream_verified,RUNNER_PS
+from mesh_analyzer.updater import UpdateManager,deployment_mode,stream_verified
 
 ROOT=Path(__file__).resolve().parents[1]
 HTML=(ROOT/"mesh_analyzer"/"ui.html").read_text(encoding="utf-8")
@@ -106,53 +106,42 @@ class PassiveTrafficTests(unittest.TestCase):
         self.assertIn("$('topUpdate').onclick=()=>monitorState?.available?beginUpdateDirect():checkUpdates(true)",HTML)
         self.assertNotIn("if(!confirm('Baixar",HTML)
         self.assertIn("api('/api/update/cancel',{})",HTML)
-        self.assertIn("$start.WorkingDirectory = [IO.Path]::GetDirectoryName($exe)",RUNNER_PS)
-        self.assertIn("$start.UseShellExecute = $false",RUNNER_PS)
-        self.assertIn("WriteNotice 'failed' $reason",RUNNER_PS)
-        self.assertIn("System.Windows.Forms.MessageBox",RUNNER_PS)
-        self.assertIn("'/SILENT'",RUNNER_PS)
-        self.assertNotIn("'/VERYSILENT'",RUNNER_PS)
-        self.assertIn("PHASE setup-finished exit=",RUNNER_PS)
+        # #276: atualizador externo windows/apply-update.ps1 (padrão do SAT Tool).
+        helper=(ROOT/"windows"/"apply-update.ps1").read_text(encoding="utf-8")
+        self.assertIn("Start-Process -FilePath $launch -WorkingDirectory (Split-Path -Parent $launch)",helper)
+        self.assertIn("'/SILENT'",helper)
+        self.assertNotIn("'/VERYSILENT'",helper)
+        self.assertIn('Write-Step "instalador: codigo $code"',helper)
 
-    def test_detached_runner_handshake_before_shutdown(self):
-        import json
-        from unittest.mock import Mock
+    def _manager(self):
         class Monitor:
             def status(self):return {"current":"0.6.4"}
-        mgr=UpdateManager(self.temp.name,Monitor(),executable="C:/FakePT2VHF.exe")
-        plan=Path(self.temp.name)/"plan.json"
-        ready=Path(self.temp.name)/"runner_ready.json"
-        plan.write_text(json.dumps({"run_nonce":"nonce-fixture","runner_ready":str(ready)}),encoding="utf-8")
-        mgr._plan=(str(Path(self.temp.name)/"apply.ps1"),str(plan))
-        mgr._phase="verified"
-        def launched(*args,**kwargs):
-            ready.write_text(json.dumps({"nonce":"nonce-fixture","status":"ready"}),encoding="utf-8")
-            return Mock(poll=lambda:None)
-        with patch("mesh_analyzer.updater.subprocess.Popen",side_effect=launched):
-            with patch("mesh_analyzer.updater.os.name","nt"), patch("mesh_analyzer.updater.Path", type(plan)):
-                self.assertEqual(mgr.launch()["phase"],"installing")
-        self.assertIn("runner_ready",RUNNER_PS)
-        self.assertIn("Detached updater ready",RUNNER_PS)
+        temp=Path(self.temp.name)/"temp";temp.mkdir(exist_ok=True)
+        mgr=UpdateManager(self.temp.name,Monitor(),executable=Path(self.temp.name)/"PT2VHF-Mesh-Analyzer.exe",temp_dir=temp)
+        package=Path(self.temp.name)/"pkg"/"PT2VHF-Mesh-Analyzer-v0.6.5-Setup-Win10-Win11-x64.exe"
+        package.parent.mkdir();package.write_bytes(b"MZ")
+        mgr._package,mgr._mode,mgr._version,mgr._phase=package,"setup","0.6.5","verified"
+        return mgr,temp,package
 
-    def test_runner_absent_never_signals_install(self):
-        import json
-        from unittest.mock import Mock
-        class Monitor:
-            def status(self):return {"current":"0.6.4"}
-        mgr=UpdateManager(self.temp.name,Monitor(),executable="C:/FakePT2VHF.exe")
-        ready=Path(self.temp.name)/"never_ready.json"
-        plan=Path(self.temp.name)/"plan.json"
-        plan.write_text(json.dumps({"run_nonce":"nonce-fixture","runner_ready":str(ready)}),encoding="utf-8")
-        mgr._plan=(str(Path(self.temp.name)/"apply.ps1"),str(plan))
-        mgr._phase="verified"
-        process=Mock(poll=lambda:None)
-        with patch("mesh_analyzer.updater.subprocess.Popen",return_value=process):
-            with patch("mesh_analyzer.updater.os.name","nt"), patch("mesh_analyzer.updater.Path", type(plan)):
-                with patch("mesh_analyzer.updater.time.monotonic",side_effect=[0,13]):
-                    with self.assertRaisesRegex(RuntimeError,"não confirmou"):
-                        mgr.launch()
-        process.terminate.assert_called_once()
+    def test_launch_starts_helper_and_marks_pending_before_shutdown(self):
+        mgr,temp,package=self._manager()
+        calls=[]
+        class Proc:pid=4321
+        def popen(args,**kw):
+            calls.append(args);return Proc()
+        with patch("mesh_analyzer.updater.os.name","nt"), patch("mesh_analyzer.updater.subprocess.Popen",side_effect=popen):
+            self.assertEqual(mgr.launch()["phase"],"installing")
+        self.assertIn("-WaitPid",calls[0])
+        self.assertTrue((package.parent/"apply-update.ps1").is_file())
+        self.assertTrue((temp/"PT2VHF-Mesh-Analyzer-update-pending.json").is_file())
+
+    def test_helper_that_cannot_start_never_signals_install(self):
+        mgr,temp,package=self._manager()
+        with patch("mesh_analyzer.updater.os.name","nt"), patch("mesh_analyzer.updater.subprocess.Popen",side_effect=OSError("bloqueado")):
+            with self.assertRaisesRegex(RuntimeError,"atualizador externo"):
+                mgr.launch()
         self.assertEqual(mgr.status()["phase"],"verified")
+        self.assertFalse((temp/"PT2VHF-Mesh-Analyzer-update-pending.json").exists())
 
     def test_cancel_during_download_removes_partial_file(self):
         data=b"candidate-fixture"
@@ -164,7 +153,7 @@ class PassiveTrafficTests(unittest.TestCase):
             def __exit__(self,*args):return False
             def read(self,size):return data
         dest=Path(self.temp.name)/"package.exe"
-        with patch("urllib.request.urlopen",return_value=FakeStream()):
+        with patch("mesh_analyzer.updater.open_no_redirect",return_value=FakeStream()):
             with self.assertRaisesRegex(RuntimeError,"cancelado"):
                 stream_verified("https://github.com/test",dest,digest,cancelled=flag)
         self.assertFalse(dest.exists())
