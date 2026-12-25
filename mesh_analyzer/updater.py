@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import ntpath
 import os
 from pathlib import Path
 import re
@@ -78,7 +79,8 @@ def helper_script_path():
 
 def update_script_args(helper, *, pid, package, destination, exe, portable, version=""):
     """Linha de comando do apply-update.ps1, igual à do SAT Tool."""
-    shell = Path(os.environ.get("SYSTEMROOT", r"C:\Windows")) / "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe"
+    # ntpath: o comando é sempre do Windows, inclusive quando os testes rodam no Linux ou no macOS.
+    shell = ntpath.join(os.environ.get("SYSTEMROOT", r"C:\Windows"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
     return [str(shell), "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", str(helper),
             "-WaitPid", str(pid), "-Package", str(package), "-Destination", str(destination),
             "-Executable", str(exe), "-Mode", "Portable" if portable else "Setup", "-Version", str(version)]

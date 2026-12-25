@@ -1,5 +1,6 @@
 """Passive unicast topology, live animation, and update UX regressions for v0.6.5."""
 import hashlib
+import os
 import tempfile
 import threading
 import unittest
@@ -123,6 +124,7 @@ class PassiveTrafficTests(unittest.TestCase):
         mgr._package,mgr._mode,mgr._version,mgr._phase=package,"setup","0.6.5","verified"
         return mgr,temp,package
 
+    @unittest.skipUnless(os.name == "nt", "só no Windows: trocar os.name faz o Path virar WindowsPath")
     def test_launch_starts_helper_and_marks_pending_before_shutdown(self):
         mgr,temp,package=self._manager()
         calls=[]
@@ -135,6 +137,7 @@ class PassiveTrafficTests(unittest.TestCase):
         self.assertTrue((package.parent/"apply-update.ps1").is_file())
         self.assertTrue((temp/"PT2VHF-Mesh-Analyzer-update-pending.json").is_file())
 
+    @unittest.skipUnless(os.name == "nt", "só no Windows: trocar os.name faz o Path virar WindowsPath")
     def test_helper_that_cannot_start_never_signals_install(self):
         mgr,temp,package=self._manager()
         with patch("mesh_analyzer.updater.os.name","nt"), patch("mesh_analyzer.updater.subprocess.Popen",side_effect=OSError("bloqueado")):
