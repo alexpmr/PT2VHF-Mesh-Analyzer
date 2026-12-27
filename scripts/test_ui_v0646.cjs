@@ -74,7 +74,7 @@ const path=require('path');
   assert(out.tab.text.includes('quase cheia')&&out.tab.text.includes('Maria')&&out.tab.text.includes('910,525 MHz'));
   assert(out.tab.autoAdd);
   assert(posts.some(p=>p.action==='advert'&&p.flood===true));
-  assert.deepEqual(out.node.buttons,['telemetry','status','neighbours','trace','login','cli','discover','reset_path','remove']);
+  assert.deepEqual(out.node.buttons,['telemetry','status','neighbours','trace','login','admin','cli','discover','reset_path','remove']);
   assert(out.node.result.includes('Ruído -110 dBm')&&out.node.history.includes('Bateria 4,10 V'));
   assert(posts.some(p=>p.action==='status'&&p.node==='0xbadcafe'));
   assert.deepEqual(out.map,{all:[1,2],meshcore:[1],meshtastic:[2]});

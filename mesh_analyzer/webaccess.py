@@ -60,6 +60,7 @@ ROUTES = {
     ("GET", "/api/messages"): "messages", ("GET", "/api/messages/search"): "messages",
     ("GET", "/api/messages/context"): "messages", ("GET", "/api/messages/delivery"): "messages",
     ("GET", "/api/channels"): "messages",
+    ("POST", "/api/messages/react"): "send", ("POST", "/api/messages/retry"): "send",
     ("POST", "/api/messages/send"): "send", ("POST", "/api/queries/send"): "send",
     ("GET", "/api/queries"): "send",
 }

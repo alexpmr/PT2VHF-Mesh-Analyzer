@@ -169,7 +169,7 @@ class MessageAuto(Base):
         self.sources.active_radio.return_value = 1
         self.sources.snapshot.return_value = {"1": {"local_node_num": 99}}
         self.sent = []
-        self.sources.send_text.side_effect = lambda sid, to, text, ch: self.sent.append((to, text, ch))
+        self.sources.send_text.side_effect = lambda sid, to, text, ch, once=False: self.sent.append((to, text, ch))
         self.auto = MessageAutomation(self.db, self.sources, weather=lambda: "25°C")
 
     def msg(self, i, text, frm=50, to=0xffffffff, ts=None, snr=7.5):

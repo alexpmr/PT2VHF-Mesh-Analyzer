@@ -40,11 +40,11 @@ class FakeMeshCore:
                 return event(EventType.NEXT_CONTACT, {"public_key": key.hex(), "type": 4, "adv_name": "Sensor Rio",
                                                      "last_advert": 1761000200, "adv_lat": -15.6, "adv_lon": -47.7})
 
-            async def send_msg(self, key, text):
+            async def send_msg(self, key, text, timestamp=None, attempt=0):
                 fake.sent.append(("dm", key, text))
                 return event(EventType.MSG_SENT, {"expected_ack": bytes.fromhex("0a0b0c0d")})
 
-            async def send_chan_msg(self, chan, text):
+            async def send_chan_msg(self, chan, text, timestamp=None):
                 fake.sent.append(("chan", chan, text))
                 return event(EventType.OK, {})
 

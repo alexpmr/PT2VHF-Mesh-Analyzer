@@ -341,6 +341,7 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
             sid=known[0] if known else None
         auto=getattr(sources,"meshcore_auto",None)
         result={"connected":iface is not None,"source_id":sid,
+                "logins":{str(k):v for k,v in iface.logins.items()} if iface is not None else {},
                 "automation":auto.overview() if auto else None}
         if sid is not None:result.update(sources.meshcore.overview(sid))
         return result
@@ -366,6 +367,37 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
             result=iface.login(node,password or "")
             if payload.get("remember") and auto:auto.set_password(node,password or "")
             return result
+        if action=="room_auto":
+            auto=getattr(sources,"meshcore_auto",None)
+            if not auto or not iface.is_room(int(node or 0)):raise ValueError("Escolha um room server")
+            return {"auto_rooms":auto.set_auto_room(node,payload.get("enabled") is True)}
+        if action.startswith("admin_"):
+            from . import meshcore_admin as admin
+            if not node:raise ValueError("Escolha o contato")
+            if action=="admin_fields":
+                return {"fields":admin.fields_for(admin._target(iface,node)),"login":iface.logins.get(int(node))}
+            if action=="admin_read":return admin.read_field(iface,node,str(payload.get("field") or ""))
+            name=str(payload.get("field") or payload.get("name") or "")
+            if action=="admin_write":result=admin.write_field(iface,node,name,payload.get("value"))
+            elif action=="admin_password":
+                result=admin.set_admin_password(iface,node,payload.get("password"))
+                auto=getattr(sources,"meshcore_auto",None)
+                # A senha guardada neste computador acompanha a troca.
+                if auto and str(int(node)) in auto._passwords(db):auto.set_password(node,payload.get("password"))
+                name="senha"
+            elif action=="admin_action":result=admin.action(iface,node,name)
+            else:raise ValueError("Operação MeshCore desconhecida")
+            db.log("MeshCore: administração de !%08x (%s)"%(int(node),name),source_id=sid)
+            return result
+        if action=="settings":
+            from . import meshcore_settings
+            return meshcore_settings.read(iface)
+        if action=="settings_save":
+            from . import meshcore_settings
+            result=meshcore_settings.apply(iface,payload.get("changes"))
+            db.log("MeshCore: ajustes do rádio gravados: "+", ".join(r["field"]+" "+r["state"] for r in result["results"]),source_id=sid)
+            return result
+        if action=="reboot":return iface.reboot()
         if action=="cli":return iface.cli(node,payload.get("command"))
         if action=="advert":return iface.send_advert(payload.get("flood") is True)
         if action=="autoadd":return iface.autoadd(payload.get("enabled") if "enabled" in payload else None)
@@ -704,6 +736,9 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                     query=urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
                     source_id=int(query.get("source_id",[0])[0])
                     self._json({"success":True,"data":sources.radio_config(source_id)})
+                elif path == "/api/device/check":
+                    query=urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+                    self._json({"success":True,"data":sources.config_check(int(query.get("source_id",[0])[0]))})
                 elif path == "/api/update/latest":
                     self._json(updates.status() if updates else latest_release())
                 elif path == "/api/firmware/status":
@@ -1047,6 +1082,13 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                 elif path == "/api/messages/send":
                     result=sources.send_text(payload.get("source_id"),payload.get("to_node"),payload.get("text"),payload.get("channel",0))
                     self._json(result,201)
+                elif path == "/api/messages/react":
+                    self._json(sources.react(payload.get("message_id"),payload.get("emoji")),201)
+                elif path == "/api/messages/retry":
+                    # Mensagem que espera novo envio: mandar agora ou parar de insistir.
+                    if sources.retry is None:raise ValueError("Novas tentativas indisponíveis")
+                    handle=sources.retry.stop_message if payload.get("stop") is True else sources.retry.send_now
+                    self._json(handle(payload.get("message_id")))
                 else:self._error("Operação não encontrada",404)
             except (ValueError,LookupError,TypeError) as exc:
                 self._error(exc,400)
@@ -1100,6 +1142,8 @@ def run(host="127.0.0.1", port=8789, launch_browser=None, database=None,
     alerts=AlertCenter(db,drivers)
     from .msgauto import MessageAutomation
     msgauto=MessageAutomation(db,drivers)
+    from .message_retry import MessageRetry
+    drivers.retry=drivers.message_receipts.retry=MessageRetry(db,drivers)
     from .diagnostics import RING
     RING.install()  # #198: últimas linhas de log para o diagnóstico
     from .meshcore_data import MeshCoreAutomation
@@ -1173,6 +1217,7 @@ def run(host="127.0.0.1", port=8789, launch_browser=None, database=None,
                 watcher.close()
                 alerts.close()
                 msgauto.close()
+                drivers.retry.close()
                 drivers.meshcore_auto.close()
                 automation.close()
                 if lan_listener:lan_listener.stop()
@@ -1269,6 +1314,7 @@ def run(host="127.0.0.1", port=8789, launch_browser=None, database=None,
         auto_updater.start()
         alerts.start()
         msgauto.start()
+        drivers.retry.start()
         drivers.meshcore_auto.start()
         # #149: monitoramento de rádios novos só com interface (não em testes headless).
         if desktop and not os.environ.get("PT2VHF_DISABLE_AUTODETECT"):
@@ -1324,6 +1370,7 @@ def run(host="127.0.0.1", port=8789, launch_browser=None, database=None,
             watcher.close()
             alerts.close()
             msgauto.close()
+            drivers.retry.close()
             drivers.meshcore_auto.close()
             automation.close()
             if server:

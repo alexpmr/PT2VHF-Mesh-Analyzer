@@ -66,11 +66,14 @@ def message_delivery(db, message_id):
         packets = db._rows("SELECT * FROM packets WHERE source_packet_key=?", (m["packet_key"],))
         basis, target = "rx", m["from_node"]
     else:
-        wanted = _int(m["packet_id"])
+        # Uma mensagem reenviada tem um número de pacote por tentativa.
+        sends = db._rows("SELECT packet_id,sent_ms FROM message_sends WHERE message_id=?", (m["id"],))
+        wanted = {_int(m["packet_id"]), *(_int(s["packet_id"]) for s in sends)} - {None}
+        last = max([m["timestamp_ms"], *(s["sent_ms"] for s in sends)])
         packets = [p for p in db._rows(
             "SELECT * FROM packets WHERE source_id=? AND port='ROUTING_APP' AND timestamp_ms BETWEEN ? AND ? "
-            "ORDER BY timestamp_ms", (m["source_id"], m["timestamp_ms"] - 5000, m["timestamp_ms"] + ACK_WINDOW_MS))
-            if wanted is not None and _request_id(p) == wanted]
+            "ORDER BY timestamp_ms", (m["source_id"], m["timestamp_ms"] - 5000, last + ACK_WINDOW_MS))
+            if _request_id(p) in wanted]
         # O ACK do destinatário vale mais que o ACK implícito do próprio rádio (retransmissão ouvida).
         packets.sort(key=lambda p: p["from_node"] != m["to_node"])
         basis, target = "ack", m["to_node"]

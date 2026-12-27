@@ -212,6 +212,8 @@ class MeshCoreAutomation:
         self._thread = None
         self._lock = threading.Lock()
         self.last = {"ms": 0, "reason": ""}
+        self._room_iface = None
+        self._room_tries = {}  # nó -> (tentativas, próxima em ms)
 
     def config(self):
         stored = self.db._setting("meshcore_automation", {}) or {}
@@ -269,7 +271,44 @@ class MeshCoreAutomation:
         return sorted(int(k) for k in pw)
 
     def overview(self):
-        return {"config": self.config(), "last": self.last, "with_password": sorted(int(k) for k in self._passwords(self.db))}
+        return {"config": self.config(), "last": self.last, "with_password": sorted(int(k) for k in self._passwords(self.db)),
+                "auto_rooms": self.auto_rooms()}
+
+    # --- room servers ------------------------------------------------------------------
+    def auto_rooms(self):
+        """Room servers em que se entra sozinho a cada conexão do rádio."""
+        return [int(n) for n in self.db._setting("meshcore_auto_rooms", []) or []]
+
+    def set_auto_room(self, node_num, enabled):
+        rooms = [n for n in self.auto_rooms() if n != int(node_num)]
+        if enabled:
+            if len(rooms) >= 20:
+                raise ValueError("Até 20 room servers com entrada automática")
+            rooms.append(int(node_num))
+        self.db._set_setting("meshcore_auto_rooms", rooms)
+        self._room_tries.pop(int(node_num), None)
+        return rooms
+
+    def enter_rooms(self, now=None):
+        """Entra de novo, um por vez, nas salas marcadas: o login não sobrevive à troca de conexão."""
+        now = now or now_ms()
+        sid, iface = self.sources.meshcore_interface()
+        if iface is None:
+            return None
+        if iface is not self._room_iface:
+            self._room_iface, self._room_tries = iface, {}
+        for num in self.auto_rooms():
+            tries, due = self._room_tries.get(num, (0, 0))
+            if num in iface.logins or due > now or not iface.is_room(num):
+                continue
+            try:
+                iface.login(num, self._passwords(self.db).get(str(num), ""))
+                self.db.log("MeshCore: entrada automática no room server !%08x" % num, source_id=sid)
+            except Exception:
+                wait = min(5 * 3 ** tries, BACKOFF_MAX_MIN)
+                self._room_tries[num] = (tries + 1, now + wait * 60000)
+            return num
+        return None
 
     def start(self):
         if self._thread is None:
@@ -282,6 +321,7 @@ class MeshCoreAutomation:
     def _loop(self):
         while not self._stop.wait(self.interval):
             try:
+                self.enter_rooms()
                 self.tick()
             except Exception:
                 LOG.exception("Falha na coleta periódica MeshCore")

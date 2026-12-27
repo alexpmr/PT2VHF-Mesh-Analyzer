@@ -62,7 +62,41 @@ def lora_descriptor_fields(config):
     return data
 
 
-def read_device(local_node, metadata=None):
+# Módulos que a biblioteca Meshtastic sabe gravar (Node.writeConfig).
+MODULE_GROUPS = ("mqtt", "serial", "external_notification", "store_forward", "range_test", "telemetry", "canned_message",
+                 "audio", "remote_hardware", "neighbor_info", "detection_sensor", "ambient_lighting", "paxcounter",
+                 "traffic_management")
+OWNER_LIMITS = {"long_name": ("Nome do rádio", 39), "short_name": ("Nome curto", 4)}
+
+
+def _revision(local_node):
+    modules = getattr(local_node, "moduleConfig", None)
+    raw = local_node.localConfig.SerializeToString()
+    return hashlib.sha256(raw + (modules.SerializeToString() if modules is not None else b"")).hexdigest()
+
+
+def owner_fields(user):
+    return [{"name": name, "label": label, "type": "string", "max": size,
+             "value": str(user.get({"long_name": "longName", "short_name": "shortName"}[name]) or "")}
+            for name, (label, size) in OWNER_LIMITS.items()]
+
+
+def prepare_owner(user, edits):
+    """Nome longo e curto a gravar; o que não mudou volta igual, porque o rádio recebe os dois juntos."""
+    current = {f["name"]: f["value"] for f in owner_fields(user)}
+    if not isinstance(edits, dict) or not edits or set(edits) - set(current):
+        raise ValueError("Dados do dono inválidos")
+    for name, value in edits.items():
+        label, size = OWNER_LIMITS[name]
+        value = str(value or "").strip()
+        if not 1 <= len(value.encode("utf-8")) <= size:
+            raise ValueError("%s: de 1 a %d bytes" % (label, size))
+        edits = {**edits, name: value}
+    changed = [name for name in edits if edits[name] != current[name]]
+    return {**current, **edits}, changed
+
+
+def read_device(local_node, metadata=None, owner=None):
     if not local_node or getattr(local_node, "localConfig", None) is None:
         raise ValueError("Configuração local não disponível; aguarde sincronização do rádio")
     config = local_node.localConfig
@@ -79,8 +113,9 @@ def read_device(local_node, metadata=None):
     sections["channels"] = [redact(_to_dict(c)) for c in channels]
     return {
         "revision": hashlib.sha256(raw).hexdigest(),
-        "full_revision": hashlib.sha256(config.SerializeToString()).hexdigest(),
-        "editable_sections": editable_fields(config),
+        "full_revision": _revision(local_node),
+        "editable_sections": {**({"owner": owner_fields(owner)} if owner else {}), **editable_fields(config),
+                              **(module_fields(modules) if modules is not None else {})},
         "fields": lora_descriptor_fields(lora),
         "sections": sections,
         "firmware": str(getattr(metadata, "firmware_version", "") or "")[:64],
@@ -137,11 +172,11 @@ def prepare_lora(local_node, expected_revision, changes):
         raise
 
 # Non-sensitive scalar fields on firmware-provided localConfig groups are editable.
-# Channels, security and moduleConfig remain visible in sanitized, read-only form.
+# Channels and security remain visible in sanitized, read-only form.
 READ_ONLY_GROUPS = {"security"}
 # Wi-Fi PSK is supported by Meshtastic network config but must never
 # be returned to the browser; it may only be replaced explicitly.
-WRITE_ONLY_FIELDS = {("network", "wifi_psk")}
+WRITE_ONLY_FIELDS = {("network", "wifi_psk"): "Senha Wi-Fi (substituir)", ("mqtt", "password"): "Senha do MQTT (substituir)"}
 
 
 def editable_fields(config):
@@ -162,7 +197,7 @@ def editable_fields(config):
                 continue
             # Never echo the existing Wi-Fi password to UI, even from local cache.
             value = "" if is_secret else getattr(sub,name)
-            desc={"name":name,"label":"Senha Wi-Fi (substituir)" if is_secret else name.replace("_"," ").title()}
+            desc={"name":name,"label":WRITE_ONLY_FIELDS[(section.name, name)] if is_secret else name.replace("_"," ").title()}
             if is_secret:
                 desc.update(type="secret", value="", configured=bool(getattr(sub,name)))
                 fields.append(desc)
@@ -186,22 +221,32 @@ def editable_fields(config):
     return groups
 
 
+def module_fields(modules):
+    return {name: fields for name, fields in editable_fields(modules).items() if name in MODULE_GROUPS}
+
+
 def prepare_all(local_node, expected_revision, edits):
     """Validate a multi-group edit before writing any command to the device."""
     config=local_node.localConfig
-    if hashlib.sha256(config.SerializeToString()).hexdigest()!=expected_revision:
+    modules=getattr(local_node,"moduleConfig",None)
+    if _revision(local_node)!=expected_revision:
         raise ValueError("Configuração mudou; releia o rádio antes de gravar")
     if not isinstance(edits,dict) or not edits or len(edits)>18:
         raise ValueError("Nenhuma alteração de dispositivo enviada")
     supported=editable_fields(config)
+    parents=dict.fromkeys(supported,config)
     original=config.__class__();original.CopyFrom(config)
+    if modules is not None:
+        own=module_fields(modules)
+        supported.update(own);parents.update(dict.fromkeys(own,modules))
+        original_modules=modules.__class__();original_modules.CopyFrom(modules)
     changed=[]
     try:
         for group,fields in edits.items():
             if group not in supported or not isinstance(fields,dict) or len(fields)>150:
                 raise ValueError("Grupo não suportado para alteração: "+str(group))
             known={f["name"]:f for f in supported[group]}
-            proto_fields={f.name:f for f in getattr(config,group).DESCRIPTOR.fields}
+            proto_fields={f.name:f for f in getattr(parents[group],group).DESCRIPTOR.fields}
             group_changes=[]
             for key,value in fields.items():
                 if key not in known:raise ValueError("Campo indisponível: "+str(group)+"."+str(key))
@@ -230,16 +275,19 @@ def prepare_all(local_node, expected_revision, edits):
                 elif row["type"]=="secret":
                     if (group,key) not in WRITE_ONLY_FIELDS or not isinstance(value,str):
                         raise ValueError("Credencial não autorizada: "+str(key))
-                    if not (8 <= len(value.encode("utf-8")) <= 63 or
+                    if group=="mqtt":
+                        if not 1<=len(value.encode("utf-8"))<=63:raise ValueError("Senha do MQTT: de 1 a 63 bytes")
+                    elif not (8 <= len(value.encode("utf-8")) <= 63 or
                             (len(value)==64 and all(c in "0123456789abcdefABCDEF" for c in value))):
                         raise ValueError("Senha Wi-Fi deve ter 8 a 63 bytes ou 64 dígitos hexadecimais")
-                if getattr(getattr(config,group),key)!=value:
-                    setattr(getattr(config,group),key,value)
+                if getattr(getattr(parents[group],group),key)!=value:
+                    setattr(getattr(parents[group],group),key,value)
                     group_changes.append(key)
             if group_changes:changed.append({"group":group,"fields":group_changes})
         if not changed:raise ValueError("Nenhuma alteração detectada")
         return original,changed
     except Exception:
         config.CopyFrom(original)
+        if modules is not None:modules.CopyFrom(original_modules)
         raise
 
