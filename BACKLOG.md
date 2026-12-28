@@ -29,6 +29,18 @@
   - **Pacote andando pelas linhas do mapa**, só nos trechos conhecidos, com as regras escritas no Android. O pulso no nó de origem o PC já tem.
   - Fora desta lista. Já tem no PC: Configurações em todas as telas, a lista completa de nós do rádio e a cor, a duração e a velocidade do pulso. Próprio do celular: a procura de rádios ao abrir Conexões (o PC já tem a detecção dele) e os botões de aceite do modo ativo e do mapa público, que no PC dependem da #278.
 
+- **Mensagem pendente continua depois de fechar e abrir o app** (pedido do mantenedor em 2026-12-28: "ao enviar uma mensagem ficar como pendente para sair, se fechar o app e voltar, ele não guarda msg pendente para continuar a insistir.." e "e precisa."). **Só registro.** Como está hoje, lido no código:
+  - **Versão 0.7.8 (publicada):** a mensagem só vai para o banco depois que o rádio a aceita. Antes disso, ou se o envio falha, ela existe só na página aberta (`pendingChat`, em `mesh_analyzer/ui.html`) e some ao fechar. A que o rádio aceitou fica no banco, mas o app não insiste: sem confirmação em 3 minutos, vira falha.
+  - **PR 279 (não publicado):** resolve uma parte. Mensagem particular aceita pelo rádio e sem confirmação continua sendo reenviada depois de reabrir, até 8 envios em 24 h. Conferido em 2026-12-28 com rádio simulado, fechando antes da confirmação. **Ainda se perde** a que o rádio nem chegou a aceitar: sem rádio conectado, ou com o envio recusado.
+  - Proposta:
+    - Gravar a mensagem no banco ao tocar em Enviar, antes de falar com o rádio, com o estado "esperando o rádio". Sem rádio conectado, guardar também, no lugar de só mostrar o aviso.
+    - Enviar quando o rádio daquela conversa conectar, uma por vez e na ordem, também depois de reabrir. Um envio só, sem duplicar, se o app fechar no meio.
+    - Prazo contado de quando a pessoa escreveu: 24 h para particular e 2 h para canal, como no PR 279. Passado o prazo, fica como não enviada, com "Reenviar".
+    - Mostrar na conversa que está esperando, com "Tentar agora" e "Parar de tentar", que já existem no PR 279.
+    - Com o app fechado nada é enviado; ele retoma ao abrir.
+  - A decidir: se o rádio conectado ao reabrir for outro, a proposta é não enviar por ele e esperar o rádio original.
+  - Aceite: escrever sem rádio, fechar, abrir e conectar; e fechar logo depois de enviar, antes da confirmação. Nos dois casos a mensagem chega. Testar com rádio real, em Meshtastic e em MeshCore.
+
 - **Foto pequena do rádio junto do modelo de cada nó** (pedido do mantenedor em 2026-12-28 UTC: "backlog para todas as versões: mostrar uma foto pequena junto com o modelo do rádio dos nós" e "só que menor"). **Só registro.** O exemplo enviado mostra figuras das placas, uma por modelo, sobre fundo transparente; aqui, menores que no exemplo.
   - Onde o modelo aparece hoje: coluna **Hardware** da aba Nós e campo **Hardware** dos detalhes do nó.
   - Modelo sem figura ou desconhecido: desenho neutro com o nome ao lado. Nós MeshCore não informam a placa pela rede, só o tipo (repetidor, room server, companion), então ficam sem foto; só o rádio MeshCore conectado informa o modelo.
