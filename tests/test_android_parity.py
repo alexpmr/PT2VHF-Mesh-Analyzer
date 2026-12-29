@@ -17,6 +17,7 @@ from mesh_analyzer.database import Database, now_ms
 from mesh_analyzer.device_config import read_device
 from mesh_analyzer.meshcore_data import MeshCoreAutomation
 from mesh_analyzer.meshcore_driver import MeshCoreInterface, node_num
+from mesh_analyzer.message_pieces import pieces_of
 from mesh_analyzer.message_retry import MAX_TRIES, MINUTE, MessageRetry
 from mesh_analyzer.msgauto import MessageAutomation
 from mesh_analyzer.transports import SourceManager
@@ -134,6 +135,22 @@ class MeshtasticReactions(MeshtasticBase):
             self.assertEqual(self.db._rows("SELECT * FROM " + table), [], table)
 
 
+class Pieces(unittest.TestCase):
+    def test_same_cuts_as_the_android_app(self):
+        self.assertEqual(pieces_of("Bom dia", 220), ["Bom dia"])
+        family = "👨\u200d👩\u200d👧"
+        pieces = pieces_of(family * 20, 100)
+        self.assertEqual("".join(p[4:] for p in pieces), family * 20)
+        self.assertTrue(all(p[4:].startswith("👨") for p in pieces))
+        answer = pieces_of("↪ Ana: Tudo bem?\n" + ("sim " * 100).strip(), 160)
+        self.assertTrue(answer[0].startswith("↪ Ana: Tudo bem?\n1/3 sim"))
+        self.assertTrue(all(len(p.encode()) <= 160 for p in answer) and not any("↪" in p for p in answer[1:]))
+        self.assertEqual(len(pieces_of("a" * 9 * 216, 220)), 9)
+        self.assertIsNone(pieces_of("a" * (9 * 216 + 1), 220))
+        self.assertIsNone(pieces_of("↪ Ana: " + "b" * 60 + "\n" + "c" * 100, 90))
+        self.assertTrue(all(len(p.encode()) <= 100 for p in pieces_of("e" + "\u0301" * 200, 100)))
+
+
 class Retry(MeshtasticBase):
     def test_private_message_waits_longer_each_time_and_stops_at_the_limit(self):
         clock, gaps = now_ms(), []
@@ -178,14 +195,15 @@ class Retry(MeshtasticBase):
         self.ack(1002)
         self.assertEqual(self.row()["state"], "delivered")
 
-    def test_channel_message_goes_again_only_if_the_radio_did_not_transmit(self):
-        self.manager.send_text(self.source, "^all", "A")
+    def test_channel_message_goes_again_with_the_same_packet_number(self):
+        self.manager.send_text(self.source, "^all", "A", 2)
         self.ack(1001, OWN, "MAX_RETRANSMIT")
-        self.assertEqual(self.row()["state"], "failed")
-        self.manager.send_text(self.source, "^all", "B")
-        self.ack(1002, OWN, "DUTY_CYCLE_LIMIT")
         self.assertEqual(self.row()["state"], "queued")
         self.assertEqual(self.retry.tick(now_ms() + 3 * MINUTE), 1)
+        packet, to, _ = self.packets[0]
+        self.assertEqual((packet.id, packet.channel, packet.decoded.payload, to), (1001, 2, b"A", "^all"))
+        self.ack(1001, OWN)
+        self.assertEqual((self.row()["state"], self.row()["next_try_ms"], self.row()["tries"]), ("mesh_propagated", None, 2))
 
     def test_hopeless_errors_automatic_messages_and_the_switch(self):
         self.manager.send_text(self.source, PEER, "A")
@@ -200,6 +218,84 @@ class Retry(MeshtasticBase):
         self.db.set_system_settings({"message_retry": False})
         self.assertEqual(self.retry.tick(now_ms() + 3 * MINUTE), 0)
         self.assertEqual(self.row()["state"], "failed")
+
+    def test_message_written_without_radio_survives_closing_and_leaves_in_order(self):
+        self.manager._set(self.source, "disconnected")
+        self.manager._interfaces.clear()
+        with self.db._lock, self.db._db:
+            self.db._db.execute("UPDATE sources SET config=? WHERE id=?", ('{"port":"COM1","node_num":%d}' % OWN, self.source))
+        first = self.manager.write_message(None, PEER, "um")
+        self.manager.write_message(self.source, PEER, "dois")
+        self.assertEqual((first["state"], self.row()["next_try_ms"] is None), ("waiting_radio", False))
+        self.db.close()
+        self.db = Database(Path(self.tmp.name) / "m.db")
+        self.manager = SourceManager(self.db)
+        self.retry = self.manager.retry = self.manager.message_receipts.retry = MessageRetry(self.db, self.manager)
+        self.assertEqual(self.retry.tick(), 0)
+        self.manager._interfaces[self.source] = self.iface
+        self.manager._set(self.source, "connected")
+        self.iface.myInfo = {"my_node_num": OTHER}
+        self.assertEqual(self.retry.tick(), 0, "nunca por outro rádio")
+        self.iface.myInfo = {"my_node_num": OWN}
+        self.assertEqual([self.retry.tick(), self.retry.tick(), self.retry.tick()], [1, 1, 0])
+        self.assertEqual([t for t, _, _ in self.sent], ["um", "dois"])
+        self.assertEqual({r["state"] for r in self.db.message_rows()}, {"accepted_by_radio"})
+
+    def test_waiting_message_follows_the_same_radio_to_another_connection(self):
+        self.manager._set(self.source, "disconnected")
+        self.manager.write_message(self.source, PEER, "um")
+        other = self.db.upsert_source({"name": "BLE", "kind": "ble", "config": {"address": "AA"}, "enabled": True})["id"]
+        self.manager._interfaces.clear()
+        self.manager._interfaces[other] = self.iface
+        self.manager._set(other, "connected")
+        self.assertEqual(self.retry.tick(), 1)
+        self.assertEqual(self.row()["source_id"], other)
+        self.ack(1001)
+        self.assertEqual(self.row()["state"], "delivered")
+
+    def test_waiting_message_ends_after_three_days_or_when_stopped(self):
+        self.manager._set(self.source, "disconnected")
+        self.manager.write_message(self.source, PEER, "um")
+        self.db.set_system_settings({"message_retry": False})
+        self.retry.tick(now_ms() + 71 * 60 * MINUTE)
+        self.assertEqual(self.row()["state"], "waiting_radio")
+        self.retry.tick(now_ms() + 73 * 60 * MINUTE)
+        self.assertEqual(self.row()["state"], "failed")
+        self.manager.write_message(self.source, PEER, "dois")
+        self.retry.stop_message(self.row()["id"])
+        self.assertEqual((self.row()["state"], self.row()["next_try_ms"]), ("failed", None))
+
+    def test_long_message_goes_in_numbered_blocks_with_a_pause(self):
+        result = self.manager.write_message(self.source, "^all", "palavra " * 60)
+        self.assertEqual((result["pieces"], len(self.sent)), (3, 1))
+        self.assertEqual(self.retry.tick(), 0)
+        self.assertEqual(self.retry.tick(now_ms() + 5100), 1)
+        self.assertEqual(self.retry.tick(now_ms() + 10100), 1)
+        self.assertEqual([t[:4] for t, _, _ in self.sent], ["1/3 ", "2/3 ", "3/3 "])
+        with self.assertRaisesRegex(ValueError, "longa demais"):
+            self.manager.write_message(self.source, "^all", "a" * 2000)
+
+    def test_packets_that_arrive_while_connecting_are_kept(self):
+        other = SimpleNamespace()
+        self.manager._on_packet({"from": PEER, "id": 1}, other)
+        self.assertFalse(self.manager._early, "fora de uma conexão, não há o que guardar")
+
+        def opened(*_args):
+            self.manager._on_packet({"from": PEER, "to": OWN, "id": 77, "decoded": {
+                "portnum": "TEXT_MESSAGE_APP", "text": "guardada"}}, self.iface)
+            return self.iface
+        self.manager._interfaces.clear()
+        self.manager.bridge = Mock()
+        self.iface.close = lambda: None
+        with patch.object(self.manager, "_open_serial", opened), patch.object(self.manager, "_ensure_pubsub"):
+            self.manager.connect(self.source)
+            for _ in range(100):
+                if self.db.message_rows():
+                    break
+                time.sleep(.05)
+            self.manager.close()
+        self.assertEqual([r["text"] for r in self.db.message_rows()], ["guardada"])
+        self.manager.bridge.observe.assert_not_called()
 
     def test_user_can_stop_or_hurry(self):
         self.manager.send_text(self.source, PEER, "Oi")
@@ -319,6 +415,34 @@ class MeshCoreBase(unittest.TestCase):
 
 
 class MeshCoreMessages(MeshCoreBase):
+    def test_everything_kept_by_the_radio_is_read_on_connecting_but_not_when_probing(self):
+        kept = [event(EventType.CONTACT_MSG_RECV, {"pubkey_prefix": FRIEND[:12], "text": "m%d" % i, "sender_timestamp": 1799990000 + i})
+                for i in range(3)]
+
+        class Kept(MeshCoreFake):
+            async def answer(self, name, args, kwargs):
+                if name != "get_msg":
+                    return await super().answer(name, args, kwargs)
+                if not kept:
+                    return event(EventType.NO_MORE_MSGS, {})
+                message = kept.pop(0)
+                await self.subs[EventType.CONTACT_MSG_RECV](message)
+                return message
+
+        async def factory(kind, conf):
+            return Kept()
+        got = []
+        MeshCoreInterface("serial", {"port": "COM9"}, on_packet=None, factory=factory).close()
+        self.assertEqual(len(kept), 3)
+        iface = MeshCoreInterface("serial", {"port": "COM9"}, on_packet=lambda packet, interface: got.append(packet["decoded"].get("text")),
+                                  factory=factory)
+        for _ in range(60):
+            if not kept:
+                break
+            time.sleep(.05)
+        iface.close()
+        self.assertEqual([t for t in got if t], ["m0", "m1", "m2"])
+
     def test_resend_keeps_the_time_and_raises_the_attempt(self):
         self.manager.send_text(self.sid, node_num(FRIEND), "Oi")
         self.retry.tick(now_ms() + 4 * MINUTE)

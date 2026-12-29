@@ -1,12 +1,17 @@
-"""Insiste nas mensagens particulares que não chegaram, como o Mesh Analyzer para Android.
+"""Guarda e insiste nas mensagens que ainda não saíram ou não chegaram, como o Mesh Analyzer para Android.
 
-Sem confirmação do destinatário, a mensagem vai de novo em 2 minutos e depois em intervalos cada vez
-maiores, ou assim que o nó é ouvido pelo rádio: até 8 envios em 24 horas. Num canal ninguém confirma,
-então só volta a ser enviada, por até 2 horas, a mensagem que o próprio rádio disse não ter
-transmitido. Mensagens automáticas e da ponte são enviadas uma vez só.
+A mensagem é gravada antes de ir ao rádio. Sem rádio, ela espera (``waiting_radio``), mesmo com o aplicativo
+fechado e aberto de novo, e sai quando o rádio daquela conversa conecta: uma por vez, na ordem em que foi
+escrita, nunca por outro rádio.
+
+Sem confirmação do destinatário, a mensagem particular vai de novo em 2 minutos e depois em intervalos cada
+vez maiores, ou assim que o nó é ouvido pelo rádio: até 8 envios. Num canal Meshtastic a confirmação é ouvir
+alguém repetir; sem isso são até 9 envios, com o mesmo número de pacote, que quem já recebeu ignora. Num canal
+MeshCore não há confirmação nenhuma e a mensagem vai uma vez. Nada continua depois de 72 horas de escrita.
+Mensagens automáticas e da ponte são enviadas uma vez só.
 
 No MeshCore o reenvio usa o mesmo horário e o número da tentativa, e quem já recebeu não vê de novo.
-No Meshtastic cada envio é um pacote novo: se só a confirmação se perdeu, a mensagem pode se repetir.
+No Meshtastic cada envio particular é um pacote novo: se só a confirmação se perdeu, a mensagem pode se repetir.
 """
 from __future__ import annotations
 
@@ -14,13 +19,16 @@ import logging
 import threading
 
 from .database import now_ms
+from .meshcore_driver import UnknownContact
 
 LOG = logging.getLogger(__name__)
 MINUTE = 60_000
 WAITS_MS = tuple(m * MINUTE for m in (2, 5, 15, 45, 120, 240, 480))
+CHANNEL_WAITS_MS = tuple(m * MINUTE for m in (2, 5, 15, 30, 60, 60, 90, 90))
 MAX_TRIES = len(WAITS_MS) + 1
-KEEP_PRIVATE_MS = 24 * 60 * MINUTE
-KEEP_CHANNEL_MS = 2 * 60 * MINUTE
+MAX_CHANNEL_TRIES = len(CHANNEL_WAITS_MS) + 1
+KEEP_MS = 72 * 60 * MINUTE
+PIECE_GAP_MS = 5000
 BUSY_CHANNEL_PERCENT = 25
 BUSY_NEWS_MS = 15 * MINUTE
 RADIO_REFUSED_MS = MINUTE
@@ -35,9 +43,18 @@ def is_private(row):
     return row["to_node"] not in (None, 0, BROADCAST)
 
 
-def resend_after(tries):
+def conversation(row):
+    return row["source_id"], row["to_node"] if is_private(row) else None, row["channel"]
+
+
+def max_tries(private=True):
+    return MAX_TRIES if private else MAX_CHANNEL_TRIES
+
+
+def resend_after(tries, private=True):
     """Quanto esperar depois do envio de número ``tries`` (o primeiro é 1)."""
-    return WAITS_MS[min(max(int(tries), 1), len(WAITS_MS)) - 1]
+    waits = WAITS_MS if private else CHANNEL_WAITS_MS
+    return waits[min(max(int(tries), 1), len(waits)) - 1]
 
 
 class MessageRetry:
@@ -49,6 +66,7 @@ class MessageRetry:
         self._wake = threading.Event()
         self._thread = None
         self._lock = threading.Lock()
+        self._soon = False  # há outra mensagem para sair em seguida
         self._awaited = {}  # (fonte, nó) com mensagem esperando; evita consultar o banco a cada pacote
 
     def enabled(self):
@@ -58,14 +76,14 @@ class MessageRetry:
         """Quando enviar de novo uma mensagem sem confirmação; None = desistir."""
         now = now or now_ms()
         tries = int(row["tries"] or 0)
-        if not tries or tries >= MAX_TRIES or reason in HOPELESS or not self.enabled():
-            return None
         private = is_private(row)
-        if not private and reason not in NOT_TRANSMITTED:
+        if not tries or tries >= max_tries(private) or reason in HOPELESS or not self.enabled():
             return None
-        following = max(now, int(row["tried_ms"] or row["timestamp_ms"]) + resend_after(tries))
-        limit = int(row["timestamp_ms"]) + (KEEP_PRIVATE_MS if private else KEEP_CHANNEL_MS)
-        return following if following <= limit else None
+        # wire_ts só existe no MeshCore, onde ninguém confirma mensagem de canal.
+        if not private and row["wire_ts"] is not None and reason not in NOT_TRANSMITTED:
+            return None
+        following = max(now, int(row["tried_ms"] or row["timestamp_ms"]) + resend_after(tries, private))
+        return following if following <= int(row["timestamp_ms"]) + KEEP_MS else None
 
     def heard(self, source_id, node_num):
         """O nó foi ouvido por rádio: o que espera por ele vai agora."""
@@ -82,7 +100,7 @@ class MessageRetry:
         row = self._waiting(message_id)
         with self.db._lock, self.db._db:
             self.db._db.execute("""UPDATE messages SET tries=0,next_try_ms=NULL,
-                state=CASE state WHEN 'queued' THEN 'failed' ELSE state END WHERE id=?""", (row["id"],))
+                state=CASE WHEN state IN ('queued','waiting_radio') THEN 'failed' ELSE state END WHERE id=?""", (row["id"],))
         return {"success": True}
 
     def send_now(self, message_id):
@@ -100,15 +118,24 @@ class MessageRetry:
         return rows[0]
 
     def _give_up(self, now):
-        """Fim do prazo, ou opção desligada: para de esperar."""
-        where, args = "", ()
+        """Fim do prazo, ou opção desligada: para de esperar. O primeiro envio não depende da opção."""
+        where, args = " AND (timestamp_ms<? OR state<>'waiting_radio')", (now - KEEP_MS,)
         if self.enabled():
-            where = (" AND timestamp_ms < ? - CASE WHEN to_node IS NULL OR to_node IN (0,4294967295) THEN ? ELSE ? END")
-            args = (now, KEEP_CHANNEL_MS, KEEP_PRIVATE_MS)
+            where = " AND timestamp_ms<?"
         with self.db._lock, self.db._db:
             self.db._db.execute("""UPDATE messages SET next_try_ms=NULL,
-                state=CASE state WHEN 'queued' THEN 'failed' ELSE state END
+                state=CASE WHEN state IN ('queued','waiting_radio') THEN 'failed' ELSE state END
                 WHERE direction='tx' AND next_try_ms IS NOT NULL""" + where, args)
+
+    @staticmethod
+    def _source_for(row, states):
+        """A conexão que leva ao rádio desta conversa, mesmo que ele agora esteja por outro meio (USB, Bluetooth)."""
+        ready = {int(sid): s.get("local_node_num") for sid, s in states.items()
+                 if s.get("status") == "connected" and s.get("tx_capable")}
+        own, source = row["from_node"], row["source_id"]
+        if own is None or (source in ready and ready[source] in (None, own)):
+            return source if source in ready else None
+        return next((sid for sid, num in ready.items() if num == own), None)
 
     def _busy(self, source_id, own, now):
         rows = self.db._rows("""SELECT channel_util FROM rf_samples WHERE source_id=? AND node_num=? AND timestamp_ms>=?
@@ -122,31 +149,49 @@ class MessageRetry:
             self.sources.message_receipts.expire(now)
             self._give_up(now)
             waiting = self.db._rows("""SELECT * FROM messages WHERE direction='tx' AND next_try_ms IS NOT NULL
-                AND state IN ('queued','mesh_propagated') ORDER BY timestamp_ms,id""")
+                AND state IN ('queued','mesh_propagated','waiting_radio') ORDER BY timestamp_ms,id""")
             self._awaited = {(r["source_id"], r["to_node"]): True for r in waiting}
-            sent, used = 0, set()
+            states = self.sources.snapshot()
+            sent, used, held = 0, set(), set()
+            self._soon = False
             for row in waiting:
-                source = row["source_id"]
-                if source in used or row["next_try_ms"] > now:
-                    continue
-                state = self.sources.snapshot().get(str(source), {})
-                if state.get("status") != "connected" or not state.get("tx_capable"):
+                first = row["state"] == "waiting_radio"
+                if first and conversation(row) in held:
+                    continue  # na ordem em que foram escritas
+                source = self._source_for(row, states)
+                if source is None or source in used or row["next_try_ms"] > now:
+                    self._soon |= source is not None and row["next_try_ms"] <= now + PIECE_GAP_MS
+                    if first:
+                        held.add(conversation(row))
                     continue
                 used.add(source)
-                if self._busy(source, state.get("local_node_num"), now):
+                if not first and self._busy(source, states[str(source)].get("local_node_num"), now):
                     continue
+                if source != row["source_id"]:
+                    with self.db._lock, self.db._db:
+                        self.db._db.execute("UPDATE messages SET source_id=? WHERE id=?", (source, row["id"]))
+                    row["source_id"] = source
                 sent += self._resend(row, now)
             return sent
+
+    def wake(self):
+        """Há mensagem nova para sair, ou um rádio acabou de conectar."""
+        self._wake.set()
 
     def _resend(self, row, now):
         try:
             self.sources.resend(row)
+        except UnknownContact as exc:
+            with self.db._lock, self.db._db:
+                self.db._db.execute("UPDATE messages SET next_try_ms=NULL,state='failed' WHERE id=?", (row["id"],))
+            self.db.log(str(exc), "warning", row["source_id"])
+            return 0
         except Exception as exc:
             # O rádio recusou ou caiu: não conta como envio.
             with self.db._lock, self.db._db:
                 self.db._db.execute("UPDATE messages SET next_try_ms=? WHERE id=? AND next_try_ms IS NOT NULL",
                                     (now + RADIO_REFUSED_MS, row["id"]))
-            self.db.log("Novo envio não saiu: " + type(exc).__name__, "warning", row["source_id"])
+            self.db.log("Envio não saiu, vai de novo: " + type(exc).__name__, "warning", row["source_id"])
             return 0
         return 1
 
@@ -161,7 +206,7 @@ class MessageRetry:
 
     def _loop(self):
         while True:
-            self._wake.wait(self.interval)
+            self._wake.wait(PIECE_GAP_MS / 1000 if self._soon else self.interval)
             self._wake.clear()
             if self._stop.is_set():
                 return

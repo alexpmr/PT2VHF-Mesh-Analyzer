@@ -266,7 +266,7 @@ class Channels(Base):
     def test_list_hides_keys_and_is_cached(self):
         out = self.m.channel_list()
         self.assertEqual(out["channels"][0], {"index": 0, "role": "PRIMARY", "name": "", "encryption": "default",
-                                              "uplink": False, "downlink": False})
+                                              "precision": 0, "public": True, "uplink": False, "downlink": False})
         self.assertNotIn("psk", json.dumps(out))
         self.m._interfaces.clear()
         self.assertFalse(self.m.channel_list(self.sid)["live"])

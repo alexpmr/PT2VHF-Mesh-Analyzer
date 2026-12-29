@@ -55,6 +55,10 @@ def _type_name(event):
     return getattr(t, "name", str(t or ""))
 
 
+class UnknownContact(ValueError):
+    """O rádio não tem a chave deste nó: insistir não adianta até ele se anunciar."""
+
+
 class MeshCoreInterface:
     """Adaptador síncrono do cliente assíncrono `meshcore` para o SourceManager."""
 
@@ -82,6 +86,7 @@ class MeshCoreInterface:
         self._names = {}           # nome anunciado -> node_num
         self._pending_acks = {}    # código do ACK -> (callback, destino)
         self._closed = False
+        self._drain_task = None
         self._mc = None
         self._factory = factory
         self._loop = asyncio.new_event_loop()
@@ -151,8 +156,23 @@ class MeshCoreInterface:
                 self._contact(contact, heard=False)
         except Exception:
             pass
+        if self._on_packet is None:
+            return  # só identificando o rádio: ler as mensagens aqui as tiraria dele
         try:
             await mc.start_auto_message_fetching()
+        except Exception:
+            pass
+        # A biblioteca lê só uma mensagem ao conectar; as outras guardadas esperariam a próxima chegar.
+        self._drain_task = self._loop.create_task(self._drain())
+
+    async def _drain(self):
+        from meshcore import EventType
+        try:
+            for _ in range(1000):
+                result = await self._mc.commands.get_msg()
+                if self._closed or result is None or result.type in (EventType.NO_MORE_MSGS, EventType.ERROR):
+                    return
+                await asyncio.sleep(0.05)
         except Exception:
             pass
 
@@ -340,7 +360,7 @@ class MeshCoreInterface:
         target = int(str(destinationId).lstrip("!"), 16) if str(destinationId).startswith("!") else int(destinationId)
         key = self._keys.get(target)
         if not key:
-            raise ValueError("Este nó MeshCore não está nos contatos do rádio; aguarde um anúncio dele")
+            raise UnknownContact("Este nó MeshCore não está nos contatos do rádio; aguarde um anúncio dele")
         result = self._call(self._mc.commands.send_msg(key, str(text), timestamp=timestamp,
                                                       attempt=int(attempt)), 15)
         if _type_name(result) == "ERROR":
@@ -669,6 +689,8 @@ class MeshCoreInterface:
             return
         self._closed = True
         mc = self._mc
+        if self._drain_task is not None and self._loop.is_running():
+            self._loop.call_soon_threadsafe(self._drain_task.cancel)
         if mc is not None and self._loop.is_running():
             try:
                 asyncio.run_coroutine_threadsafe(mc.disconnect(), self._loop).result(8)

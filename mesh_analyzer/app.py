@@ -897,6 +897,12 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                     if active is None:raise ValueError("Conecte um rádio para editar os canais")
                     self._json(sources.set_channel(active,payload.get("index"),payload.get("name",""),
                         payload.get("enabled") is not False,payload.get("psk","keep"),payload.get("psk_value","")))
+                elif path == "/api/channels/precision":
+                    active=sources.active_radio()
+                    if active is None:raise ValueError("Conecte um rádio para editar os canais")
+                    self._json(sources.set_channel_precision(active,payload.get("index"),payload.get("bits")))
+                elif path == "/api/device/ready":
+                    self._json({"success":True,"data":sources.ready_setup(payload.get("source_id"),payload.get("setup"))})
                 elif path == "/api/msgauto/config":
                     self._json({"success":True,"config":msgauto.save_config(payload)})
                 elif path == "/api/msgauto/schedule":
@@ -1080,7 +1086,7 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                     bridge.save(payload)
                     self._json({"success":True,"data":bridge.status(log=True)})
                 elif path == "/api/messages/send":
-                    result=sources.send_text(payload.get("source_id"),payload.get("to_node"),payload.get("text"),payload.get("channel",0))
+                    result=sources.write_message(payload.get("source_id"),payload.get("to_node"),payload.get("text"),payload.get("channel",0))
                     self._json(result,201)
                 elif path == "/api/messages/react":
                     self._json(sources.react(payload.get("message_id"),payload.get("emoji")),201)
