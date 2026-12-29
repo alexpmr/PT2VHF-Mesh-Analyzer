@@ -120,8 +120,8 @@ console.log(JSON.stringify(output));
         self.assertIn("VHF3",results[2]["html"])
         self.assertIn("Nenhum nó encontrado",results[3]["html"])
         self.assertIn("Canal primário",results[3]["pinned"])
-        self.assertIn("José Almeida",results[4]["html"])
-        self.assertIn("Maria VHF",results[4]["html"])
+        # Sem pesquisa, a lista fica só com as conversas e os favoritos.
+        self.assertNotIn("Maria VHF",results[4]["html"])
         self.assertEqual(results[0]["count"],"1 nó(s) encontrado(s)")
 
     def test_previous_features_preserved(self):

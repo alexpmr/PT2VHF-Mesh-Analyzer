@@ -412,6 +412,29 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
         node=lambda v:int(v,0) if isinstance(v,str) and v else (int(v) if isinstance(v,int) else None)
         observed=survey.observed_link(db,own_nodes(),node(item.get("node_a")),node(item.get("node_b")))
         return survey.link_analysis(elevations(),item.get("a"),item.get("b"),item.get("params") or {},observed)
+    def best_points(payload):
+        from . import coverage, survey, survey_pdf
+        result=survey.best_points(elevations(),payload.get("polygon"),payload.get("reference"),payload.get("count") or 10)
+        order="altitude" if payload.get("order")=="altitude" else "coverage"
+        radio=survey.radio_defaults(sources)
+        params={k:radio[k] for k in ("freq_mhz","tx_power_dbm","preset")}
+        if payload.get("tx_height_m") not in (None,""):params["tx_height_m"]=payload["tx_height_m"]
+        return coverage.rank_by_reach(coverage_tiles(),result,survey_pdf.known_nodes(db),params,order)
+    def coverage_check(result,node):
+        """Compara a cobertura com o que a malha mostrou do nó transmissor; None sem um nó."""
+        if not isinstance(node,int) or isinstance(node,bool):return None
+        from . import coverage, survey_pdf
+        mine=[int(sid) for sid,s in sources.snapshot().items() if s.get("local_node_num")==node]
+        mine+=[int(s["id"]) for s in db.sources(public=False) if s["config"].get("node_num")==node and int(s["id"]) not in mine]
+        found=coverage.compare(result,survey_pdf.known_nodes(db),coverage.observed_nodes(db,node,mine),node)
+        try:found["calibration"]=coverage.calibrate(coverage_tiles(),result,found)
+        except RuntimeError:found["calibration"]=None
+        return found
+    def streets():
+        from .basemap import Streets
+        return Streets(profile_dir()/"map-tiles")
+    from .coverage import Recent
+    coverage_recent=Recent()
     class Handler(BaseHTTPRequestHandler):
         server_version="PT2VHF-Mesh-Analyzer/" + __version__
 
@@ -942,19 +965,22 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                 elif path == "/api/survey/coverage":
                     from . import coverage
                     with surveys_lock:surveys_running[0]+=1
-                    try:result=coverage.coverage(coverage_tiles(),payload.get("center"),
+                    try:result=coverage_recent.get(coverage_tiles(),payload.get("center"),
                         payload.get("params") or {})
                     finally:
                         with surveys_lock:surveys_running[0]-=1
                     self._json({"success":True,"data":result})
+                elif path == "/api/survey/compare":
+                    # Previsão × malha: usa a cobertura que está na tela, sem recalcular.
+                    result=coverage_recent.get(coverage_tiles(),payload.get("center"),payload.get("params") or {})
+                    self._json({"success":True,"data":coverage_check(result,payload.get("node"))})
                 elif path == "/api/survey/highest":
                     from . import coverage
                     self._json({"success":True,"data":coverage.highest_point(coverage_tiles(),payload.get("center"),
                         payload.get("radius_km"))})
                 elif path == "/api/survey/best":
                     from . import survey
-                    self._json({"success":True,"data":survey.best_points(elevations(),payload.get("polygon"),
-                        payload.get("reference"),payload.get("count") or 10)})
+                    self._json({"success":True,"data":best_points(payload)})
                 elif path == "/api/survey/save":
                     from . import survey
                     self._json({"success":True,"item":survey.save_survey(db,payload),"saved":survey.saved_surveys(db)})
@@ -966,21 +992,22 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                     from . import survey, survey_pdf
                     name=str(payload.get("name") or "")[:60]
                     if payload.get("kind")=="link":
-                        body=survey_pdf.link_pdf(survey_link(payload),name)
+                        body=survey_pdf.link_pdf(survey_link(payload),name,streets())
                         return self._pdf(body,"PT2VHF-Analise-de-Enlace.pdf")
                     if payload.get("kind")=="coverage":
                         from . import coverage
-                        result=coverage.coverage(coverage_tiles(),payload.get("center"),payload.get("params") or {})
+                        result=coverage_recent.get(coverage_tiles(),payload.get("center"),payload.get("params") or {})
                         node=payload.get("node")
                         groups=coverage.classify_nodes(result,survey_pdf.known_nodes(db),
                                                        int(node) if isinstance(node,int) else None)
-                        body=survey_pdf.coverage_pdf(result,payload.get("display"),name,*groups)
+                        body=survey_pdf.coverage_pdf(result,payload.get("display"),name,*groups,
+                                                     check=coverage_check(result,node),streets=streets())
                         return self._pdf(body,"PT2VHF-Analise-de-Cobertura.pdf")
-                    result=survey.best_points(elevations(),payload.get("polygon"),payload.get("reference"),payload.get("count") or 10)
+                    result=best_points(payload)
                     links=[]
                     for item in (payload.get("links") or [])[:20]:
                         links.append({"rank":item.get("rank"),"target":str(item.get("target") or "B")[:40],"link":survey_link(item)})
-                    body=survey_pdf.survey_pdf(result,name,links,survey_pdf.nearby_nodes(db,result))
+                    body=survey_pdf.survey_pdf(result,name,links,survey_pdf.nearby_nodes(db,result),streets())
                     return self._pdf(body,"PT2VHF-Survey-Melhor-Ponto.pdf")
                 elif path == "/api/msgauto/preview":
                     sample={"from_node":None,"channel":0,"text":str(payload.get("command",""))}
@@ -1124,6 +1151,25 @@ def desktop_failed(exc, address, open_browser, platform=None):
         if not open_browser:webbrowser.open(address)
     return linux
 
+def system_language():
+    """Idioma do sistema operacional, como "pt_BR"; vazio quando não dá para saber."""
+    import locale
+    try:
+        if os.name=="nt":
+            import ctypes
+            return locale.windows_locale.get(ctypes.windll.kernel32.GetUserDefaultUILanguage(),"")
+        if sys.platform=="darwin":
+            import subprocess
+            found=subprocess.run(["defaults","read","-g","AppleLanguages"],capture_output=True,text=True,timeout=5).stdout
+            code=re.search(r"[A-Za-z]{2,3}(?:[-_][A-Za-z]+)*",found)
+            return code.group(0) if code else ""
+        for name in ("LC_ALL","LC_MESSAGES","LANG"):
+            value=os.environ.get(name,"").split(".")[0]
+            if value:return "" if value in ("C","POSIX") else value
+    except Exception:
+        LOG.info("Idioma do sistema não identificado",exc_info=True)
+    return ""
+
 def run(host="127.0.0.1", port=8789, launch_browser=None, database=None,
         desktop=True):
     """A private loopback backend serves the desktop WebView2 window."""
@@ -1133,6 +1179,7 @@ def run(host="127.0.0.1", port=8789, launch_browser=None, database=None,
     db=Database(database or (data/"mesh-analyzer.sqlite3"))
     if restored:db.log("Restauração de backup: "+restored.get("status",""),
                        "info" if restored.get("status")=="applied" else "error")
+    if desktop:db.start_language(system_language())
     db.recover_node_roles()
     drivers=SourceManager(db)
     updates=ReleaseMonitor(db)

@@ -499,6 +499,18 @@ class Database:
                              (json.dumps(merged,ensure_ascii=False),))
         return merged
 
+    def start_language(self, language):
+        """Primeiro uso: abre no idioma do sistema, ou em inglês se ele não existir aqui.
+
+        Quem já usava o programa, ou já escolheu um idioma, continua como está."""
+        with self._lock:
+            used = self._db.execute("SELECT EXISTS(SELECT 1 FROM settings WHERE key='system') "
+                                    "OR EXISTS(SELECT 1 FROM sources) OR EXISTS(SELECT 1 FROM nodes)").fetchone()[0]
+        if used or not language:
+            return
+        code = str(language).replace("-", "_").split("_")[0].lower()
+        self.set_system_settings({"language": code if code in LANGUAGES else "en"})
+
     def system_settings(self):
         """Global per-profile preferences shared across desktop and local web UI."""
         with self._lock:

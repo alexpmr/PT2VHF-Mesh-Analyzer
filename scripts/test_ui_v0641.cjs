@@ -16,6 +16,9 @@ def hills(points):
                    +40*math.exp(-((la+15.83)**2+(lo+47.93)**2)/0.004**2))
     return out
 s.default_fetcher=lambda cache_dir=None: hills
+import mesh_analyzer.coverage as c
+from array import array
+c._Raster._load=lambda self,key: array('f',[900.0])*65536
 sys.argv=['launch.py']+sys.argv[1:]
 runpy.run_path('launch.py',run_name='__main__')
 `;
@@ -78,7 +81,12 @@ runpy.run_path('launch.py',run_name='__main__')
   await page.keyboard.press('Control+z');
   out.afterUndo=await page.evaluate(()=>mapTool.vertices.length);
   [x,y]=await px(...corners[0]);await page.mouse.click(x,y);
-  await page.waitForSelector('tr[data-survey-rank]',{timeout:20000});
+  await page.waitForSelector('tr[data-survey-rank]',{timeout:40000});
+  // Padrão: ordem pela cobertura, com a área e os nós de cada ponto. A ordem por altitude continua à mão.
+  out.reach=await page.evaluate(()=>({order:mapTool.result.order,cells:document.querySelector('tr[data-survey-rank="1"]').cells.length,area:mapTool.result.points[0].covered_km2}));
+  assert.equal(out.reach.order,'coverage');assert.equal(out.reach.cells,9);assert(out.reach.area>0);
+  await page.selectOption('#surveyOrder','altitude');
+  await page.waitForFunction(()=>mapTool.result?.order==='altitude',null,{timeout:40000});
   out.survey=await page.evaluate(()=>{
    const r=mapTool.result,rows=[...document.querySelectorAll('tr[data-survey-rank]')];
    return {closed:mapTool.closed,ranks:rows.map(r=>Number(r.dataset.surveyRank)),elev:r.points.map(p=>p.elevation_m),

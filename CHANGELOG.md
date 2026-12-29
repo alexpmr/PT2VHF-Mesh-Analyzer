@@ -1,3 +1,41 @@
+# v0.8.0 — Mensagens que não se perdem, novidades do Android e previsão conferida pela malha
+
+**Mensagens**
+
+- **A mensagem fica guardada até sair.** Ela é gravada ao tocar em Enviar, com ou sem rádio conectado, e continua lá se você fechar o programa. Sai quando o rádio daquela conversa conectar, uma por vez e na ordem, e nunca por outro rádio. Sem confirmação, vai de novo em intervalos cada vez maiores, por até 3 dias: até 8 envios em conversa privada e 9 em canal. Cada balão mostra o estado, com **Tentar agora** e **Parar de tentar**. Liga e desliga em Configurações → Sistema.
+- **Correção: mensagens guardadas no rádio.** O que o rádio recebeu enquanto o programa estava fechado agora entra todo ao conectar, no Meshtastic e no MeshCore. Antes, parte se perdia.
+- **Texto longo vai em blocos** numerados ("1/3"), cortado entre palavras, até 9 blocos.
+- **Lista só com as conversas**, os canais e os favoritos. **+ Nova conversa** mostra os outros nós.
+- **Reações com emoji** nas mensagens, nas duas redes.
+- O menu do nó abre também pelo título da conversa e pelo nome de quem escreveu num canal.
+
+**Rádio**
+
+- **Configurações prontas** em Configurações → Dispositivo: Comigo, Base em casa e Perto da minha base (Meshtastic) e Rede Brasil (MeshCore). Mostram o que muda antes de gravar e não trocam a região nem o modo que o rádio já tem.
+- **Precisão da posição em cada canal**: Não enviar, Aproximada (com a distância) ou Exata.
+- **MeshCore:** ajustes do rádio, room servers com senha e autor de cada post, e administração de repetidores e room servers por campos, com cada gravação conferida.
+- **Meshtastic:** dono, nome e módulos também são ajustáveis, e depois de gravar o rádio é relido para conferir.
+- **Ping** com o tempo de resposta e **Pedir mensagens guardadas** a um nó com Guardar e encaminhar. Ping e traceroute abrem o resultado numa janela, e a rota mostra o SNR de cada trecho e pode ser desenhada no mapa.
+- Ao conectar, o programa diz quantos nós vieram do rádio e quantos não têm posição.
+
+**Mapa e nós**
+
+- **Um desenho do rádio** ao lado do modelo, na lista e nos detalhes do nó.
+- **O pacote anda pelas linhas do mapa**, só nos trechos que ele comprovadamente percorreu.
+- Cobertura, rotas e gargalos e caminhos MeshCore vêm ligados e com **Todo o período**. Quem já escolheu diferente continua como estava.
+
+**Planejamento**
+
+- **Previsão comparada com a malha.** Na Análise de cobertura de um nó, o programa mostra quais nós são ouvidos direto e quais só chegam por outros, aponta onde a previsão acertou e errou e sugere a altura de obstáculos que mais acerta.
+- **Melhor ponto pela cobertura.** Os pontos são ordenados pela área coberta e pelos nós conhecidos alcançados. A ordem por altitude continua disponível.
+- **Ruas nos PDFs** de cobertura, enlace e melhor ponto. O PDF da cobertura usa o cálculo que está na tela, sem refazer.
+
+**Geral**
+
+- **Primeiro uso no idioma do sistema**, ou em inglês quando ele não existe no programa. O instalador do Windows também abre no idioma do sistema.
+- **Acesso pela rede:** a página aberta em outro aparelho não mostra mais os botões que só funcionam no computador do programa.
+- As novidades foram conferidas com rádios simulados. Se algo não funcionar com o seu rádio, conte em www.pt2vhf.com.
+
 # v0.7.8 — Atualização automática mais confiável no Windows
 
 - **Atualização automática refeita** (#276), no mesmo modelo do PT2VHF SAT Tool. O botão do cabeçalho mostra o que está acontecendo: "Verificando…", "Última versão", "Nova versão 0.7.9 · instalar", "Atualizando para 0.7.9… 42%" ou "Atualização automática falhou · clique para tentar". A primeira consulta ao site sai 12 segundos depois de abrir e depois a cada 15 minutos.

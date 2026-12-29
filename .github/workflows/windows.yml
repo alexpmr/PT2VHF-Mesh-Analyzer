@@ -6,9 +6,9 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+# Cada job recebe só o que usa: escrever na release e no GHCR fica com os jobs de publicação.
 permissions:
-  contents: write
-  packages: write
+  contents: read
 jobs:
   package-win10-win11:
     runs-on: windows-2022
@@ -62,7 +62,7 @@ jobs:
         run: |
           npm install --prefix "$env:RUNNER_TEMP/mesh-ui-deps" playwright@1.58.2
           $env:NODE_PATH = "$env:RUNNER_TEMP/mesh-ui-deps/node_modules"
-          foreach ($name in 'test_ui_v0634','test_ui_v0636','test_ui_v0637','test_ui_v0638','test_ui_v0639','test_ui_v0640','test_ui_v0641','test_ui_v0645','test_ui_v0646','test_ui_v0647','test_ui_v0648','test_ui_v0651','test_ui_v0654','test_ui_v0655','test_ui_firmware','test_ui_firmware_restore','test_ui_v0665','test_ui_v0668','test_ui_v0669','test_ui_v0700','test_ui_v0700_apelido','test_ui_v0740','test_ui_v0750','test_ui_language_switch','test_ui_paridade_android') {
+          foreach ($name in 'test_ui_v0634','test_ui_v0636','test_ui_v0637','test_ui_v0638','test_ui_v0639','test_ui_v0640','test_ui_v0641','test_ui_v0645','test_ui_v0646','test_ui_v0647','test_ui_v0648','test_ui_v0651','test_ui_v0654','test_ui_v0655','test_ui_firmware','test_ui_firmware_restore','test_ui_v0665','test_ui_v0668','test_ui_v0669','test_ui_v0700','test_ui_v0700_apelido','test_ui_v0740','test_ui_v0750','test_ui_language_switch','test_ui_paridade_android','test_ui_v0800') {
             $out = node "scripts/$name.cjs" 2>&1 | Out-String
             $code = $LASTEXITCODE
             Write-Host $out
@@ -554,10 +554,57 @@ jobs:
           docker rm meshci
           docker run --rm -v meshci:/data --entrypoint ls pt2vhf-mesh-analyzer:ci /data | grep -q mesh-analyzer.sqlite3
 
+  ui-linux:
+    # As mesmas verificações da interface do job do Windows, em paralelo e com resposta mais rápida.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Instalar bibliotecas e Chromium
+        run: |
+          python -m pip install -r requirements.txt
+          npm install --prefix "$RUNNER_TEMP/mesh-ui-deps" playwright@1.58.2
+          "$RUNNER_TEMP/mesh-ui-deps/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Testar interface no Chromium
+        env:
+          PYTHON: python
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/mesh-ui-deps/node_modules"
+          # A lista é a do job do Windows, para as duas nunca divergirem.
+          names=$(grep -m1 'foreach (\$name in' .github/workflows/windows.yml | grep -o "test_ui_[a-z0-9_]*")
+          test -n "$names"
+          failed=0
+          for name in $names; do
+            node "scripts/$name.cjs" && continue
+            echo "::warning title=$name::falhou na 1a tentativa; repetindo"
+            node "scripts/$name.cjs" || { echo "::error title=$name::Regressao da interface no Chromium"; failed=1; }
+          done
+          exit $failed
+
+  dependencies:
+    # Aviso, sem travar a versão: vulnerabilidade conhecida em biblioteca usada pelo programa.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Procurar vulnerabilidades conhecidas (pip-audit)
+        run: |
+          python -m pip install pip-audit
+          pip-audit -r requirements.txt || echo "::warning title=pip-audit::há avisos nas dependências; ver o registro deste passo"
+
   publish-release:
     needs: [package-win10-win11, package-linux, package-macos, package-container]
     if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -627,6 +674,8 @@ jobs:
     if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
     concurrency: pt2vhf-site-publish
+    permissions:
+      contents: write
     env:
       SITE_REPO: ${{ vars.SITE_REPO || 'alexpmr/PT2VHF-Site' }}
       GH_TOKEN: ${{ github.token }}
@@ -677,6 +726,9 @@ jobs:
     if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-qemu-action@v3

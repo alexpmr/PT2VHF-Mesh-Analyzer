@@ -21,11 +21,15 @@ from __future__ import annotations
 
 import base64
 import math
+import threading
 from array import array
+from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
-from statistics import NormalDist
+from functools import lru_cache
+from statistics import NormalDist, median
 
-from .survey import EARTH_R, TILE_URL, TerrainTiles, _knife_edge_db, _number, _png_rgb, _point, _reason, despike, sensitivity_dbm
+from .survey import EARTH_R, bearing_deg, distance_m, TILE_URL, TerrainTiles, _knife_edge_db, _number, _png_rgb, _point, _reason, despike, sensitivity_dbm
+from .database import now_ms
 
 # Clima de rádio (nomes do Longley-Rice) -> desvio padrão da variação no tempo (dB).
 CLIMATES = {
@@ -341,15 +345,18 @@ def highest_point(tiles: TerrainTiles, center, radius_km):
             "searched_km": radius_km}
 
 
+@lru_cache(maxsize=4)
+def _grid_bytes(text):
+    return base64.b64decode(text)
+
+
 def value_at(result, lat, lon):
     """Sinal estimado (dBm) da grade num ponto, ou None fora da grade / sem dado."""
     (s, w), (n, e) = result["bounds"]
     if not (s <= lat <= n and w <= lon <= e):
         return None
     size = result["size"]
-    grid = result.get("_bytes")
-    if grid is None:
-        grid = result["_bytes"] = base64.b64decode(result["grid"])
+    grid = _grid_bytes(result["grid"])
     x = min(size - 1, int((lon - w) / (e - w) * size))
     y = min(size - 1, int((n - lat) / (n - s) * size))
     b = grid[y * size + x]
@@ -385,3 +392,199 @@ def classify_nodes(result, nodes, exclude=None):
     outside.sort(key=lambda x: x["distance_km"])
     return covered, uncovered, outside
 
+
+class Recent:
+    """Últimas coberturas calculadas: o PDF e a comparação com a malha reaproveitam o que está na tela."""
+
+    def __init__(self, size=3):
+        self.size, self.items, self.lock = size, OrderedDict(), threading.Lock()
+
+    def get(self, tiles, center, params):
+        lat, lon = _point(center, "transmissor")
+        p = coverage_params(params)
+        key = (round(lat, 6), round(lon, 6), tuple(sorted((k, v) for k, v in p.items() if k != "name")))
+        with self.lock:
+            result = self.items.get(key)
+            if result is not None:
+                self.items.move_to_end(key)
+        if result is None:
+            result = coverage(tiles, (lat, lon), p)
+            with self.lock:
+                self.items[key] = result
+                while len(self.items) > self.size:
+                    self.items.popitem(last=False)
+        return {**result, "params": {**result["params"], "name": p["name"]}}
+
+
+# --- previsão × malha ----------------------------------------------------------
+RF_LINKS = ("confirmed_direct_rf", "observed_route_unverified_rf", "neighbor_reported_unverified_rf")
+CLUTTER_STEPS = (0, 1, 2, 3, 5, 8, 11, 15, 20, 25, 30)
+CALIBRATE_MIN = 3             # ouvidos necessários para sugerir uma altura de obstáculos
+CALIBRATE_NODES = 60
+
+
+def observed_nodes(db, tx, source_ids=(), days=30):
+    """O que a malha já mostrou do transmissor: quem fala direto com ele e quem só chega por outros nós.
+
+    Quando `tx` é um rádio deste programa (`source_ids`), há o sinal de cada recepção direta. Para outro nó
+    valem os enlaces vistos em rotas e listas de vizinhos, sem sinal, e não se sabe quem ficou sem ser ouvido."""
+    since = now_ms() - days * 86400000
+    heard, relayed = {}, set()
+    marks = ",".join("?" * len(RF_LINKS))
+    for r in db._rows("SELECT a,b,observations FROM links WHERE (a=? OR b=?) AND last_seen_ms>=? AND quality IN (%s)" % marks,
+                      (tx, tx, since, *RF_LINKS)):
+        other = r["b"] if r["a"] == tx else r["a"]
+        item = heard.setdefault(other, {"count": 0, "dbm": None})
+        item["count"] = max(item["count"], int(r["observations"]))
+    if source_ids:
+        signals = {}
+        for r in db._rows("""SELECT from_node,rx_snr,rx_rssi,hop_start,hop_limit FROM packets
+                             WHERE timestamp_ms>=? AND via_mqtt=0 AND direction='rx' AND from_node IS NOT NULL
+                             AND source_id IN (%s)""" % ",".join("?" * len(source_ids)), (since, *source_ids)):
+            num = r["from_node"]
+            if r["hop_start"] is not None and r["hop_start"] == r["hop_limit"]:
+                item = heard.setdefault(num, {"count": 0, "dbm": None})
+                if r["rx_rssi"]:
+                    # Abaixo do ruído o RSSI mostra o ruído: o SNR negativo dá o sinal.
+                    signals.setdefault(num, []).append(float(r["rx_rssi"]) + min(0.0, float(r["rx_snr"] or 0)))
+                item["count"] = max(item["count"], len(signals.get(num, ())), 1)
+            else:
+                relayed.add(num)
+        for num, values in signals.items():
+            heard[num]["dbm"] = round(median(values), 1)
+    heard.pop(tx, None)
+    return {"days": days, "own": bool(source_ids), "heard": heard, "relayed": relayed - set(heard) - {tx}}
+
+
+def compare(result, nodes, observed, exclude=None):
+    """Acertos e erros da previsão nos nós com posição dentro do raio."""
+    covered, uncovered, _ = classify_nodes(result, nodes, exclude)
+    out = {"days": observed["days"], "own": observed["own"], "right_heard": [], "wrong_heard": [],
+           "right_silent": [], "wrong_silent": []}
+    for predicted, items in ((True, covered), (False, uncovered)):
+        for item in items:
+            seen = observed["heard"].get(item["node_num"])
+            if seen:
+                out["right_heard" if predicted else "wrong_heard"].append(
+                    {**item, "count": seen["count"], "observed_dbm": seen["dbm"]})
+            elif item["node_num"] in observed["relayed"]:
+                out["wrong_silent" if predicted else "right_silent"].append(item)
+    right = len(out["right_heard"]) + len(out["right_silent"])
+    out["compared"] = right + len(out["wrong_heard"]) + len(out["wrong_silent"])
+    out["right"] = right
+    return out
+
+
+class _Memo:
+    """Guarda as altitudes já lidas: calibrar repete os mesmos trajetos."""
+
+    def __init__(self, raster):
+        self.raster, self.seen = raster, {}
+
+    def elevation(self, lat, lon):
+        value = self.seen.get((lat, lon))
+        if value is None:
+            value = self.seen[(lat, lon)] = self.raster.elevation(lat, lon)
+        return value
+
+
+def _signal_to(raster, center, p, points, clutter, step_m):
+    """Sinal previsto (dBm, já com a margem) do transmissor em cada ponto, um trajeto por ponto."""
+    lat, lon = center
+    htx = raster.elevation(lat, lon) + p["tx_height_m"]
+    fade = fade_margin_db(p["location_pct"], p["time_pct"], p["climate"])
+    base = p["tx_power_dbm"] + p["tx_gain_dbi"] + p["rx_gain_dbi"] - p["rx_cable_db"] - fade
+    k_r = 2 * refractivity_k(p["refractivity_n"]) * EARTH_R
+    wavelength = 299.792458 / p["freq_mhz"]
+    log_f = 20 * math.log10(p["freq_mhz"]) + 32.44
+    out = []
+    for point in points:
+        dist = max(1.0, distance_m(center, point))
+        steps = max(2, int(math.ceil(dist / step_m)) + 1)
+        row = _radial(raster, lat, lon, math.radians(bearing_deg(center, point)), steps, dist / (steps - 1), htx,
+                      p["rx_height_m"], clutter, k_r, wavelength, base, log_f)
+        out.append(row[-1])
+    return out
+
+
+def calibrate(tiles, result, comparison):
+    """Altura de obstáculos que mais acerta os nós comparados; `None` quando há poucos ouvidos."""
+    heard = comparison["right_heard"] + comparison["wrong_heard"]
+    silent = comparison["right_silent"] + comparison["wrong_silent"]
+    if len(heard) < CALIBRATE_MIN:
+        return None
+    heard, silent = heard[:CALIBRATE_NODES], silent[:CALIBRATE_NODES]
+    p = result["params"]
+    center = (result["center"]["lat"], result["center"]["lon"])
+    radius = p["max_km"] * 1000
+    raster = _Memo(_Raster(tiles, center, radius, choose_zoom(tiles, center, radius, p["hires"])))
+    points = [(x["lat"], x["lon"]) for x in heard + silent]
+    fade = fade_margin_db(p["location_pct"], p["time_pct"], p["climate"])
+    options = []
+    for clutter in sorted({*CLUTTER_STEPS, p["clutter_m"]}):
+        values = _signal_to(raster, center, p, points, clutter, max(60.0, result["terrain_m"]))
+        right = sum(v >= p["rx_sensitivity_dbm"] for v in values[:len(heard)])
+        right += sum(v < p["rx_sensitivity_dbm"] for v in values[len(heard):])
+        # O medido é típico; o previsto desconta a margem de confiabilidade.
+        errors = [abs(v + fade - x["observed_dbm"]) for v, x in zip(values, heard) if x["observed_dbm"] is not None]
+        options.append({"clutter_m": clutter, "right": right, "error_db": round(median(errors), 1) if errors else None})
+    now = next(o for o in options if o["clutter_m"] == p["clutter_m"])
+    best = min(options, key=lambda o: (-o["right"], o["error_db"] or 0, abs(o["clutter_m"] - p["clutter_m"])))
+    if best["right"] == now["right"]:
+        best = now
+    return {"compared": len(points), "now": now, "best": best}
+
+
+# --- melhor ponto pela cobertura ------------------------------------------------
+REACH_KM = 20.0
+REACH_RADIALS = 60
+REACH_STEP_M = 200.0
+
+
+def rank_by_reach(tiles, result, nodes, params=None, order="coverage"):
+    """Acrescenta a cada ponto a área coberta e os nós conhecidos alcançados, e refaz a ordem por isso.
+
+    A ordem soma as duas medidas, cada uma em relação ao melhor candidato. Sem relevo disponível, os pontos
+    continuam na ordem de altitude, e `reach_note` diz o motivo."""
+    p = coverage_params({"tx_height_m": 6, "max_km": REACH_KM, **(params or {})})
+    points = result["points"]
+    if not points:
+        return result
+    radius = p["max_km"] * 1000
+    steps = int(radius / REACH_STEP_M) + 1
+    ring = math.pi / REACH_RADIALS * REACH_STEP_M ** 2 / 1e6
+    fade = fade_margin_db(p["location_pct"], p["time_pct"], p["climate"])
+    base = p["tx_power_dbm"] + p["tx_gain_dbi"] + p["rx_gain_dbi"] - p["rx_cable_db"] - fade
+    k_r = 2 * refractivity_k(p["refractivity_n"]) * EARTH_R
+    wavelength = 299.792458 / p["freq_mhz"]
+    log_f = 20 * math.log10(p["freq_mhz"]) + 32.44
+    try:
+        middle = (sum(x["lat"] for x in points) / len(points), sum(x["lon"] for x in points) / len(points))
+        span = radius + max(distance_m(middle, (x["lat"], x["lon"])) for x in points)
+        raster = _Raster(tiles, middle, span, choose_zoom(tiles, middle, span, False))
+        for point in points:
+            center = (point["lat"], point["lon"])
+            htx = raster.elevation(*center) + p["tx_height_m"]
+            area = 0.0
+            for r in range(REACH_RADIALS):
+                row = _radial(raster, center[0], center[1], 2 * math.pi * r / REACH_RADIALS, steps, REACH_STEP_M, htx,
+                              p["rx_height_m"], p["clutter_m"], k_r, wavelength, base, log_f)
+                area += sum(2 * i * ring for i, v in enumerate(row) if v is not None and v >= p["rx_sensitivity_dbm"])
+            near = [n for n in nodes if distance_m(center, (n["lat"], n["lon"])) <= radius]
+            signals = _signal_to(raster, center, p, [(n["lat"], n["lon"]) for n in near], p["clutter_m"], REACH_STEP_M)
+            point.update(covered_km2=round(area, 1), nodes_in_radius=len(near),
+                         nodes_reached=sum(v >= p["rx_sensitivity_dbm"] for v in signals))
+    except RuntimeError as exc:
+        for point in points:
+            for key in ("covered_km2", "nodes_in_radius", "nodes_reached"):
+                point.pop(key, None)
+        result.update(order="altitude", reach_note="Sem o cálculo de cobertura, a ordem é só pela altitude. %s" % exc)
+        return result
+    top_area = max(x["covered_km2"] for x in points) or 1
+    top_nodes = max(x["nodes_reached"] for x in points) or 1
+    if order == "coverage":
+        points.sort(key=lambda x: -(x["covered_km2"] / top_area + x["nodes_reached"] / top_nodes))
+        for rank, point in enumerate(points, 1):
+            point["rank"] = rank
+    result.update(order="coverage" if order == "coverage" else "altitude", reach_params=p)
+    return result

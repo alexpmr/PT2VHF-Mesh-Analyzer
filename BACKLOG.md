@@ -1,55 +1,9 @@
 ## Pendentes (próxima versão)
 
-- **Novidades do Android no PC** (pedido do mantenedor em 2026-12-27: "de acordo. implemente em android e pc. as novidades em android, implemente em pc"). **Implementado, aguardando o pedido de versão nova**; as notas do `CHANGELOG.md` entram com a versão. Nada foi testado com rádio real. O que mudou:
-  - Reagir às mensagens com emoji, no Meshtastic e no MeshCore (formato do MeshCore One); a ponte não repassa reações.
-  - Novas tentativas de envio: mensagem particular sem confirmação vai de novo por até 24 h (8 envios); em canal, só quando o rádio não chegou a transmitir. Liga e desliga em Configurações → Sistema.
-  - Room servers MeshCore: entrar com senha, entrar sozinho a cada conexão, ler e escrever com o autor de cada post.
-  - Administrar repetidores e room servers MeshCore por campos, cada gravação relida no nó.
-  - Ajustes do rádio MeshCore em Configurações → Dispositivo, com conferência.
-  - Ajustes do Meshtastic: dono, nome e módulos; depois de gravar, o rádio é relido e os campos que não ficaram são apontados.
-  - Traceroute com o SNR de cada trecho e a rota desenhada no mapa; telemetria e traceroute também para nós MeshCore.
-  - Falta conferir com rádio real: cada item acima, em Meshtastic e em MeshCore.
-
-- **Novidades pensadas no Android, também no PC** (pedido do mantenedor em 2026-12-27: "backlog: implementar também na versão pc, essas novidades que pensamos no android"). **Só registro.** Comparado com a 0.4.0 do Android e com a lista "Depois da 0.4.0" dele (`BACKLOG.md` do mesh-analyzer-android, [PR 17](https://github.com/alexpmr/mesh-analyzer-android/pull/17)), que tem os detalhes de cada item. Falta no PC:
-  - **Defeito: mensagens guardadas no rádio se perdem ao conectar.** Reproduzido em 2026-12-27 com rádios simulados, não com rádio real. O `_on_packet` (`mesh_analyzer/transports.py`) descarta o pacote de uma conexão que ainda não está em `_interfaces`, e ela só entra lá depois que o objeto da conexão termina de ser criado.
-    - **Meshtastic:** perde o que o rádio entrega antes do fim da lista de nós. O que chega depois é gravado.
-    - **MeshCore:** perde a primeira mensagem da fila, lida durante a conexão e já retirada do rádio. As outras só são buscadas quando chega uma mensagem nova, porque a biblioteca (`meshcore` 2.3.25) lê uma só ao conectar.
-    - Correção provável: segurar os pacotes recebidos durante a conexão e processá-los depois do registro, sem duplicar; no MeshCore, ler a fila até o fim ao conectar. Vale também para a volta da conexão.
-  - **Store & Forward do Meshtastic:** pedir o histórico guardado por um nó servidor. Pela rede gasta tempo de ar, então só a pedido da pessoa.
-  - **Lista de Mensagens só com quem tem mensagens**, com "Nova conversa" para começar com outro canal ou nó. Hoje lista todos os nós. Manter os favoritos e o canal primário é decisão a confirmar.
-  - **Mensagem longa em blocos** numerados ("1/3 "), cortada entre palavras, até 9 blocos, 5 segundos entre eles. Hoje o limite é uma mensagem de 220 bytes.
-  - **Menu do nó** também no título da conversa e no nome de quem escreveu em um canal. Na lista de conversas, o botão direito já o abre.
-  - **Ping** a um nó, nas duas redes, com o tempo de resposta. O "Ping de presença" das Automações é outra coisa: pede os dados do nó.
-  - **Resultado do traceroute em um popup**, com a espera e a falta de resposta. Hoje aparece dentro dos detalhes do nó. O ping usa o mesmo popup.
-  - **Precisão da posição em cada canal**, em forma amigável ("Não enviar", "Aproximada" com a distância, "Exata"), com o aviso do limite dos canais públicos no firmware 2.8. O PC ainda não tem esse ajuste.
-  - **Configurações prontas do rádio**, com a mesma proposta do Android: três para Meshtastic, em ANZ, e "Rede Brasil" para MeshCore. A proposta ainda espera a confirmação do mantenedor.
-  - **Nós recebidos ao conectar:** mostrar quantos vieram do rádio e quantos não têm posição, e avisar quando o MeshCore não guarda sozinho os nós novos. A leitura da lista inteira o PC já faz.
-  - **"Todo o período" em Cobertura e em Rotas e gargalos**, como padrão. Hoje vão de 24 h a 30 dias. Os nós e enlaces do mapa já têm "Todos".
-  - **Camadas do mapa ligadas por padrão, menos o radar**, sem mudar a escolha de quem já mexeu. Desligadas hoje: cobertura, rotas e gargalos, caminhos MeshCore, mapa de calor e relevo. Confirmar quais entram, porque mapa de calor e relevo cobrem o mapa.
-  - **Pacote andando pelas linhas do mapa**, só nos trechos conhecidos, com as regras escritas no Android. O pulso no nó de origem o PC já tem.
-  - Fora desta lista. Já tem no PC: Configurações em todas as telas, a lista completa de nós do rádio e a cor, a duração e a velocidade do pulso. Próprio do celular: a procura de rádios ao abrir Conexões (o PC já tem a detecção dele) e os botões de aceite do modo ativo e do mapa público, que no PC dependem da #278.
-
-- **Mensagem pendente continua depois de fechar e abrir o app** (pedido do mantenedor em 2026-12-28: "ao enviar uma mensagem ficar como pendente para sair, se fechar o app e voltar, ele não guarda msg pendente para continuar a insistir.." e "e precisa."). **Só registro.** Como está hoje, lido no código:
-  - **Versão 0.7.8 (publicada):** a mensagem só vai para o banco depois que o rádio a aceita. Antes disso, ou se o envio falha, ela existe só na página aberta (`pendingChat`, em `mesh_analyzer/ui.html`) e some ao fechar. A que o rádio aceitou fica no banco, mas o app não insiste: sem confirmação em 3 minutos, vira falha.
-  - **PR 279 (não publicado):** resolve uma parte. Mensagem particular aceita pelo rádio e sem confirmação continua sendo reenviada depois de reabrir, até 8 envios em 24 h. Conferido em 2026-12-28 com rádio simulado, fechando antes da confirmação. **Ainda se perde** a que o rádio nem chegou a aceitar: sem rádio conectado, ou com o envio recusado.
-  - Proposta:
-    - Gravar a mensagem no banco ao tocar em Enviar, antes de falar com o rádio, com o estado "esperando o rádio". Sem rádio conectado, guardar também, no lugar de só mostrar o aviso.
-    - Enviar quando o rádio daquela conversa conectar, uma por vez e na ordem, também depois de reabrir. Um envio só, sem duplicar, se o app fechar no meio.
-    - Prazo contado de quando a pessoa escreveu: 24 h para particular e 2 h para canal, como no PR 279. Passado o prazo, fica como não enviada, com "Reenviar".
-    - Mostrar na conversa que está esperando, com "Tentar agora" e "Parar de tentar", que já existem no PR 279.
-    - Com o app fechado nada é enviado; ele retoma ao abrir.
-  - A decidir: se o rádio conectado ao reabrir for outro, a proposta é não enviar por ele e esperar o rádio original.
-  - Aceite: escrever sem rádio, fechar, abrir e conectar; e fechar logo depois de enviar, antes da confirmação. Nos dois casos a mensagem chega. Testar com rádio real, em Meshtastic e em MeshCore.
-
-- **Foto pequena do rádio junto do modelo de cada nó** (pedido do mantenedor em 2026-12-28 UTC: "backlog para todas as versões: mostrar uma foto pequena junto com o modelo do rádio dos nós" e "só que menor"). **Só registro.** O exemplo enviado mostra figuras das placas, uma por modelo, sobre fundo transparente; aqui, menores que no exemplo.
-  - Onde o modelo aparece hoje: coluna **Hardware** da aba Nós e campo **Hardware** dos detalhes do nó.
-  - O nome do modelo continua ao lado do desenho. Nós MeshCore não informam a placa pela rede, só o tipo (repetidor, room server, companion), então ficam sem foto; só o rádio MeshCore conectado informa o modelo.
-  - **Figuras: desenhos próprios, um por tipo de aparelho, os mesmos do Android** (correção de 2026-12-29). As de `meshtastic/web-flasher` (`public/img/devices`), anotadas aqui antes, **não podem ser usadas**: segundo o README daquela pasta, lido pela thread do Android, elas não estão na GPL-3.0, são da Meshtastic LLC e não podem ser copiadas sem permissão por escrito.
-  - Os desenhos vão dentro do programa, para funcionar sem internet. Modelo sem tipo conhecido usa um desenho neutro.
-
+- **Falta conferir com rádio real** (tudo na v0.8.0 foi testado só com rádio simulado): mensagem que espera o rádio, escrita sem rádio e depois de fechar o programa; leitura das mensagens guardadas ao conectar; reações; ping; Guardar e encaminhar; precisão da posição por canal; configurações prontas; ajustes, room servers e administração MeshCore.
+- **Mensagens guardadas e detecção automática:** na primeira detecção de um rádio Meshtastic, antes de ele ser cadastrado, a conferência ainda pode consumir mensagens que estavam na fila dele.
 - **[#276](https://github.com/alexpmr/PT2VHF-Mesh-Analyzer/issues/276) — Atualização automática (OTA) no padrão do SAT Tool v1.10.2** (pedido do mantenedor em 2026-12-25, com roteiro completo: consulta, botão de versão, atualizador externo, instalador, publicação no site e três testes de OTA no CI). Referência: SAT Tool, commit `dd1f1d61505bd42469504aaa5296d1c519616773`. Adaptar o mecanismo existente, sem criar outro. **Implementado na versão 0.7.8** (PR 277; site: PT2VHF-Site PR 175, download direto com HTTP 200 para o atualizador novo, conferido no ar com SHA-256 igual ao do manifesto). Os três testes de OTA do CI Windows passaram (Setup /OTA reabre o programa; OTA com o programa real; outra cópia aberta e dois atualizadores, em que o segundo sai sem instalar). Também na 0.7.8, a pedido do mantenedor no mesmo dia: data da versão entre parênteses, em letra menor, no cabeçalho. Diferença do SAT: em gravação de firmware a nova tentativa continua a cada 2 s (#252), não 60 s. **Pendente:** cadastrar o segredo `SITE_DEPLOY_TOKEN` neste repositório (sem ele o job `publish_site` não atualiza o site); validar num Windows de usuário a atualização 0.7.7 → 0.7.8 (feita pelo atualizador antigo) e a primeira atualização pelo fluxo novo (0.7.8 → 0.7.9).
 - **[#269](https://github.com/alexpmr/PT2VHF-Mesh-Analyzer/issues/269) — Assinatura Windows pela SignPath Foundation** (pedido do mantenedor em 2026-12-07, como no APRS Client). CI preparado: o EXE e o instalador são enviados à SignPath só com os segredos `SIGNPATH_API_TOKEN` e `SIGNPATH_ORGANIZATION_ID` e nunca em pull request; sem eles o build segue sem assinatura. Com eles, o CI exige assinatura `Valid` e recalcula o SHA256SUMS. Novos: `CODE_SIGNING_POLICY.md`, `PRIVACY.md`, `docs/SIGNPATH_SETUP.md`, `docs/SIGNPATH_APPLICATION.md`. Licença GPL-3.0 escolhida pelo mantenedor em 2026-12-07 (arquivo `LICENSE`). Pendente: envio do formulário, configuração em app.signpath.io e primeira versão assinada conferida no Windows.
-- **Idioma para quem não lê português** (relato de William Mattil pelo formulário do site em 2026-12-06, em inglês: "Downloaded and installed ......... but, not way to change the language to English ?"; não informou versão nem sistema, a do site era a 0.7.5). Causa provável: o idioma padrão é sempre "pt" (preferência `language` em `mesh_analyzer/database.py`) e o seletor fica em Configurações → Sistema → Aparência, com todos os rótulos em português; quem não lê português não chega até ele, e o instalador do Windows também não oferece idioma (#1). Resolver: no primeiro uso, abrir no idioma do sistema operacional (inglês quando não for suportado), como o APRS Client faz desde a 2.0.5/2.0.7, mantendo a escolha de quem já definiu um idioma; avaliar um seletor de idioma visível no cabeçalho ou na tela inicial. Usuário já recebeu o caminho atual por e-mail. **Seletor no cabeçalho implementado em 2026-12-06** ([#1](https://github.com/alexpmr/PT2VHF-Mesh-Analyzer/issues/1), PR 264) (pedido do mantenedor: "coloque a seleção de idioma no menu superior, como usamos no cliente de aprs para pc"): botão com bandeira e nome do idioma no canto superior direito, menu com Português (Brasil), English e Español; grava a escolha como Configurações → Sistema → Idioma; no acesso pela rede a escolha fica no navegador do visitante. Conferido no navegador com servidor de teste; publicado na versão 0.7.6, não validado no aplicativo instalado. **Seis idiomas novos em 2026-12-06** (mesmo PR; pedido do mantenedor a partir dos países que mais visitam o site): Deutsch, Français, Italiano, Polski, Bahasa Melayu e Türkçe, com a interface inteira traduzida (as mesmas 731 frases do inglês), página de entrada do acesso pela rede e avisos; frase que faltar cai para o inglês. Traduções feitas por IA e conferidas só por teste automático (placeholders, símbolos e cobertura), sem revisão de falante nativo. Textos montados na hora (ex.: "desconectado", "Tarefas · 0 em andamento") continuam em português em todos os idiomas, como já acontecia no inglês. **Continua pendente:** abrir no idioma do sistema operacional no primeiro uso e o instalador multilíngue, ambos pedidos na #1; revisão das traduções por falantes nativos.
 - **[#262](https://github.com/alexpmr/PT2VHF-Mesh-Analyzer/issues/262) — "Token de segurança inválido" ao dar um apelido** (relato do mantenedor em 2026-12-04). Causa: o token de segurança é novo a cada início do aplicativo, e uma página aberta desde antes do reinício continuava enviando o antigo. Corrigido na versão 0.7.5: ao receber essa recusa, a página lê o token atual na própria origem e repete o envio uma vez; no acesso pela rede nada mudou. Coberto por teste no Node com o trecho real da interface e por teste no Chrome do CI; **não validado no aplicativo instalado**. Não foi confirmado em qual janela estava a página antiga.
 - **[#261](https://github.com/alexpmr/PT2VHF-Mesh-Analyzer/issues/261) — Atualização tem prioridade** (decisão do mantenedor em 2026-12-04: "só firmware adia"). Implementado na versão 0.7.5: só a gravação de firmware adia a atualização automática; Mesh Gateway ativo, análise de cobertura e consultas ao rádio são interrompidos e anotados no `update.log` ("instalando com tarefas em andamento: …"). Levantamento do reinício: o Mesh Gateway volta a iniciar com o aplicativo; a fila de consultas ao rádio fica só na memória e **não é retomada**. Não validado com uma atualização real.
 - **[#258](https://github.com/alexpmr/PT2VHF-Mesh-Analyzer/issues/258) — Botão de apoio sem login no acesso web.** Implementado na versão 0.7.5 pela opção mais simples: o botão aparece para todo visitante da rede e abre https://www.pt2vhf.com/support em nova aba. Os dados assinados de apoio continuam fora do acesso web. Conferido no navegador com servidor de teste; não validado pela rede com o aplicativo instalado.
@@ -69,25 +23,27 @@
 
 - **Segurança da distribuição (risco relevante, correção separada):**
   - **OTA sem assinatura:** o atualizador confere os pacotes por tamanho e SHA-256 lidos do mesmo site. Quem controlar o site distribui um aplicativo adulterado, o que anula também as proteções do PT2VHF Support. Proposta: assinar o manifesto de atualização (Ed25519) com chave própria e offline, diferente da chave das contribuições, e conferir no aplicativo antes de baixar.
-  - Permissões mínimas no GitHub Actions (`contents: write` e `packages: write` só nos jobs de publicação), `CODEOWNERS` para `.github/`.
-  - `pip-audit` e Dependabot no CI; versões das dependências travadas com hash; SBOM.
+  - Versões das dependências travadas com hash; SBOM.
   - Assinatura dos binários (Windows) e notarização (macOS).
 
 - **Acesso pela rede, continuação da [#3](https://github.com/alexpmr/PT2VHF-Mesh-Analyzer/issues/3)** (o que a v0.6.69 não faz):
   - Publicar na internet: exige HTTPS (certificado ou proxy reverso) e aceitar o nome do domínio; hoje só rede local, por HTTP.
   - Perfis (visitante e operador) com senhas diferentes; hoje há uma senha só.
   - Configurações e ferramentas pela rede; hoje ficam só na janela local.
-  - Esconder, na página aberta pela rede, os botões de ações locais dentro de Mapa, Nós e Mensagens; hoje o botão aparece e avisa que só funciona na janela local.
 
-- **Backlog (29/10/2026, sugestões aprovadas):**
-  - Cobertura prevista × real: sobrepor na Análise de cobertura os nós realmente ouvidos (SNR/RSSI
-    diretos) e mostrar acertos/erros da previsão; usar para calibrar a altura de obstáculos.
-  - Melhor ponto avaliado pela cobertura: comparar os candidatos pela área coberta e pelo número de nós
-    conhecidos alcançados, não só pela altitude.
-  - Mapa base (ruas) nos PDFs de cobertura, enlace e melhor ponto (exige Pillow no app instalado).
-  - PDF da cobertura reaproveitando o último cálculo, sem recalcular.
-  - Testes de interface no Chrome também no job Linux do CI (hoje só no Windows, no fim do build).
-  - Fluxo por pull request na `main` (a regra existe e os envios diretos passam por cima dela).
+## v0.8.0 — Implementado
+
+Pedido do mantenedor em 2026-12-29: "Atualize a versão PC com o backlog e as novidaes. Atualize o site." Detalhes de uso no `CHANGELOG.md`; aqui ficam as decisões.
+
+- **Mensagem pendente** (pedido de 2026-12-28): gravada antes de falar com o rádio (`waiting_radio`), sai só pelo rádio de quem escreveu, uma por vez e na ordem. Prazo de 72 h; 8 envios em conversa privada, 9 em canal com o mesmo número de pacote. No MeshCore, canal só vai de novo se o rádio não chegou a transmitir.
+- **Mensagens guardadas no rádio** (defeito): os pacotes que chegam durante a conexão são segurados e processados depois do registro, sem duplicar; no MeshCore a fila é lida até o fim.
+- **Novidades do Android** (pedidos de 2026-12-27): reações, room servers, administração e ajustes MeshCore, ajustes do Meshtastic, rota com SNR, blocos, lista só com conversas (canais e favoritos ficam), menu do nó, ping e traceroute em janela, Store & Forward a pedido, precisão da posição por canal, configurações prontas, nós recebidos ao conectar, "Todo o período", pacote andando pelas linhas.
+- **Camadas do mapa:** cobertura, rotas e caminhos MeshCore ligados de fábrica. Mapa de calor e relevo continuam desligados porque cobrem o mapa; o radar de chuva também.
+- **Desenho do rádio** (pedido de 2026-12-28): 11 desenhos próprios, por tipo de aparelho, os mesmos do Android. As figuras de `meshtastic/web-flasher` não são livres e não foram usadas.
+- **Idioma no primeiro uso** (relato pelo formulário do site em 2026-12-06): idioma do sistema, ou inglês. Só vale para quem nunca usou; no container continua português. O instalador do Windows tem oito dos nove idiomas (o Inno Setup não traz o malaio). Não validado num Windows em outro idioma.
+- **Sugestões aprovadas de 29/10/2026:** previsão × malha com sugestão da altura de obstáculos (`coverage.compare` e `calibrate`), melhor ponto pela cobertura (`rank_by_reach`), ruas nos PDFs (`basemap.py`, OpenStreetMap com a origem escrita e cache de 30 dias), PDF da cobertura sem recalcular e testes de interface no job `ui-linux`. O fluxo por pull request na `main` já é seguido.
+- **Acesso pela rede:** botões de ações locais escondidos em Mapa, Nós e Mensagens.
+- **Segurança da distribuição:** permissão de escrita só nos jobs de publicação, `CODEOWNERS` para `.github/`, aviso do `pip-audit` no CI e Dependabot só para correções de segurança, para não disparar builds sem pedido.
 
 ## v0.7.7 — Conversão automática de emoticons
 
