@@ -22,9 +22,9 @@ class NoRadioDialogTests(unittest.TestCase):
         self.assertIn("$('messageSend').disabled=messageSending;",UI)
         code=UI.split("async function sendChatMessage(",1)[1].split("$('messageSend').onclick=",1)[0]
         self.assertIn("if(messageSending)return;",code)
-        self.assertIn("if(!choices.length){showNoConnectionDialog();return;}",code)
-        self.assertLess(code.index("if(!choices.length){showNoConnectionDialog();return;}"),
-                        code.index("const source=Number(choices[0].id)"))
+        # Com rádio cadastrado mas desligado, a mensagem fica guardada; o aviso é para quem não tem rádio nenhum.
+        self.assertIn("if(!radios.length&&!REMOTE){showNoConnectionDialog();return;}",code)
+        self.assertLess(code.index("showNoConnectionDialog();return;"),code.index("const source=choices.length?"))
         self.assertIn("if(choices.length>1)",code)
         self.assertIn("if(!isRetry){$('messageText').value=''",code)
 

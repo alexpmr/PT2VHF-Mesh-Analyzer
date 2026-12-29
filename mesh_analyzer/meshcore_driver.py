@@ -14,12 +14,15 @@ from __future__ import annotations
 
 import asyncio
 import random
+import re
 import hashlib
 import threading
 import time
+import zlib
 from types import SimpleNamespace
 
 # Tipos de anúncio do MeshCore → papel equivalente no app (ícones e filtros).
+FAVORITE_FLAG = 0x01  # bit de favorito em ContactInfo.flags (BaseChatMesh.cpp do MeshCore)
 ADV_TYPES = {1: ("Companion", "CLIENT"), 2: ("Repetidor", "REPEATER"), 3: ("Room server", "ROUTER"), 4: ("Sensor", "SENSOR")}
 BROADCAST = 0xFFFFFFFF
 
@@ -53,6 +56,10 @@ def _type_name(event):
     return getattr(t, "name", str(t or ""))
 
 
+class UnknownContact(ValueError):
+    """O rádio não tem a chave deste nó: insistir não adianta até ele se anunciar."""
+
+
 class MeshCoreInterface:
     """Adaptador síncrono do cliente assíncrono `meshcore` para o SourceManager."""
 
@@ -64,12 +71,17 @@ class MeshCoreInterface:
         self._on_event = on_event  # (tipo, dados, interface): contatos, rádio e resultados (#190)
         self._contacts = {}        # node_num -> contato MeshCore completo
         self.device_info = {}
-        self._cli_waiters = {}     # prefixo da chave -> futuros aguardando resposta de CLI
+        self._cli_waiters = {}     # chave -> (futuro, marca) aguardando resposta de CLI
+        self._cli_lock = threading.Lock()
+        self._cli_tag = 0
+        self.logins = {}           # node_num -> resposta do último login aceito nesta conexão
         self.conf = dict(conf or {})
         self._on_packet = on_packet
         self._on_lost = on_lost
         self.myInfo = {}
-        self.localNode = SimpleNamespace(nodeNum=None, channels=[], localConfig=None)
+        self.localNode = SimpleNamespace(nodeNum=None, channels=[], localConfig=None,
+                                         setFavorite=lambda num: self.set_favorite(num, True),
+                                         removeFavorite=lambda num: self.set_favorite(num, False))
         self.nodesByNum = {}
         self.metadata = None
         self.self_info = {}
@@ -77,6 +89,7 @@ class MeshCoreInterface:
         self._names = {}           # nome anunciado -> node_num
         self._pending_acks = {}    # código do ACK -> (callback, destino)
         self._closed = False
+        self._drain_task = None
         self._mc = None
         self._factory = factory
         self._loop = asyncio.new_event_loop()
@@ -146,8 +159,23 @@ class MeshCoreInterface:
                 self._contact(contact, heard=False)
         except Exception:
             pass
+        if self._on_packet is None:
+            return  # só identificando o rádio: ler as mensagens aqui as tiraria dele
         try:
             await mc.start_auto_message_fetching()
+        except Exception:
+            pass
+        # A biblioteca lê só uma mensagem ao conectar; as outras guardadas esperariam a próxima chegar.
+        self._drain_task = self._loop.create_task(self._drain())
+
+    async def _drain(self):
+        from meshcore import EventType
+        try:
+            for _ in range(1000):
+                result = await self._mc.commands.get_msg()
+                if self._closed or result is None or result.type in (EventType.NO_MORE_MSGS, EventType.ERROR):
+                    return
+                await asyncio.sleep(0.05)
         except Exception:
             pass
 
@@ -198,7 +226,8 @@ class MeshCoreInterface:
         if not num:
             return None
         self._keys[num] = c.get("public_key")
-        self._contacts[num] = dict(c)
+        flags = c.get("flags", (self._contacts.get(num) or {}).get("flags"))
+        self._contacts[num] = dict(c) if flags is None else dict(c, flags=int(flags))
         self._notify("contact", dict(c, heard=bool(heard)))
         name = str(c.get("adv_name") or "").strip()
         if name:
@@ -207,6 +236,8 @@ class MeshCoreInterface:
         user = {"longName": name or ("MeshCore " + str(c.get("public_key"))[:8]), "shortName": short_name(name),
                 "hwModel": "MeshCore " + kind, "role": role}
         entry = {"user": user}
+        if flags is not None:
+            entry["isFavorite"] = bool(int(flags) & FAVORITE_FLAG)
         lat, lon = c.get("adv_lat"), c.get("adv_lon")
         if lat or lon:
             entry["position"] = {"latitude": lat, "longitude": lon}
@@ -248,17 +279,19 @@ class MeshCoreInterface:
         prefix = str(m.get("pubkey_prefix") or "")
         if int(m.get("txt_type") or 0) == 1:
             # Resposta de comando de CLI de um repetidor/room server: não é conversa.
-            for key in list(self._cli_waiters):
-                if prefix and key.startswith(prefix[:12]):
-                    for fut in self._cli_waiters.pop(key):
-                        if not fut.done():
-                            fut.set_result(str(m.get("text") or ""))
+            self._cli_reply(prefix, str(m.get("text") or ""))
             return
         sender = next((n for n, k in self._keys.items() if str(k).startswith(prefix)), None) if prefix else None
         sender = sender or node_num(prefix)
         ts = int(m.get("sender_timestamp") or time.time())
         packet = {"from": sender, "to": self.localNode.nodeNum, "channel": 0, "rxTime": ts,
-                  "id": "mc-dm-%s-%d" % (prefix, ts), "decoded": {"portnum": "TEXT_MESSAGE_APP", "text": str(m.get("text") or "")}}
+                  "id": "mc-dm-%s-%d" % (prefix, ts), "decoded": {"portnum": "TEXT_MESSAGE_APP", "text": str(m.get("text") or "")},
+                  "meshcore_kind": "dm", "meshcore_ts": m.get("sender_timestamp")}
+        if int(m.get("txt_type") or 0) == 2:
+            # Post de um room server: quem envia é a sala; o autor vem nos 4 primeiros bytes da chave dele.
+            packet.update(meshcore_kind="room", meshcore_author=node_num(m.get("signature")))
+            # A mesma pessoa pode ter dois posts no mesmo segundo (a sala entrega o histórico em sequência).
+            packet["id"] += "-%s-%08x" % (m.get("signature") or "", zlib.crc32(str(m.get("text") or "").encode("utf-8")))
         if m.get("SNR") is not None:
             packet["rxSnr"] = m.get("SNR")
         if isinstance(m.get("path_len"), int) and 0 <= m["path_len"] < 64:
@@ -282,7 +315,8 @@ class MeshCoreInterface:
                   "id": "mc-ch-%s-%d" % (m.get("txt_hash") or hashlib.blake2s(text.encode(), digest_size=4).hexdigest(), ts),
                   "decoded": {"portnum": "TEXT_MESSAGE_APP", "text": body if name else text},
                   # #220: autor separado aqui, para a ponte não repetir o corte em "Nome: texto".
-                  "meshcore_sender": name}
+                  "meshcore_sender": name,
+                  "meshcore_kind": "channel", "meshcore_ts": m.get("sender_timestamp")}
         if m.get("SNR") is not None:
             packet["rxSnr"] = m.get("SNR")
         if isinstance(m.get("path_len"), int) and 0 <= m["path_len"] < 64:
@@ -305,6 +339,9 @@ class MeshCoreInterface:
             packet["rxRssi"] = d.get("rssi")
         if isinstance(path_len, int) and 0 <= path_len < 64:
             packet.update(hopStart=path_len, hopLimit=0)
+            if "FLOOD" in str(d.get("route_typename")) and d.get("path"):
+                # Em inundação, o caminho lista quem já repetiu, do primeiro ao que este rádio ouviu.
+                packet["meshcoreHops"] = [self.resolve(h) for h in split_path(d["path"], d.get("path_hash_size") or 1)]
         self._emit(packet)
 
     def _ack(self, a):
@@ -319,19 +356,22 @@ class MeshCoreInterface:
                 pass
 
     # --- API usada pelo SourceManager ----------------------------------------------
-    def sendText(self, text, destinationId="^all", wantAck=True, channelIndex=0, onResponse=None):
+    def sendText(self, text, destinationId="^all", wantAck=True, channelIndex=0, onResponse=None,
+                 timestamp=None, attempt=0):
+        """``timestamp`` e ``attempt`` identificam um reenvio: quem já recebeu a mensagem não a vê de novo."""
         if self._mc is None:
             raise RuntimeError("Rádio MeshCore desconectado")
         if destinationId in (None, "", "^all", "broadcast"):
-            result = self._call(self._mc.commands.send_chan_msg(int(channelIndex), str(text)), 15)
+            result = self._call(self._mc.commands.send_chan_msg(int(channelIndex), str(text), timestamp=timestamp), 15)
             if _type_name(result) == "ERROR":
                 raise RuntimeError("O rádio MeshCore recusou a mensagem do canal")
             return {"id": int(time.time() * 1000) & 0x7FFFFFFF}
         target = int(str(destinationId).lstrip("!"), 16) if str(destinationId).startswith("!") else int(destinationId)
         key = self._keys.get(target)
         if not key:
-            raise ValueError("Este nó MeshCore não está nos contatos do rádio; aguarde um anúncio dele")
-        result = self._call(self._mc.commands.send_msg(key, str(text)), 15)
+            raise UnknownContact("Este nó MeshCore não está nos contatos do rádio; aguarde um anúncio dele")
+        result = self._call(self._mc.commands.send_msg(key, str(text), timestamp=timestamp,
+                                                      attempt=int(attempt)), 15)
         if _type_name(result) == "ERROR":
             raise RuntimeError("O rádio MeshCore recusou a mensagem")
         raw = _payload(result).get("expected_ack") or ""
@@ -348,6 +388,9 @@ class MeshCoreInterface:
         if not c:
             raise ValueError("Este nó não está nos contatos do rádio MeshCore")
         return c
+
+    def is_room(self, num):
+        return int((self._contacts.get(num) or {}).get("type") or 0) == 3
 
     def resolve(self, prefix):
         """Nó dono de um prefixo de chave, quando só um contato combina (senão None)."""
@@ -398,7 +441,9 @@ class MeshCoreInterface:
         event = self._run(self._mc.commands.send_login_sync(c["public_key"], str(password or "")), 60)
         if event is None or _type_name(event) != "LOGIN_SUCCESS":
             raise RuntimeError("Login recusado ou sem resposta (confira a senha e o alcance)")
-        return dict(_payload(event) or {})
+        data = dict(_payload(event) or {})
+        self.logins[int(num)] = {"is_admin": bool(data.get("is_admin")), "at_ms": int(time.time() * 1000)}
+        return data
 
     def status(self, num):
         c = self.contact(num)
@@ -414,6 +459,11 @@ class MeshCoreInterface:
         if data is None:
             raise RuntimeError("O nó não respondeu ao pedido de telemetria (pode exigir login ou estar com a telemetria desligada)")
         self._notify("telemetry", {"node_num": int(num), "lpp": list(data)})
+        volts = next((x.get("value") for x in data if isinstance(x, dict) and x.get("type") == "voltage"), None)
+        if isinstance(volts, (int, float)):  # a tensão entra nos gráficos e na bateria do nó, como no Meshtastic
+            self._emit({"from": int(num), "to": BROADCAST, "rxTime": int(time.time()),
+                        "id": "mc-tel-%08x-%d" % (int(num), int(time.time())),
+                        "decoded": {"portnum": "TELEMETRY_APP", "telemetry": {"deviceMetrics": {"voltage": volts}}}})
         return {"lpp": list(data)}
 
     def neighbours(self, num):
@@ -436,23 +486,57 @@ class MeshCoreInterface:
         self._notify("neighbours", result)
         return result
 
-    def cli(self, num, command, timeout=25):
+    def _cli_reply(self, prefix, text):
+        """Entrega a resposta de um comando a quem o enviou. A que chega depois do prazo, com outra marca, é ignorada."""
+        marked = re.match(r"(\d\d)\|", text)
+        for key in list(self._cli_waiters):
+            if not prefix or not key.startswith(prefix[:12]):
+                continue
+            fut, tag = self._cli_waiters[key]
+            if marked and marked.group(1) != tag:
+                continue
+            del self._cli_waiters[key]
+            if not fut.done():
+                fut.set_result((text[3:] if marked else text, bool(marked)))
+
+    def _cli(self, num, command, timeout, tag=None):
         c = self.contact(num)
         command = str(command or "").strip()
-        if not command or len(command.encode("utf-8")) > 160:
+        if not command or len(command.encode("utf-8")) > 157:
             raise ValueError("Comando vazio ou longo demais")
 
         async def run():
             fut = self._loop.create_future()
-            self._cli_waiters.setdefault(c["public_key"], []).append(fut)
-            result = await self._mc.commands.send_cmd(c, command)
+            self._cli_waiters[c["public_key"]] = (fut, tag)
+            result = await self._mc.commands.send_cmd(c, tag + "|" + command if tag else command)
             if _type_name(result) == "ERROR":
                 raise RuntimeError("O rádio recusou o comando")
             try:
                 return await asyncio.wait_for(fut, timeout)
             except asyncio.TimeoutError:
                 raise RuntimeError("Sem resposta do comando (faça login como admin antes)") from None
-        return {"reply": self._run(run(), timeout + 10)}
+        # Um comando por vez: a resposta não diz a qual comando pertence.
+        with self._cli_lock:
+            return self._run(run(), timeout + 10)
+
+    def cli(self, num, command, timeout=25):
+        return {"reply": self._cli(num, command, timeout)[0]}
+
+    def admin_command(self, num, command, timeout=25):
+        """Comando de administração com marca "NN|", que o firmware devolve na resposta.
+
+        A marca separa a resposta certa de uma atrasada. O firmware que não a conhece responde sem ela, e aí o
+        comando é repetido sem marca.
+        """
+        self._cli_tag = self._cli_tag % 99 + 1
+        reply, marked = self._cli(num, command, timeout, "%02d" % self._cli_tag)
+        return reply if marked else self._cli(num, command, timeout)[0]
+
+    def send_command(self, num, command):
+        """Comando que o nó não responde (reiniciar)."""
+        c = self.contact(num)
+        if _type_name(self._run(self._mc.commands.send_cmd(c, command), 15)) == "ERROR":
+            raise RuntimeError("O rádio recusou o comando")
 
     def trace(self, num):
         """Traceroute pelos repetidores do caminho até o repetidor e de volta, com SNR por trecho."""
@@ -492,6 +576,20 @@ class MeshCoreInterface:
                                     "traceroute": {"route": nums, "routeBack": back}}})
         self._notify("trace", result)
         return result
+
+    def set_favorite(self, num, value):
+        """Favorito do contato no rádio, igual ao do aplicativo oficial. Não transmite nada."""
+        num, c = int(num), dict(self.contact(num))
+        old = int(c.get("flags") or 0)  # os outros bits são permissões do contato: ficam como estão
+        flags = old | FAVORITE_FLAG if value else old & ~FAVORITE_FLAG
+        if flags == old:
+            return
+        if _type_name(self._run(self._mc.commands.change_contact_flags(c, flags), 15)) == "ERROR":
+            raise RuntimeError("O rádio recusou mudar o favorito")
+        if num in self._contacts:
+            self._contacts[num]["flags"] = flags
+        if num in self.nodesByNum:
+            self.nodesByNum[num]["isFavorite"] = bool(value)
 
     def remove_contact(self, num):
         c = self.contact(num)
@@ -546,6 +644,10 @@ class MeshCoreInterface:
             coro, update = cmd.set_tx_power(int(args[0])), {"tx_power": int(args[0])}
         elif kind == "other":
             coro, update = cmd.set_other_params_from_infos(dict(args[0])), dict(args[0])
+        elif kind == "ble_pin":
+            coro, update = cmd.set_devicepin(int(args[0])), None
+        elif kind == "path_hash_mode":
+            coro, update = cmd.set_path_hash_mode(int(args[0])), None
         elif kind == "channel":
             index, name, secret = args
             coro = cmd.set_channel(int(index), str(name), bytes.fromhex(secret) if secret else None)
@@ -558,6 +660,25 @@ class MeshCoreInterface:
         if update:
             self.self_info.update(update)
         return True
+
+    def reread(self):
+        """Pede de novo ao rádio a identificação e os dados do aparelho; é a conferência do que foi gravado."""
+        event = self._run(self._mc.commands.send_appstart(), 15)
+        if _type_name(event) == "ERROR" or not _payload(event):
+            raise RuntimeError("O rádio não devolveu os ajustes")
+        self._apply_self_info(dict(_payload(event)))
+        event = self._run(self._mc.commands.send_device_query(), 15)
+        if _type_name(event) != "ERROR":
+            self.device_info = dict(_payload(event) or {})
+            self._notify("device", self.device_info)
+
+    def reboot(self):
+        """O rádio reinicia sem responder; a conexão cai e volta sozinha."""
+        try:
+            self._run(self._mc.commands.reboot(), 5)
+        except RuntimeError:
+            pass
+        return {"ok": True}
 
     def set_channel(self, index, name):
         name = str(name or "").strip()
@@ -591,6 +712,8 @@ class MeshCoreInterface:
             return
         self._closed = True
         mc = self._mc
+        if self._drain_task is not None and self._loop.is_running():
+            self._loop.call_soon_threadsafe(self._drain_task.cancel)
         if mc is not None and self._loop.is_running():
             try:
                 asyncio.run_coroutine_threadsafe(mc.disconnect(), self._loop).result(8)

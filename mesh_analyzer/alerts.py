@@ -208,7 +208,10 @@ class AlertCenter:
         with self.db._lock, self.db._db:
             for m in rows:
                 sender = self._name(m["from_node"]) if m["from_node"] is not None else "?"
-                direct = m["to_node"] is not None and m["to_node"] in own
+                room = m["author_node"] is not None  # post de room server: conversa de grupo, não privada
+                if room:
+                    sender = self._name(m["author_node"])
+                direct = m["to_node"] is not None and m["to_node"] in own and not room
                 mention = not direct and any(n in str(m["text"]).casefold() for n in names)
                 if direct and cfg["direct_messages"]:
                     kind, title = "dm", "Mensagem privada de " + sender

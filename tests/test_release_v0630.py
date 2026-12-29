@@ -62,7 +62,7 @@ const elements={messageText:{
   focus(){},setSelectionRange(a,b){this.selectionStart=a;this.selectionEnd=b}
 },messageMentions:{hidden:false}};
 const $=id=>elements[id],notify=msg=>{throw Error(msg)};
-const TextEncoder=global.TextEncoder;
+const TextEncoder=global.TextEncoder,messagePieces=()=>1;
 let mentionStart=4,mentionEnd=8;
 """ + extract("function mentionReplacement(","$('messageText').addEventListener('input',updateMentions);") + """
 const data=[];
@@ -85,7 +85,8 @@ console.log(JSON.stringify(data));
         source="""
 const norm=x=>String(x??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const esc=x=>String(x??'');
-const elements={messageNodeSearch:{value:''},messageNodeSearchCount:{textContent:''},
+const t=x=>x,newChatOpen=false;
+const elements={newChat:{},messageNodeSearch:{value:''},messageNodeSearchCount:{textContent:''},
   messageNodeSearchClear:{disabled:false},contacts:{innerHTML:'',querySelectorAll:()=>[]},
   contactPinned:{innerHTML:''},messageReplyPreview:{hidden:true}};
 const $=id=>elements[id];
@@ -119,8 +120,8 @@ console.log(JSON.stringify(output));
         self.assertIn("VHF3",results[2]["html"])
         self.assertIn("Nenhum nó encontrado",results[3]["html"])
         self.assertIn("Canal primário",results[3]["pinned"])
-        self.assertIn("José Almeida",results[4]["html"])
-        self.assertIn("Maria VHF",results[4]["html"])
+        # Sem pesquisa, a lista fica só com as conversas e os favoritos.
+        self.assertNotIn("Maria VHF",results[4]["html"])
         self.assertEqual(results[0]["count"],"1 nó(s) encontrado(s)")
 
     def test_previous_features_preserved(self):

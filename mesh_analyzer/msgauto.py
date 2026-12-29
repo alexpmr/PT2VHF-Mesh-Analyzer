@@ -275,7 +275,7 @@ class MessageAutomation:
             self._log(kind, ref, target, sender, text, "skipped", "Nenhum rádio conectado")
             return False
         try:
-            self.sources.send_text(radio, target, text, channel)
+            self.sources.send_text(radio, target, text, channel, once=True)
         except Exception as exc:
             self._log(kind, ref, target, sender, text, "error", str(exc))
             return False
@@ -316,6 +316,8 @@ class MessageAutomation:
         for m in self.db._rows("SELECT * FROM messages WHERE id>? AND direction='rx' ORDER BY id", (int(last),)):
             if m["from_node"] in own or now - int(m["timestamp_ms"]) > FRESH_MS:
                 continue  # nunca responde a si mesmo nem a histórico reenviado
+            if m["author_node"] is not None:
+                continue  # post de room server: responder escreveria para todos os participantes
             direct = m["to_node"] is not None and m["to_node"] != 0xffffffff
             for rule in rules:
                 if rule["scope"] == "dm" and not direct or rule["scope"] == "channel" and direct:

@@ -11,8 +11,8 @@ class UIRegression(unittest.TestCase):
   self.assertIn("source:viewSource||'all'",UI)  # #189: todas, salvo conexão escolhida no topo
  def test_ambiguous_transmitter_blocks_send(self):
   self.assertIn("if(choices.length>1)",UI)
-  self.assertIn("const source=Number(choices[0].id)",UI)
-  self.assertIn("if(!choices.length){showNoConnectionDialog();return;}",UI)
+  self.assertIn("const source=choices.length?Number(choices[0].id)",UI)
+  self.assertIn("if(!radios.length&&!REMOTE){showNoConnectionDialog();return;}",UI)
  def test_device_save_activation_tracks_edits(self):
   self.assertIn("form.oninput=updateDirty;form.onchange=updateDirty",UI)
   self.assertIn("$('loraSave').disabled=!dirty",UI)

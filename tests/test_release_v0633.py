@@ -34,7 +34,7 @@ class MessagingAndAbout(unittest.TestCase):
                         'id="messageByteCount"', 'id="messageReplyAction"',
                         'id="messageRetryAction"', 'function replyText(',
                         'function sendChatMessage(', 'messageBytes(text)',
-                        "new TextEncoder().encode", "bytes>220",
+                        "new TextEncoder().encode", "function messagePieces(",
                         "['failed','rejected','timeout']", 'confirm(\'Reenviar mensagem?'):
             self.assertIn(literal,HTML)
         self.assertIn("['nodeinfo','NodeInfo']",HTML)

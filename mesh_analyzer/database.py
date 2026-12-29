@@ -231,6 +231,28 @@ class Database:
             message_columns = {row[1] for row in self._db.execute("PRAGMA table_info(messages)")}
             if "radio_time_ms" not in message_columns:
                 self._db.execute("ALTER TABLE messages ADD COLUMN radio_time_ms INTEGER")
+            # wire_ts: horário do remetente como transmitido (MeshCore); author_node: quem escreveu o post
+            # de um room server; as demais são das novas tentativas (message_retry).
+            for name, kind in (("wire_ts", "INTEGER"), ("author_node", "INTEGER"), ("tries", "INTEGER NOT NULL DEFAULT 0"),
+                               ("tried_ms", "INTEGER"), ("next_try_ms", "INTEGER")):
+                if name not in message_columns:
+                    self._db.execute("ALTER TABLE messages ADD COLUMN " + name + " " + kind)
+            self._db.executescript("""
+            CREATE TABLE IF NOT EXISTS message_sends (
+                source_id INTEGER NOT NULL, packet_id TEXT NOT NULL, message_id INTEGER NOT NULL,
+                sent_ms INTEGER NOT NULL);
+            CREATE INDEX IF NOT EXISTS idx_message_sends ON message_sends(source_id,packet_id);
+            CREATE INDEX IF NOT EXISTS idx_message_sends_message ON message_sends(message_id);
+            CREATE TABLE IF NOT EXISTS message_reactions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, message_id INTEGER NOT NULL, source_id INTEGER NOT NULL,
+                from_node INTEGER NOT NULL, emoji TEXT NOT NULL, direction TEXT NOT NULL, timestamp_ms INTEGER NOT NULL,
+                UNIQUE(message_id,from_node,emoji));
+            CREATE INDEX IF NOT EXISTS idx_messages_packet ON messages(source_id,packet_id);
+            CREATE TRIGGER IF NOT EXISTS messages_children AFTER DELETE ON messages BEGIN
+                DELETE FROM message_reactions WHERE message_id=OLD.id;
+                DELETE FROM message_sends WHERE message_id=OLD.id;
+            END;
+            """)
             columns = {row[1] for row in self._db.execute("PRAGMA table_info(nodes)")}
             if "voltage" not in columns:
                 self._db.execute("ALTER TABLE nodes ADD COLUMN voltage REAL")
@@ -411,6 +433,8 @@ class Database:
                        # e incluído sem clique; Wi-Fi mantém o aviso por padrão.
                        "device_autoconnect": {"serial": True, "tcp": False, "ble": True},
                        "usb_priority": True,
+                       # Mensagem particular sem confirmação vai de novo sozinha (message_retry).
+                       "message_retry": True,
                        # #230: OTA automático (baixa, confere, fecha, instala e reabre).
                        "auto_update": True,
                        # Como no SDR Tool 1.0.10: desligado, só procura em "Verificar agora".
@@ -436,6 +460,7 @@ class Database:
             "soundDensity","soundMinInterval","soundMaxVoices","soundRouting","soundMessages",
             "soundAlerts","soundStereo","mapAnimateNodes","mapHighlightSource","mapHighlightRelay",
             "mapPulseSeconds","mapAnimationSpeed","mapType","mapRadar","mapRadarOpacity",
+            "mapCoverage","mapRoutes","mapInsightHours","mapMeshcorePaths",
             "mapTerrain","terrainCut","terrainMax","terrainOpacity","terrainColor",
             "msgSoundEnabled","msgSoundPrivate","msgSoundChannel","msgSoundTone","msgSoundVolume"}
         # v0.6.61: o Relevo sombreado foi removido; a preferência antiga é descartada.
@@ -447,6 +472,8 @@ class Database:
             if isinstance(v,str) and len(v)>100:raise ValueError("Valor muito longo em "+k)
         if "mapWindow" in options and options["mapWindow"] not in ("all","1h","12h","24h","7d","30d"):
             raise ValueError("Período do mapa inválido")
+        if "mapInsightHours" in options and str(options["mapInsightHours"]) not in ("0","24","168","720"):
+            raise ValueError("Período da análise inválido")
         if "msgSoundTone" in options and options["msgSoundTone"] not in MESSAGE_TONES:
             raise ValueError("Som de mensagem inválido")
         if "mapType" in options and options["mapType"] not in ("osm","topo","satellite","light","dark"):
@@ -471,6 +498,18 @@ class Database:
             self._db.execute("INSERT INTO settings(key,value) VALUES('ui_preferences',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
                              (json.dumps(merged,ensure_ascii=False),))
         return merged
+
+    def start_language(self, language):
+        """Primeiro uso: abre no idioma do sistema, ou em inglês se ele não existir aqui.
+
+        Quem já usava o programa, ou já escolheu um idioma, continua como está."""
+        with self._lock:
+            used = self._db.execute("SELECT EXISTS(SELECT 1 FROM settings WHERE key='system') "
+                                    "OR EXISTS(SELECT 1 FROM sources) OR EXISTS(SELECT 1 FROM nodes)").fetchone()[0]
+        if used or not language:
+            return
+        code = str(language).replace("-", "_").split("_")[0].lower()
+        self.set_system_settings({"language": code if code in LANGUAGES else "en"})
 
     def system_settings(self):
         """Global per-profile preferences shared across desktop and local web UI."""
@@ -499,6 +538,7 @@ class Database:
         data["device_autoconnect"] = {k: auto[k] if type(auto.get(k)) is bool else defaults[k]
                                       for k in ("serial", "tcp", "ble")}
         data["usb_priority"] = data["usb_priority"] is not False
+        data["message_retry"] = data["message_retry"] is not False
         data["auto_update"] = data["auto_update"] is not False
         data["check_updates"] = data["check_updates"] is not False
         return data
@@ -540,6 +580,8 @@ class Database:
             changes["device_autoconnect"] = {**self.system_settings()["device_autoconnect"], **auto}
         if "usb_priority" in changes and type(changes["usb_priority"]) is not bool:
             raise ValueError("Prioridade USB deve ser sim ou não")
+        if "message_retry" in changes and type(changes["message_retry"]) is not bool:
+            raise ValueError("Insistir nas mensagens deve ser sim ou não")
         updated = self.system_settings()
         updated.update(changes)
         updated["allow_lan_access"] = False
@@ -1128,7 +1170,8 @@ class Database:
                 raise
 
     def add_message(self, item:dict):
-        fields=["source_id","packet_key","packet_id","timestamp_ms","from_node","to_node","channel","direction","text","state","radio_time_ms"]
+        fields=["source_id","packet_key","packet_id","timestamp_ms","from_node","to_node","channel","direction","text","state","radio_time_ms",
+                "wire_ts","author_node","tried_ms"]
         with self._lock,self._db:
             try:
                 self._db.execute("INSERT INTO messages("+",".join(fields)+") VALUES("+",".join("?" for _ in fields)+")",
@@ -1192,6 +1235,8 @@ class Database:
         rows=self._rows("SELECT id,source_id,packet_id,timestamp_ms,from_node,to_node,port,channel,rx_snr,rx_rssi,hop_start,hop_limit,via_mqtt,encrypted,direction,text_preview,raw_json FROM packets "+where+"ORDER BY timestamp_ms DESC,id DESC LIMIT ?",(*args,min(int(limit),3000)))
         # v0.6.62: resumo legível do conteúdo (coluna "Conteúdo" do Tráfego); o JSON fica no detalhe.
         from .payload import describe
+        from .delivery import add_trails
+        add_trails(self,rows)
         for r in rows:
             raw=r.pop("raw_json",None)
             r["summary"]="" if r.get("encrypted") else describe(r.get("port"),raw,r.get("text_preview") or "")[0]
@@ -1249,11 +1294,13 @@ class Database:
                             "ORDER BY timestamp_ms DESC,id DESC LIMIT ?", tuple(args + [m["timestamp_ms"], m["timestamp_ms"], m["id"], around]))
         after = self._rows("SELECT * FROM messages WHERE " + cond + " AND (timestamp_ms>? OR (timestamp_ms=? AND id>?)) "
                            "ORDER BY timestamp_ms,id LIMIT ?", tuple(args + [m["timestamp_ms"], m["timestamp_ms"], m["id"], around]))
-        return {"message": m, "messages": list(reversed(before)) + [m] + after}
+        from .reactions import attach
+        return {"message": m, "messages": attach(self, list(reversed(before)) + [m] + after)}
 
     def message_rows(self,limit=300,source_id=None):
         where,args=("WHERE source_id=? ",[int(source_id)]) if source_id else ("",[])
-        return self._rows("SELECT * FROM messages "+where+"ORDER BY timestamp_ms DESC,id DESC LIMIT ?",(*args,min(int(limit),3000)))
+        from .reactions import attach
+        return attach(self,self._rows("SELECT * FROM messages "+where+"ORDER BY timestamp_ms DESC,id DESC LIMIT ?",(*args,min(int(limit),3000))))
 
     def link_rows(self):
         return self._rows("SELECT * FROM links ORDER BY last_seen_ms DESC LIMIT 20000")

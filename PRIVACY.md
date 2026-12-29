@@ -18,7 +18,7 @@ The application connects to the network only for the features below. Each one is
 
 ## Maps and weather
 
-- **Map tiles:** `tile.openstreetmap.org`, `tile.opentopomap.org` and `server.arcgisonline.com`, when the map is open.
+- **Map tiles:** `tile.openstreetmap.org`, `tile.opentopomap.org` and `server.arcgisonline.com`, when the map is open, and OpenStreetMap when a planning PDF is generated.
 - **Elevation tiles:** `s3.amazonaws.com/elevation-tiles-prod`, for coverage and terrain analysis.
 - **Weather:** `api.open-meteo.com` for weather layers, and `api.rainviewer.com` for the radar layer.
 - **Map library:** Leaflet from `unpkg.com`.

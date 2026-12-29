@@ -31,6 +31,8 @@ const field = {
   },
 };
 const count = {classList: {toggle(name, active) { count.overlimit = active; }}};
+const currentChat = 'channel:0', nodes = [], t = x => x;
+const isMeshcore = () => false, radioIsMeshcore = () => false, activeRadioSource = () => null;
 const $ = id => ({messageText: field, messageByteCount: count})[id];
 """ + functions + listeners + """
 function input(text, cursor = text.length, options = {}) {
@@ -57,7 +59,9 @@ assert.equal(input(' :)abc', 3), ' :)abc');
 assert.equal(input(':)', 2, {isComposing: true}), ':)');
 assert.equal(input(':)', 2, {inputType: 'insertFromPaste'}), ':)');
 assert.equal(input('a'.repeat(216) + ' :)'), 'a'.repeat(216) + ' 🙂');
-assert.equal(count.textContent, '221/220 bytes');
+assert.equal(count.textContent, '221/220 bytes · 2 mensagens');
+assert.equal(count.overlimit, false);
+input('a'.repeat(2000));
 assert.equal(count.overlimit, true);
 """
         result = subprocess.run(

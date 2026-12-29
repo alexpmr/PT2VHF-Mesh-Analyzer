@@ -65,6 +65,11 @@ def node_timeline(db, node, hours=24, now=None):
             "packets": len(packets)}
 
 
+def _since(hours, now):
+    """Início do período; 0 hora é tudo o que está gravado."""
+    return now - int(hours) * 3600000 if int(hours) > 0 else 0
+
+
 def _intermediates(db, since):
     """Conta quantas rotas de traceroute passam por cada nó intermediário."""
     counts, routes = {}, []
@@ -89,7 +94,7 @@ def _intermediates(db, since):
 
 def routes(db, hours=24, now=None, limit=150):
     now = now or now_ms()
-    counts, found = _intermediates(db, now - max(1, int(hours)) * 3600000)
+    counts, found = _intermediates(db, _since(hours, now))
     names = {r["node_num"]: r for r in db._rows("SELECT node_num,long_name,short_name,node_id,role FROM nodes")}
     ranking = sorted(counts.items(), key=lambda x: -x[1])[:30]
     total = len(found) or 1
@@ -183,13 +188,14 @@ def _has_table(db, name):
 def coverage(db, hours=168, cell_deg=0.01, now=None):
     """Grade das recepções diretas (0 salto, sem MQTT) na posição do transmissor."""
     now = now or now_ms()
-    since = now - max(1, int(hours)) * 3600000
+    since = _since(hours, now)
     cell = max(0.002, min(float(cell_deg), 0.2))
-    rows = db._rows("""SELECT p.from_node,p.rx_snr,p.rx_rssi,p.timestamp_ms,n.latitude,n.longitude FROM packets p
+    rows = db._rows("""SELECT p.from_node,SUM(p.rx_snr) AS snr,MAX(p.rx_snr) AS best,COUNT(*) AS count,
+                              SUM(p.rx_rssi) AS rssi,COUNT(p.rx_rssi) AS rssi_n,n.latitude,n.longitude FROM packets p
                        JOIN nodes n ON n.node_num=p.from_node
                        WHERE p.timestamp_ms>=? AND p.via_mqtt=0 AND p.direction='rx' AND p.rx_snr IS NOT NULL
                          AND p.hop_start IS NOT NULL AND p.hop_limit IS NOT NULL AND p.hop_start=p.hop_limit
-                         AND n.latitude IS NOT NULL AND n.longitude IS NOT NULL""", (since,))
+                         AND n.latitude IS NOT NULL AND n.longitude IS NOT NULL GROUP BY p.from_node""", (since,))
     cells = {}
     for r in rows:
         lat, lon = float(r["latitude"]), float(r["longitude"])
@@ -197,11 +203,10 @@ def coverage(db, hours=168, cell_deg=0.01, now=None):
             continue
         key = (math.floor(lat / cell), math.floor(lon / cell))
         c = cells.setdefault(key, {"snr": 0.0, "rssi": 0.0, "rssi_n": 0, "count": 0, "best": -99.0, "nodes": set()})
-        c["snr"] += float(r["rx_snr"]); c["count"] += 1; c["best"] = max(c["best"], float(r["rx_snr"]))
-        if r["rx_rssi"] is not None:
-            c["rssi"] += float(r["rx_rssi"]); c["rssi_n"] += 1
+        c["snr"] += float(r["snr"]); c["count"] += r["count"]; c["best"] = max(c["best"], float(r["best"]))
+        c["rssi"] += float(r["rssi"] or 0); c["rssi_n"] += r["rssi_n"]
         c["nodes"].add(r["from_node"])
-    return {"cell_deg": cell, "hours": int(hours), "samples": len(rows),
+    return {"cell_deg": cell, "hours": int(hours), "samples": sum(r["count"] for r in rows),
             "cells": [{"lat": (k[0]) * cell, "lon": (k[1]) * cell, "size": cell,
                        "snr": round(c["snr"] / c["count"], 1), "best_snr": round(c["best"], 1),
                        "rssi": round(c["rssi"] / c["rssi_n"]) if c["rssi_n"] else None,

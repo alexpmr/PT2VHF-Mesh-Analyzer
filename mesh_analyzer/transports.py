@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import base64
+import builtins
 import hashlib
 import json
+import os
 import threading
 import time
 from typing import Any
@@ -26,7 +28,7 @@ def number(value):
 def port_name(value):
     if isinstance(value,str): return value
     ports = {1:"TEXT_MESSAGE_APP",3:"POSITION_APP",4:"NODEINFO_APP",
-             5:"ROUTING_APP",6:"ADMIN_APP",8:"WAYPOINT_APP",65:"STORE_FORWARD_APP",
+             5:"ROUTING_APP",32:"REPLY_APP",6:"ADMIN_APP",8:"WAYPOINT_APP",65:"STORE_FORWARD_APP",
              67:"TELEMETRY_APP",70:"TRACEROUTE_APP",71:"NEIGHBORINFO_APP"}
     return ports.get(number(value),str(value or "UNKNOWN"))
 
@@ -116,10 +118,31 @@ def message_timestamp(radio_ms:int,received_ms:int)->int:
     return min(int(radio_ms),int(received_ms))
 
 
+def stored_message(decoded):
+    """Texto de uma mensagem reenviada por um nó Store & Forward; None para os outros pacotes desse serviço."""
+    from meshtastic.protobuf import storeforward_pb2
+    payload=decoded.get("payload")
+    if isinstance(payload,str):
+        try:payload=base64.b64decode(payload)
+        except ValueError:return None
+    if not isinstance(payload,(bytes,bytearray)):return None
+    data=storeforward_pb2.StoreAndForward()
+    try:data.ParseFromString(bytes(payload))
+    except Exception:return None
+    kinds=storeforward_pb2.StoreAndForward.RequestResponse
+    if data.rr not in (kinds.ROUTER_TEXT_DIRECT,kinds.ROUTER_TEXT_BROADCAST):return None
+    return data.text.decode("utf-8","replace").strip() or None
+
+
 class PacketIngestor:
-    def __init__(self,db:Database):self.db=db
+    def __init__(self,db:Database):
+        self.db=db
+        from .reactions import Reactions
+        self.reactions=Reactions(db)
 
     def seed_from_interface(self,source_id,interface):
+        """Importa a lista de nós que o rádio entregou; devolve quantos são e quantos estão sem posição."""
+        total=unplaced=0
         try:
             rows=getattr(interface,"nodesByNum",{}) or {}
             for k,n in dict(rows).items():
@@ -129,6 +152,7 @@ class PacketIngestor:
                 num=number(k)
                 if num is None: continue
                 position=position_from_decoded({"position":pos})
+                total+=1;unplaced+=not position
                 values={"long_name":user.get("longName") or user.get("long_name"),"short_name":user.get("shortName") or user.get("short_name"),
                         "hw_model":user.get("hwModel") or user.get("hw_model"),"role":normalize_role(user.get("role",n.get("role"))),"snr":n.get("snr")}
                 if position:values.update(latitude=position[0],longitude=position[1],altitude=position[2])
@@ -145,6 +169,7 @@ class PacketIngestor:
                 # (#157), que precisa comparar com o último estado conhecido do rádio.
         except Exception:
             self.db.log("Não foi possível importar o catálogo inicial do rádio", "warning",source_id)
+        return {"total":total,"without_position":unplaced}
 
     def handle(self,source_id:int,packet:dict,via_mqtt=False,local_node_num=None):
         if not isinstance(packet,dict):return False
@@ -167,6 +192,7 @@ class PacketIngestor:
         unique=f"{source_id}:{from_num}:{packet_id}:{port_name(decoded.get('portnum'))}:{ts//86400000}"
         raw_json=json.dumps(_json_safe(packet),ensure_ascii=False)[:12000]
         port=port_name(decoded.get("portnum"))
+        replay=stored_message(decoded) if port in ("STORE_FORWARD_APP","65") else None
         text=_parse_text(decoded) if port in ("TEXT_MESSAGE_APP","1") else ""
         accepted=self.db.add_packet({"source_id":source_id,"packet_id":str(packet_id),"source_packet_key":unique,
           "timestamp_ms":ts,"from_node":from_num,"to_node":to_num,"port":port,
@@ -235,12 +261,21 @@ class PacketIngestor:
                 air_util=metric(dev,"airUtilTx","air_util_tx"),
                 rx_good=metric(loc,"numPacketsRx","num_packets_rx"),
                 rx_bad=metric(loc,"numPacketsRxBad","num_packets_rx_bad"))
-        if port in ("TEXT_MESSAGE_APP","1") and text:
+        # Uma reação a mensagem conhecida fica junto dela, não vira conversa.
+        if port in ("TEXT_MESSAGE_APP","1") and text and not self.reactions.ingest(
+                source_id,packet,from_num,text,message_timestamp(radio_ts,received_ms)):
             self.db.add_message({"source_id":source_id,"packet_key":unique,"packet_id":str(packet_id),
                                  "timestamp_ms":message_timestamp(radio_ts,received_ms),
-                                 "radio_time_ms":radio_ts,
+                                 "radio_time_ms":radio_ts,"wire_ts":packet.get("meshcore_ts"),
+                                 "author_node":packet.get("meshcore_author"),
                                  "from_node":from_num,"to_node":to_num,"channel":int(packet.get("channel") or 0),
                                  "direction":"rx","text":text[:1024],"state":"received"})
+        if replay and not self.db._rows("""SELECT 1 FROM messages WHERE from_node=? AND direction='rx' AND
+                (packet_id=? OR (text=? AND ABS(timestamp_ms-?)<600000)) LIMIT 1""",(from_num,str(packet_id),replay[:1024],ts)):
+            # Mensagem que outro nó guardou (Store & Forward) e entregou a pedido.
+            self.db.add_message({"source_id":source_id,"packet_key":unique,"packet_id":str(packet_id),"timestamp_ms":ts,
+                                 "radio_time_ms":radio_ts,"from_node":from_num,"to_node":to_num,
+                                 "channel":int(packet.get("channel") or 0),"direction":"rx","text":replay[:1024],"state":"received"})
         kind,edges=extract_topology(packet)
         if kind is not None:
             self.db.record_topology(unique,source_id,ts,edges or [],
@@ -251,7 +286,15 @@ class PacketIngestor:
 # #152: tempo máximo para a conexão escolhida no seletor assumir; depois disso
 # o rádio anterior volta a ser o ativo. No início do aplicativo, o rádio
 # preferido tem prioridade sobre "o primeiro que conectar vence" (#139).
+# Pacotes guardados enquanto a conexão se forma (mensagens que o rádio reteve, por exemplo).
+EARLY_PACKETS=1000
+# Limite de cada mensagem. No canal MeshCore o rádio põe "Nome: " na frente, dentro do mesmo limite.
+TEXT_BYTES=220
+MESHCORE_TEXT_BYTES=160
 HANDOVER_TIMEOUT_S=45
+# Depois de gravar ajustes: quanto esperar o rádio reiniciar sozinho e quando desistir de conferir.
+CONFIG_RECONNECT_S=25
+CONFIG_CHECK_LIMIT_S=240
 STARTUP_PREFERENCE_S=30
 # v0.6.62: ordem de preferência dos meios de um rádio (menor = melhor). MQTT nunca é rádio.
 RADIO_RANK={"serial":0,"ble":1,"tcp":2}
@@ -281,6 +324,9 @@ class SourceManager:
         self._interfaces={}
         self._threads={}
         self._stop_sources=set()
+        self._config_checks={}
+        self._opening=0
+        self._early={}  # id(interface) -> pacotes que chegaram antes de a conexão ser registrada
         self._pub=None
         self._subscribed=False
         from .remote_queries import NodeQueries
@@ -289,6 +335,7 @@ class SourceManager:
         self.node_deletion=NodeDeletion(self)
         from .message_receipts import MessageReceipts
         self.message_receipts=MessageReceipts(db)
+        self.retry=None  # MessageRetry: novas tentativas, quando o serviço existe
         from .meshcore_data import MeshCoreData
         self.meshcore=MeshCoreData(db)
         self.bridge=None  # #220: BridgeService, quando a ponte existe
@@ -318,10 +365,15 @@ class SourceManager:
                     result[str(sid)]["tx_capable"]=callable(getattr(interface,"sendText",None))
             return result
 
-    def _on_packet(self,packet=None,interface=None,**kwargs):
+    def _on_packet(self,packet=None,interface=None,kept_by_radio=False,**kwargs):
         with self._lock:
             source_id=next((k for k,v in self._interfaces.items() if v is interface),None)
-        if source_id is None:return
+            if source_id is None:
+                # Ao conectar, o rádio entrega primeiro o que guardou: espera a conexão ser registrada.
+                if self._opening and interface is not None and packet:
+                    kept=self._early.setdefault(id(interface),(interface,[]))[1]
+                    if len(kept)<EARLY_PACKETS:kept.append(packet)
+                return
         try:
             self.queries.observe(source_id,packet or {})
             self.message_receipts.observe(source_id,packet or {})
@@ -338,10 +390,14 @@ class SourceManager:
                         state["packets"]+=1
                         state["rx_seq"]+=1
                         state["last_rx_ms"]=now_ms()
+            sender=number((packet or {}).get("from"))
+            if self.retry is not None and sender is not None and not (packet.get("viaMqtt") or packet.get("via_mqtt")):
+                self.retry.heard(source_id,sender)
         except Exception as exc:
             self.db.log("Erro ao processar pacote do rádio: "+type(exc).__name__,"error",source_id)
-        bridge=self.bridge
-        if bridge is not None:
+        bridge=None if kept_by_radio else self.bridge
+        from .reactions import looks_like_reaction
+        if bridge is not None and not looks_like_reaction(packet or {}):
             try:bridge.observe(source_id,packet or {},interface)
             except Exception as exc:
                 self.db.log("Erro na ponte ao ler pacote: "+type(exc).__name__,"error",source_id)
@@ -421,7 +477,7 @@ class SourceManager:
         sid=int(source_id)
         with self._lock:
             iface=self._interfaces.get(sid)
-        if iface is None or getattr(iface,"is_meshcore",False):return 0
+        if iface is None:return 0
         entries=getattr(iface,"nodesByNum",None)
         if not isinstance(entries,dict):return 0
         radio={};known=set()
@@ -520,8 +576,6 @@ class SourceManager:
             result.update(radio=active,status="sync_off");return result
         with self._lock:
             iface=self._interfaces.get(active)
-        if getattr(iface,"is_meshcore",False):
-            result.update(radio=active,status="meshcore");return result
         entries=getattr(iface,"nodesByNum",None) if iface else None
         if isinstance(entries,dict) and not any(number((n or {}).get("num",k))==num for k,n in entries.items() if isinstance(n,dict)):
             result.update(radio=active,status="unknown_node");return result
@@ -533,7 +587,7 @@ class SourceManager:
         return result
 
     def set_favorite(self,source_id,node_num,is_favorite):
-        """Request a NodeDB favorite change on ONE connected local Meshtastic radio.
+        """Request a NodeDB favorite change on ONE connected local radio.
 
         A successful SDK call is only command submission. Never claim the
         radio has confirmed the favorite until the NodeDB itself reports it.
@@ -546,14 +600,12 @@ class SourceManager:
             raise ValueError("Fonte ou número do nó inválido")
         source=self.db.source(sid)
         if not source or not source.get("enabled") or source.get("kind") not in ("serial","tcp","ble"):
-            raise ValueError("Favoritos exigem rádio Meshtastic local conectado (USB, TCP ou BLE)")
+            raise ValueError("Favoritos exigem rádio local conectado (USB, TCP ou BLE)")
         with self._lock:
             iface=self._interfaces.get(sid)
             status=self._states.get(sid,{}).get("status")
         if iface is None or status!="connected":
             raise RuntimeError("Rádio desconectado; nenhuma alteração foi enviada")
-        if getattr(iface,"is_meshcore",False):
-            raise ValueError("Favoritos no rádio MeshCore ainda não são suportados; o favorito fica salvo no app")
         local=getattr(iface,"localNode",None)
         method=getattr(local,"setFavorite" if is_favorite else "removeFavorite",None)
         if not callable(method):
@@ -842,6 +894,8 @@ class SourceManager:
                     continue
             self._set(id,"connecting")
             iface=None
+            with self._lock:self._opening+=1
+            opening=True
             try:
                 kind,conf=src["kind"],src["config"]
                 if kind == "mqtt":
@@ -872,14 +926,26 @@ class SourceManager:
                     if occupied or cancelled:
                         self._set(id,"standby" if occupied else "disconnected")
                         continue
-                    self.ingest.seed_from_interface(id,iface)
+                    received=self.ingest.seed_from_interface(id,iface)
+                    if getattr(iface,"is_meshcore",False):
+                        received["auto_add"]=not bool(getattr(iface,"self_info",{}).get("manual_add_contacts"))
+                    self.db.log("Nós recebidos do rádio: {total}, dos quais {without_position} sem posição".format(**received),source_id=id)
+                    with self._lock:
+                        if id in self._states:self._states[id]["nodes_received"]=received
+                        self._opening-=1;opening=False
+                        early=self._early.pop(builtins.id(iface),(None,[]))[1]
+                    # Ficam fora da ponte: podem ser de horas atrás.
+                    for packet in early:self._on_packet(packet,iface,kept_by_radio=True)
+                    if self.retry is not None:self.retry.wake()
                     self.sync_favorites_from_radio(id)
                     self._update_device_name(id,iface)
+                    self._verify_config(id,iface)
                     self.db.log("Conexão estabelecida com fonte "+str(id),source_id=id)
                     next_favorite_sync=time.monotonic()+15
                     while not self._stop.wait(1):
                         with self._lock:
                             if self._interfaces.get(id) is not iface:break
+                        if self._config_check_due(id,iface):break
                         if not (self.db.source(id) or {}).get("enabled"):break
                         if time.monotonic()>=next_favorite_sync:
                             try:
@@ -892,6 +958,8 @@ class SourceManager:
                 self.db.log("Falha em fonte "+str(id)+": "+type(exc).__name__,"error",id)
             finally:
                 with self._lock:
+                    if opening:self._opening-=1
+                    if not self._opening:self._early.clear()
                     if self._interfaces.get(id) is iface:self._interfaces.pop(id,None)
                 if iface:
                     try:iface.close()
@@ -971,6 +1039,7 @@ class SourceManager:
             from meshtastic.protobuf import channel_pb2
             rows=[{"index":int(c.index),"role":channel_pb2.Channel.Role.Name(c.role),
                    "name":str(c.settings.name or ""),"encryption":self._psk_kind(c.settings.psk),
+                   "precision":int(c.settings.module_settings.position_precision),"public":len(c.settings.psk)<=1,
                    "uplink":bool(c.settings.uplink_enabled),"downlink":bool(c.settings.downlink_enabled)}
                   for c in chans]
             self.db._set_setting("channels:%d"%sid,rows)
@@ -1025,6 +1094,35 @@ class SourceManager:
         result.update(success=True,shared_key=shared)
         return result
 
+    def set_channel_precision(self,source_id,index,bits):
+        """Quanto da posição este canal conta: 0 não envia, 32 é a exata."""
+        from .ready_setups import PRECISIONS
+        index,bits=int(index),int(bits)
+        if bits not in PRECISIONS:raise ValueError("Precisão da posição inválida")
+        with self._config_lock:
+            with self._lock:iface=self._interfaces.get(int(source_id))
+            local=getattr(iface,"localNode",None)
+            chans=getattr(local,"channels",None) or []
+            if not 0<=index<len(chans) or chans[index].role==0:raise ValueError("Canal indisponível neste rádio")
+            settings=chans[index].settings.module_settings
+            before=settings.position_precision
+            settings.position_precision=bits
+            try:local.writeChannel(index)
+            except Exception:
+                settings.position_precision=before
+                raise
+        self.db.log("Precisão da posição do canal %d gravada: %d bits"%(index,bits),source_id=int(source_id))
+        return {"success":True,**self.channel_list(source_id)}
+
+    def ready_setup(self,source_id,setup):
+        """O que uma configuração pronta mudaria neste rádio. Não grava nada."""
+        from . import meshcore_settings,ready_setups
+        source_id=int(source_id)
+        with self._lock:iface=self._interfaces.get(source_id)
+        if getattr(iface,"is_meshcore",False):
+            return ready_setups.plan_meshcore(meshcore_settings.read(iface),setup)
+        return ready_setups.plan(self.radio_config(source_id),setup,ready_setups.posix_zone())
+
     def radio_config(self, source_id):
         """Read local device configuration; MQTT cannot manage radio hardware."""
         from .device_config import read_device
@@ -1037,9 +1135,9 @@ class SourceManager:
             if interface is None:
                 raise ValueError("Fonte não conectada")
             if getattr(interface, "is_meshcore", False):
-                raise ValueError("A configuração de rádios MeshCore chega numa próxima versão (#185, etapa 3)")
+                raise ValueError("Este é um rádio MeshCore: abra os ajustes dele em Configurações → Dispositivo")
             return read_device(getattr(interface, "localNode", None),
-                               getattr(interface, "metadata", None))
+                               getattr(interface, "metadata", None), self._owner(interface))
 
     def update_lora(self, source_id, revision, changes):
         """Write one local LoRa block. Does not claim radio ACK/readback."""
@@ -1068,13 +1166,21 @@ class SourceManager:
                 "note": "Comando enviado à interface; confirmação de persistência "
                         "no rádio ainda depende de reconexão e leitura posterior."}
 
+    def _owner(self,iface):
+        """Dados do dono como o rádio os informou (dicionário ``user`` do próprio nó)."""
+        entry=(getattr(iface,"nodesByNum",None) or {}).get(self._own_number(iface)) or {}
+        user=entry.get("user") if isinstance(entry,dict) else None
+        return dict(user) if isinstance(user,dict) and user.get("longName") else None
+
     def update_device(self, source_id, revision, changes):
         """Apply validated groups sequentially: multiple radio writes, not atomic."""
-        from .device_config import prepare_all
+        from .device_config import prepare_all,prepare_owner
         source_id=int(source_id)
         src=self.db.source(source_id)
         if not src or src["kind"]=="mqtt":
             raise ValueError("Conecte um rádio Serial/USB, BLE ou Wi-Fi/TCP")
+        if not isinstance(changes,dict) or not changes:raise ValueError("Nenhuma alteração de dispositivo enviada")
+        groups={k:v for k,v in changes.items() if k!="owner"}
         with self._config_lock:
             with self._lock:
                 iface=self._interfaces.get(source_id)
@@ -1082,46 +1188,113 @@ class SourceManager:
                 node=getattr(iface,"localNode",None)
                 if node is None or getattr(node,"localConfig",None) is None:
                     raise ValueError("Configuração não disponível; sincronize antes")
-                original, changed=prepare_all(node,revision,changes)
+                names,owner_changed=None,[]
+                if "owner" in changes:
+                    user=self._owner(iface)
+                    if user is None or not callable(getattr(node,"setOwner",None)):
+                        raise ValueError("O rádio não informou os dados do dono")
+                    names,owner_changed=prepare_owner(user,changes["owner"])
+                saved=[(part,part.__class__()) for part in (node.localConfig,getattr(node,"moduleConfig",None)) if part is not None]
+                for part,copy in saved:copy.CopyFrom(part)
+                changed=prepare_all(node,revision,groups)[1] if groups else []
+                if owner_changed:changed=changed+[{"group":"owner","fields":owner_changed}]
+                if not changed:raise ValueError("Nenhuma alteração detectada")
+                parent=lambda group:next(p for p,_ in saved if group in p.DESCRIPTOR.fields_by_name)
+                expected={s["group"]:{f:names[f] if s["group"]=="owner" else getattr(getattr(parent(s["group"]),s["group"]),f)
+                                      for f in s["fields"]} for s in changed}
+                # Numa transação o rádio reinicia uma vez só, depois do último grupo.
+                together=len(changed)>1 and callable(getattr(node,"beginSettingsTransaction",None)) \
+                    and callable(getattr(node,"commitSettingsTransaction",None))
                 result=[]
-                for i,section in enumerate(changed):
-                    group=section["group"]
-                    try:
-                        node.writeConfig(group)
-                        result.append({"group":group,"fields":section["fields"],
-                                       "state":"write_requested"})
-                    except Exception as exc:
-                        # Restore groups not yet sent only; a previously sent write
-                        # may already have been accepted and must not be hidden.
-                        for pending in changed[i:]:
-                            name=pending["group"]
-                            getattr(node.localConfig,name).CopyFrom(getattr(original,name))
-                        result.append({"group":group,"fields":section["fields"],
+                group=changed[0]["group"]
+                try:
+                    if together:node.beginSettingsTransaction()
+                    for section in changed:
+                        group=section["group"]
+                        if group=="owner":
+                            node.setOwner(names["long_name"],names["short_name"],is_licensed=bool(user.get("isLicensed")),
+                                          is_unmessagable=user.get("isUnmessagable"))
+                        else:node.writeConfig(group)
+                        result.append({"group":group,"fields":section["fields"],"state":"write_requested"})
+                    if together:node.commitSettingsTransaction()
+                except Exception as exc:
+                    # Restore groups not yet sent only; a previously sent write
+                    # may already have been accepted and must not be hidden.
+                    sent={r["group"] for r in result}
+                    for section in changed:
+                        name=section["group"]
+                        if name=="owner" or name in sent:continue
+                        part,copy=next((p,c) for p,c in saved if name in p.DESCRIPTOR.fields_by_name)
+                        getattr(part,name).CopyFrom(getattr(copy,name))
+                    if group not in sent:
+                        result.append({"group":group,"fields":next(s["fields"] for s in changed if s["group"]==group),
                                        "state":"error","error":type(exc).__name__})
-                        self.db.log("Falha ao gravar grupo "+group+" em fonte "+str(source_id),
-                                    "error",source_id)
-                        return {"success":False,"state":"partial_or_failed","steps":result,
-                                "note":"Verifique manualmente os grupos aplicados. Releia o rádio."}
+                    self.db.log("Falha ao gravar grupo "+group+" em fonte "+str(source_id),"error",source_id)
+                    return {"success":False,"state":"partial_or_failed","steps":result,
+                            "note":"Verifique manualmente os grupos aplicados. Releia o rádio."}
+                self._config_checks[source_id]={"state":"waiting","interface":iface,"since":time.monotonic(),"expected":expected}
             self.db.log("Solicitada gravação dos grupos: "+",".join(x["group"] for x in changed),
                         source_id=source_id)
             return {"success":True,"state":"write_requested","steps":result,
-                    "note":"Todos os comandos foram solicitados; não comprova ACK ou gravação persistente. Reconecte e releia."}
+                    "note":"Comandos enviados. O rádio será reconectado e lido de novo para conferir cada campo."}
 
-    def send_text(self,id,to_node,text,channel=0):
+    def _config_check_due(self,id,iface):
+        """O rádio não reiniciou sozinho: hora de reconectar para ler o que ficou gravado."""
+        check=self._config_checks.get(id)
+        return bool(check) and check["state"]=="waiting" and check["interface"] is iface \
+            and time.monotonic()-check["since"]>=CONFIG_RECONNECT_S
+
+    def _verify_config(self,id,iface):
+        """Compara o pedido com o que o rádio informou numa conexão nova (a anterior só tem a cópia local)."""
+        check=self._config_checks.get(id)
+        if not check or check["state"]!="waiting" or check["interface"] is iface:return
+        node=getattr(iface,"localNode",None)
+        owner=self._owner(iface) or {}
+        different=[]
+        for group,fields in check["expected"].items():
+            for field,wanted in fields.items():
+                if group=="owner":found=owner.get({"long_name":"longName","short_name":"shortName"}[field])
+                else:
+                    part=next((p for p in (getattr(node,"localConfig",None),getattr(node,"moduleConfig",None))
+                               if p is not None and group in p.DESCRIPTOR.fields_by_name),None)
+                    found=getattr(getattr(part,group,None),field,None)
+                same=abs(found-wanted)<1e-4 if isinstance(wanted,float) and isinstance(found,float) else found==wanted
+                if not same:different.append(group+"."+field)
+        check.update(state="different" if different else "confirmed",different=different,interface=None)
+        self.db.log("Ajustes conferidos no rádio"+(": diferentes em "+", ".join(different) if different else ""),
+                    "warning" if different else "info",id)
+
+    def config_check(self,source_id):
+        check=self._config_checks.get(int(source_id))
+        if not check:return {"state":"none"}
+        if check["state"]=="waiting" and time.monotonic()-check["since"]>CONFIG_CHECK_LIMIT_S:
+            check.update(state="unknown",interface=None)
+        return {"state":check["state"],"different":check.get("different") or []}
+
+    def _tx_interface(self,id):
         id=int(id)
         src=self.db.source(id)
         if not src:raise ValueError("Fonte não encontrada")
         if src["kind"]=="mqtt":raise ValueError("Fonte MQTT é somente recepção na v0.1.0")
         with self._lock:iface=self._interfaces.get(id)
         if iface is None:raise ValueError("Fonte não conectada")
-        text=str(text).strip()
-        if not text or len(text.encode("utf-8"))>220:raise ValueError("Mensagem vazia ou acima de 220 bytes")
-        try:channel=int(channel)
-        except Exception:raise ValueError("Canal inválido")
-        if not 0<=channel<=7:raise ValueError("Canal inválido")
-        recipient="^all" if to_node in (None,"","^all","broadcast") else (f"!{int(to_node) & 0xffffffff:08x}" if str(to_node).isdigit() else str(to_node))
-        if recipient!="^all" and not (len(recipient)==9 and recipient[0]=="!" and all(c in "0123456789abcdefABCDEF" for c in recipient[1:])):
-            raise ValueError("Destino privado inválido")
+        return id,iface
+
+    @staticmethod
+    def _own_number(iface):
+        info=getattr(iface,"myInfo",None)
+        return number(info.get("my_node_num",info.get("myNodeNum")) if isinstance(info,dict)
+                      else getattr(info,"my_node_num",None)) or number(getattr(getattr(iface,"localNode",None),"nodeNum",None))
+
+    def _count_tx(self,id):
+        with self._lock:
+            state=self._states.get(id)
+            if state is not None:
+                state["tx_seq"]+=1
+                state["last_tx_ms"]=now_ms()
+
+    def _transmit(self,id,iface,text,recipient,channel,persist,wire_ts=None,attempt=0):
+        """Entrega um texto ao rádio e grava com ``persist(packet_id)``, sem perder um ACK que chegue antes disso."""
         buffered=[]; receipt_lock=threading.RLock(); persisted=[False]
         def onAckNak(packet):
             with self._lock:
@@ -1129,25 +1302,164 @@ class SourceManager:
             with receipt_lock:
                 if persisted[0]:self.message_receipts.observe(id,packet)
                 else:buffered.append(packet)
-        data=iface.sendText(text,destinationId=recipient,wantAck=True,channelIndex=channel,onResponse=onAckNak)
+        extra={"timestamp":wire_ts,"attempt":attempt} if getattr(iface,"is_meshcore",False) else {}
+        data=iface.sendText(text,destinationId=recipient,wantAck=True,channelIndex=channel,onResponse=onAckNak,**extra)
         packet_id=str(data.get("id") if isinstance(data,dict) else getattr(data,"id",""))
-        info=getattr(iface,"myInfo",None)
-        local_num=number(info.get("my_node_num",info.get("myNodeNum")) if isinstance(info,dict)
-                         else getattr(info,"my_node_num",None)) or number(getattr(getattr(iface,"localNode",None),"nodeNum",None))
-        pktkey="tx:"+str(id)+":"+packet_id+":"+str(now_ms())
-        with self._lock:
-            state=self._states.get(id)
-            if state is not None:
-                state["tx_seq"]+=1
-                state["last_tx_ms"]=now_ms()
-        self.db.add_message({"source_id":id,"packet_key":pktkey,"packet_id":packet_id,"timestamp_ms":now_ms(),
-           "from_node":local_num,"to_node":number(recipient),"channel":channel,"direction":"tx","text":text,"state":"accepted_by_radio"})
+        self._count_tx(id)
+        persist(packet_id)
         with receipt_lock:
             persisted[0]=True
             for reply in buffered:self.message_receipts.observe(id,reply)
             buffered.clear()
+        return packet_id
+
+    def _record_send(self,id,packet_id,message_id,stamp):
+        with self.db._lock,self.db._db:
+            self.db._db.execute("INSERT INTO message_sends(source_id,packet_id,message_id,sent_ms) VALUES(?,?,?,?)",
+                                (id,packet_id,message_id,stamp))
+
+    @staticmethod
+    def _recipient(to_node,channel):
+        try:channel=int(channel)
+        except Exception:raise ValueError("Canal inválido")
+        if not 0<=channel<=7:raise ValueError("Canal inválido")
+        recipient="^all" if to_node in (None,"","^all","broadcast") else (f"!{int(to_node) & 0xffffffff:08x}" if str(to_node).isdigit() else str(to_node))
+        if recipient!="^all" and not (len(recipient)==9 and recipient[0]=="!" and all(c in "0123456789abcdefABCDEF" for c in recipient[1:])):
+            raise ValueError("Destino privado inválido")
+        return recipient,channel
+
+    def _source_to_write(self,source_id):
+        """A conexão da conversa: a pedida, ou o rádio ativo, ou o último usado."""
+        radios=[s for s in self.db.sources(public=False) if s["kind"]!="mqtt"]
+        wanted=[number(source_id),self.active_radio(),self.db.preferred_radio()]
+        found=next((s for w in wanted if w for s in radios if s["id"]==w),None)
+        found=found or next((s for s in radios if s["enabled"]),None) or (radios[0] if radios else None)
+        if not found:raise ValueError("Cadastre um rádio em Configurações → Conexões para enviar mensagens")
+        return found
+
+    def write_message(self,source_id,to_node,text,channel=0):
+        """Mensagem escrita pela pessoa: gravada antes de qualquer coisa, sai já ou quando o rádio conectar."""
+        if self.retry is None:raise ValueError("Envio indisponível")
+        src=self._source_to_write(source_id)
+        with self._lock:iface=self._interfaces.get(src["id"])
+        recipient,channel=self._recipient(to_node,channel)
+        text=str(text).strip()
+        if not text:raise ValueError("Mensagem vazia")
+        from .message_pieces import MAX_PIECES,pieces_of
+        meshcore=src["config"].get("protocol")=="meshcore"
+        limit=TEXT_BYTES
+        if meshcore:
+            name=(getattr(iface,"self_info",None) or {}).get("name") or src["name"]
+            limit=MESHCORE_TEXT_BYTES-(len(str(name).encode("utf-8"))+2 if recipient=="^all" else 0)
+        pieces=pieces_of(text,limit)
+        if pieces is None:raise ValueError(f"Mensagem longa demais: passaria de {MAX_PIECES} blocos")
+        own=(self._own_number(iface) if iface is not None else None) or number(src["config"].get("node_num"))
+        from .message_retry import PIECE_GAP_MS
+        stamp,ids=now_ms(),[]
+        for i,piece in enumerate(pieces):
+            message_id=self.db.add_message({"source_id":src["id"],"packet_key":f"tx:{src['id']}:w{stamp}:{i}:{os.urandom(4).hex()}",
+                "timestamp_ms":stamp+i,"from_node":own,"to_node":number(recipient),"channel":channel,"direction":"tx",
+                "text":piece,"state":"waiting_radio"})
+            with self.db._lock,self.db._db:
+                self.db._db.execute("UPDATE messages SET next_try_ms=? WHERE id=?",(stamp+i*PIECE_GAP_MS,message_id))
+            ids.append(message_id)
+        self.retry.tick()
+        self.retry.wake()
+        row=self.db._rows("SELECT * FROM messages WHERE id=?",(ids[0],))[0]
+        return {"success":True,"state":row["state"],"packet_id":row["packet_id"],"message_id":ids[0],"pieces":len(pieces),
+                "note":"Envio aceito pela interface. Isto não confirma entrega nem leitura pelo destinatário."
+                       if row["state"]!="waiting_radio" else "Mensagem guardada; sai quando o rádio desta conversa conectar."}
+
+    def send_text(self,id,to_node,text,channel=0,once=False):
+        """Envia uma mensagem agora. ``once``: mensagem automática, que não entra nas novas tentativas."""
+        id,iface=self._tx_interface(id)
+        text=str(text).strip()
+        if not text or len(text.encode("utf-8"))>220:raise ValueError("Mensagem vazia ou acima de 220 bytes")
+        recipient,channel=self._recipient(to_node,channel)
+        # No MeshCore o horário do envio identifica a mensagem: novas tentativas e reações dependem dele.
+        wire_ts=int(time.time()) if getattr(iface,"is_meshcore",False) else None
+        def persist(packet_id):
+            stamp=now_ms()
+            message_id=self.db.add_message({"source_id":id,"packet_key":"tx:"+str(id)+":"+packet_id+":"+str(stamp),
+               "packet_id":packet_id,"timestamp_ms":stamp,"from_node":self._own_number(iface),"to_node":number(recipient),
+               "channel":channel,"direction":"tx","text":text,"state":"accepted_by_radio","wire_ts":wire_ts,"tried_ms":stamp})
+            if message_id is None:return
+            if not once:
+                with self.db._lock,self.db._db:
+                    self.db._db.execute("UPDATE messages SET tries=1 WHERE id=?",(message_id,))
+            self._record_send(id,packet_id,message_id,stamp)
+        packet_id=self._transmit(id,iface,text,recipient,channel,persist,wire_ts)
         return {"success":True,"packet_id":packet_id,"state":"accepted_by_radio",
                 "note":"Envio aceito pela interface. Isto não confirma entrega nem leitura pelo destinatário."}
+
+    def resend(self,row):
+        """Mais uma tentativa de uma mensagem gravada (MessageRetry)."""
+        id,iface=self._tx_interface(row["source_id"])
+        private=row["to_node"] not in (None,0,0xffffffff)
+        recipient="!%08x"%row["to_node"] if private else "^all"
+        tries=int(row["tries"] or 0)+1
+        wire_ts=row["wire_ts"]
+        if wire_ts is None and getattr(iface,"is_meshcore",False):
+            wire_ts=int(time.time())
+            with self.db._lock,self.db._db:
+                self.db._db.execute("UPDATE messages SET wire_ts=? WHERE id=?",(wire_ts,row["id"]))
+        def persist(packet_id):
+            from .message_retry import MAX_TRIES,resend_after
+            stamp=now_ms()
+            # Uma que já foi repassada pela malha continua assim; as outras voltam a esperar a confirmação.
+            following=stamp+resend_after(tries) if row["state"]=="mesh_propagated" and tries<MAX_TRIES else None
+            state="mesh_propagated" if row["state"]=="mesh_propagated" else "accepted_by_radio"
+            with self.db._lock,self.db._db:
+                self.db._db.execute("UPDATE messages SET packet_id=?,tries=?,tried_ms=?,next_try_ms=?,state=? "
+                                    "WHERE id=? AND state<>'delivered'",(packet_id,tries,stamp,following,state,row["id"]))
+            self._record_send(id,packet_id,row["id"],stamp)
+        repeated=number(row["packet_id"]) if tries>1 and not private and wire_ts is None else None
+        if repeated:
+            # No canal, o mesmo número de pacote: quem já recebeu ignora.
+            _send_meshtastic_again(iface,row["channel"],row["text"],repeated)
+            self._count_tx(id)
+            persist(str(repeated))
+            return str(repeated)
+        return self._transmit(id,iface,row["text"],recipient,row["channel"],persist,wire_ts,tries-1)
+
+    def react(self,message_id,emoji):
+        """Reage a uma mensagem com um emoji, no formato da rede em que ela está."""
+        from . import reactions
+        rows=self.db._rows("SELECT * FROM messages WHERE id=?",(int(message_id),))
+        if not rows:raise LookupError("Mensagem não encontrada")
+        m=rows[0]
+        if not reactions.is_emoji(emoji):raise ValueError("Escolha um emoji para reagir")
+        id,iface=self._tx_interface(m["source_id"])
+        own=self._own_number(iface) or m["from_node"]
+        if self.db._rows("SELECT 1 FROM message_reactions WHERE message_id=? AND emoji=? AND direction='tx'",(m["id"],emoji)):
+            raise ValueError("Você já reagiu com este emoji")
+        private=m["to_node"] not in (None,0,0xffffffff)
+        peer=(m["from_node"] if m["direction"]=="rx" else m["to_node"]) if private else None
+        recipient="!%08x"%peer if private else "^all"
+        if getattr(iface,"is_meshcore",False):
+            stamp=reactions.wire_time(m)
+            kind="channel" if not private else "room" if iface.is_room(peer) else "dm"
+            author=m["author_node"] or m["from_node"] if kind=="room" else self._meshcore_name(iface,m["from_node"])
+            if kind!="room" and not stamp:raise ValueError("Esta mensagem é de antes das reações e não tem o horário do envio")
+            if kind=="channel" and not author:raise ValueError("Nome do autor desconhecido; não dá para reagir")
+            body=reactions.encode_meshcore(kind,emoji,m["text"],stamp,author)
+            iface.sendText(body,destinationId=recipient,wantAck=False,channelIndex=m["channel"])
+        else:
+            target=number(m["packet_id"])
+            if not target:raise ValueError("Mensagem sem número de pacote; não dá para reagir")
+            _send_meshtastic_reaction(iface,recipient,m["channel"],emoji,target)
+        self._count_tx(id)
+        self.ingest.reactions.add(id,m["id"],own,emoji,"tx")
+        return {"success":True}
+
+    def _meshcore_name(self,iface,node_num):
+        """Nome como apareceu no canal: o do rádio, não o apelido dado aqui."""
+        entry=(getattr(iface,"nodesByNum",{}) or {}).get(node_num) or {}
+        name=(entry.get("user") or {}).get("longName")
+        if not name:
+            rows=self.db._rows("SELECT long_name FROM nodes WHERE node_num=?",(node_num,))
+            name=rows[0]["long_name"] if rows else ""
+        return str(name or "").strip()
 
     def close(self):
         self._stop.set()
@@ -1160,6 +1472,28 @@ class SourceManager:
                 self._pub.unsubscribe(self._on_packet,"meshtastic.receive")
                 self._pub.unsubscribe(self._lost,"meshtastic.connection.lost")
             except Exception:pass
+
+
+def _send_meshtastic_reaction(iface,recipient,channel,emoji,target):
+    """O ``sendText`` da biblioteca não preenche o campo ``emoji``; o pacote é montado aqui."""
+    from meshtastic.protobuf import mesh_pb2,portnums_pb2
+    packet=mesh_pb2.MeshPacket()
+    packet.channel=int(channel)
+    packet.decoded.portnum=portnums_pb2.PortNum.TEXT_MESSAGE_APP
+    packet.decoded.payload=emoji.encode("utf-8")
+    packet.decoded.reply_id=int(target)
+    packet.decoded.emoji=1
+    iface._sendPacket(packet,recipient,wantAck=True)
+
+
+def _send_meshtastic_again(iface,channel,text,packet_id):
+    from meshtastic.protobuf import mesh_pb2,portnums_pb2
+    packet=mesh_pb2.MeshPacket()
+    packet.id=int(packet_id)
+    packet.channel=int(channel)
+    packet.decoded.portnum=portnums_pb2.PortNum.TEXT_MESSAGE_APP
+    packet.decoded.payload=text.encode("utf-8")
+    iface._sendPacket(packet,"^all",wantAck=True)
 
 
 def available_serial_ports():

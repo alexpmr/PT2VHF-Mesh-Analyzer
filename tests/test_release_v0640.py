@@ -169,7 +169,7 @@ class MessageAuto(Base):
         self.sources.active_radio.return_value = 1
         self.sources.snapshot.return_value = {"1": {"local_node_num": 99}}
         self.sent = []
-        self.sources.send_text.side_effect = lambda sid, to, text, ch: self.sent.append((to, text, ch))
+        self.sources.send_text.side_effect = lambda sid, to, text, ch, once=False: self.sent.append((to, text, ch))
         self.auto = MessageAutomation(self.db, self.sources, weather=lambda: "25°C")
 
     def msg(self, i, text, frm=50, to=0xffffffff, ts=None, snr=7.5):
@@ -266,7 +266,7 @@ class Channels(Base):
     def test_list_hides_keys_and_is_cached(self):
         out = self.m.channel_list()
         self.assertEqual(out["channels"][0], {"index": 0, "role": "PRIMARY", "name": "", "encryption": "default",
-                                              "uplink": False, "downlink": False})
+                                              "precision": 0, "public": True, "uplink": False, "downlink": False})
         self.assertNotIn("psk", json.dumps(out))
         self.m._interfaces.clear()
         self.assertFalse(self.m.channel_list(self.sid)["live"])

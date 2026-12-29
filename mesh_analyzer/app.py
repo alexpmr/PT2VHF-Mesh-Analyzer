@@ -341,6 +341,7 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
             sid=known[0] if known else None
         auto=getattr(sources,"meshcore_auto",None)
         result={"connected":iface is not None,"source_id":sid,
+                "logins":{str(k):v for k,v in iface.logins.items()} if iface is not None else {},
                 "automation":auto.overview() if auto else None}
         if sid is not None:result.update(sources.meshcore.overview(sid))
         return result
@@ -366,6 +367,37 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
             result=iface.login(node,password or "")
             if payload.get("remember") and auto:auto.set_password(node,password or "")
             return result
+        if action=="room_auto":
+            auto=getattr(sources,"meshcore_auto",None)
+            if not auto or not iface.is_room(int(node or 0)):raise ValueError("Escolha um room server")
+            return {"auto_rooms":auto.set_auto_room(node,payload.get("enabled") is True)}
+        if action.startswith("admin_"):
+            from . import meshcore_admin as admin
+            if not node:raise ValueError("Escolha o contato")
+            if action=="admin_fields":
+                return {"fields":admin.fields_for(admin._target(iface,node)),"login":iface.logins.get(int(node))}
+            if action=="admin_read":return admin.read_field(iface,node,str(payload.get("field") or ""))
+            name=str(payload.get("field") or payload.get("name") or "")
+            if action=="admin_write":result=admin.write_field(iface,node,name,payload.get("value"))
+            elif action=="admin_password":
+                result=admin.set_admin_password(iface,node,payload.get("password"))
+                auto=getattr(sources,"meshcore_auto",None)
+                # A senha guardada neste computador acompanha a troca.
+                if auto and str(int(node)) in auto._passwords(db):auto.set_password(node,payload.get("password"))
+                name="senha"
+            elif action=="admin_action":result=admin.action(iface,node,name)
+            else:raise ValueError("Operação MeshCore desconhecida")
+            db.log("MeshCore: administração de !%08x (%s)"%(int(node),name),source_id=sid)
+            return result
+        if action=="settings":
+            from . import meshcore_settings
+            return meshcore_settings.read(iface)
+        if action=="settings_save":
+            from . import meshcore_settings
+            result=meshcore_settings.apply(iface,payload.get("changes"))
+            db.log("MeshCore: ajustes do rádio gravados: "+", ".join(r["field"]+" "+r["state"] for r in result["results"]),source_id=sid)
+            return result
+        if action=="reboot":return iface.reboot()
         if action=="cli":return iface.cli(node,payload.get("command"))
         if action=="advert":return iface.send_advert(payload.get("flood") is True)
         if action=="autoadd":return iface.autoadd(payload.get("enabled") if "enabled" in payload else None)
@@ -380,6 +412,29 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
         node=lambda v:int(v,0) if isinstance(v,str) and v else (int(v) if isinstance(v,int) else None)
         observed=survey.observed_link(db,own_nodes(),node(item.get("node_a")),node(item.get("node_b")))
         return survey.link_analysis(elevations(),item.get("a"),item.get("b"),item.get("params") or {},observed)
+    def best_points(payload):
+        from . import coverage, survey, survey_pdf
+        result=survey.best_points(elevations(),payload.get("polygon"),payload.get("reference"),payload.get("count") or 10)
+        order="altitude" if payload.get("order")=="altitude" else "coverage"
+        radio=survey.radio_defaults(sources)
+        params={k:radio[k] for k in ("freq_mhz","tx_power_dbm","preset")}
+        if payload.get("tx_height_m") not in (None,""):params["tx_height_m"]=payload["tx_height_m"]
+        return coverage.rank_by_reach(coverage_tiles(),result,survey_pdf.known_nodes(db),params,order)
+    def coverage_check(result,node):
+        """Compara a cobertura com o que a malha mostrou do nó transmissor; None sem um nó."""
+        if not isinstance(node,int) or isinstance(node,bool):return None
+        from . import coverage, survey_pdf
+        mine=[int(sid) for sid,s in sources.snapshot().items() if s.get("local_node_num")==node]
+        mine+=[int(s["id"]) for s in db.sources(public=False) if s["config"].get("node_num")==node and int(s["id"]) not in mine]
+        found=coverage.compare(result,survey_pdf.known_nodes(db),coverage.observed_nodes(db,node,mine),node)
+        try:found["calibration"]=coverage.calibrate(coverage_tiles(),result,found)
+        except RuntimeError:found["calibration"]=None
+        return found
+    def streets():
+        from .basemap import Streets
+        return Streets(profile_dir()/"map-tiles")
+    from .coverage import Recent
+    coverage_recent=Recent()
     class Handler(BaseHTTPRequestHandler):
         server_version="PT2VHF-Mesh-Analyzer/" + __version__
 
@@ -534,7 +589,7 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                 return True
             sent=self.headers.get("X-PT2VHF-CSRF","").encode("utf-8","replace")
             if not session or not secrets.compare_digest(sent,session["csrf"].encode("utf-8")):
-                self._error("Token de segurança inválido",403);return True
+                self._refuse("Token de segurança inválido");return True
             return False
 
         def do_GET(self):
@@ -596,7 +651,8 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                 elif path.startswith("/api/insights/"):
                     from . import insights
                     q={k:v[0] for k,v in urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).items()}
-                    hours=int(q.get("hours") or 24)
+                    hours=int(q.get("hours",24) or 24)
+                    if q.get("hours")=="0":hours=0  # todo o período
                     kind=path.rsplit("/",1)[1]
                     if kind=="timeline":data=insights.node_timeline(db,int(q["node"],0),hours)
                     elif kind=="repeaters":data=insights.repeaters(db,hours)
@@ -704,6 +760,9 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                     query=urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
                     source_id=int(query.get("source_id",[0])[0])
                     self._json({"success":True,"data":sources.radio_config(source_id)})
+                elif path == "/api/device/check":
+                    query=urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+                    self._json({"success":True,"data":sources.config_check(int(query.get("source_id",[0])[0]))})
                 elif path == "/api/update/latest":
                     self._json(updates.status() if updates else latest_release())
                 elif path == "/api/firmware/status":
@@ -757,6 +816,11 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                 LOG.exception("Erro GET %s",path)
                 self._error("Falha interna" if remote else exc,500)
 
+        def _refuse(self,message):
+            # Fechar com o corpo por ler derruba a conexão no Windows, e a página não vê o motivo.
+            try:self.rfile.read(min(max(int(self.headers.get("Content-Length","0") or 0),0),20000))
+            except (ValueError,OSError):pass
+            self._error(message,403)
         def do_POST(self):
             remote=bool(getattr(self.server,"remote",False))
             if not remote and not self._local_host():return self._error("Host não autorizado",403)
@@ -766,11 +830,11 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                     # #3: sessão e token próprios; o token da janela local não vale pela rede.
                     if self._remote_post(path):return
                 elif self.headers.get("X-PT2VHF-CSRF","") != csrf:
-                    return self._error("Token de segurança inválido",403)
+                    return self._refuse("Token de segurança inválido")
                 origin=self.headers.get("Origin","")
                 host=self.headers.get("Host","")
                 if origin and urllib.parse.urlparse(origin).netloc!=host:
-                    return self._error("Origem não autorizada",403)
+                    return self._refuse("Origem não autorizada")
                 if path == "/api/backup/restore":
                     # #166: o .zip vem como corpo bruto (não cabe no limite de JSON).
                     if "application/zip" not in self.headers.get("Content-Type",""):
@@ -862,6 +926,12 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                     if active is None:raise ValueError("Conecte um rádio para editar os canais")
                     self._json(sources.set_channel(active,payload.get("index"),payload.get("name",""),
                         payload.get("enabled") is not False,payload.get("psk","keep"),payload.get("psk_value","")))
+                elif path == "/api/channels/precision":
+                    active=sources.active_radio()
+                    if active is None:raise ValueError("Conecte um rádio para editar os canais")
+                    self._json(sources.set_channel_precision(active,payload.get("index"),payload.get("bits")))
+                elif path == "/api/device/ready":
+                    self._json({"success":True,"data":sources.ready_setup(payload.get("source_id"),payload.get("setup"))})
                 elif path == "/api/msgauto/config":
                     self._json({"success":True,"config":msgauto.save_config(payload)})
                 elif path == "/api/msgauto/schedule":
@@ -900,19 +970,22 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                 elif path == "/api/survey/coverage":
                     from . import coverage
                     with surveys_lock:surveys_running[0]+=1
-                    try:result=coverage.coverage(coverage_tiles(),payload.get("center"),
+                    try:result=coverage_recent.get(coverage_tiles(),payload.get("center"),
                         payload.get("params") or {})
                     finally:
                         with surveys_lock:surveys_running[0]-=1
                     self._json({"success":True,"data":result})
+                elif path == "/api/survey/compare":
+                    # Previsão × malha: usa a cobertura que está na tela, sem recalcular.
+                    result=coverage_recent.get(coverage_tiles(),payload.get("center"),payload.get("params") or {})
+                    self._json({"success":True,"data":coverage_check(result,payload.get("node"))})
                 elif path == "/api/survey/highest":
                     from . import coverage
                     self._json({"success":True,"data":coverage.highest_point(coverage_tiles(),payload.get("center"),
                         payload.get("radius_km"))})
                 elif path == "/api/survey/best":
                     from . import survey
-                    self._json({"success":True,"data":survey.best_points(elevations(),payload.get("polygon"),
-                        payload.get("reference"),payload.get("count") or 10)})
+                    self._json({"success":True,"data":best_points(payload)})
                 elif path == "/api/survey/save":
                     from . import survey
                     self._json({"success":True,"item":survey.save_survey(db,payload),"saved":survey.saved_surveys(db)})
@@ -924,21 +997,22 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                     from . import survey, survey_pdf
                     name=str(payload.get("name") or "")[:60]
                     if payload.get("kind")=="link":
-                        body=survey_pdf.link_pdf(survey_link(payload),name)
+                        body=survey_pdf.link_pdf(survey_link(payload),name,streets())
                         return self._pdf(body,"PT2VHF-Analise-de-Enlace.pdf")
                     if payload.get("kind")=="coverage":
                         from . import coverage
-                        result=coverage.coverage(coverage_tiles(),payload.get("center"),payload.get("params") or {})
+                        result=coverage_recent.get(coverage_tiles(),payload.get("center"),payload.get("params") or {})
                         node=payload.get("node")
                         groups=coverage.classify_nodes(result,survey_pdf.known_nodes(db),
                                                        int(node) if isinstance(node,int) else None)
-                        body=survey_pdf.coverage_pdf(result,payload.get("display"),name,*groups)
+                        body=survey_pdf.coverage_pdf(result,payload.get("display"),name,*groups,
+                                                     check=coverage_check(result,node),streets=streets())
                         return self._pdf(body,"PT2VHF-Analise-de-Cobertura.pdf")
-                    result=survey.best_points(elevations(),payload.get("polygon"),payload.get("reference"),payload.get("count") or 10)
+                    result=best_points(payload)
                     links=[]
                     for item in (payload.get("links") or [])[:20]:
                         links.append({"rank":item.get("rank"),"target":str(item.get("target") or "B")[:40],"link":survey_link(item)})
-                    body=survey_pdf.survey_pdf(result,name,links,survey_pdf.nearby_nodes(db,result))
+                    body=survey_pdf.survey_pdf(result,name,links,survey_pdf.nearby_nodes(db,result),streets())
                     return self._pdf(body,"PT2VHF-Survey-Melhor-Ponto.pdf")
                 elif path == "/api/msgauto/preview":
                     sample={"from_node":None,"channel":0,"text":str(payload.get("command",""))}
@@ -1045,8 +1119,15 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                     bridge.save(payload)
                     self._json({"success":True,"data":bridge.status(log=True)})
                 elif path == "/api/messages/send":
-                    result=sources.send_text(payload.get("source_id"),payload.get("to_node"),payload.get("text"),payload.get("channel",0))
+                    result=sources.write_message(payload.get("source_id"),payload.get("to_node"),payload.get("text"),payload.get("channel",0))
                     self._json(result,201)
+                elif path == "/api/messages/react":
+                    self._json(sources.react(payload.get("message_id"),payload.get("emoji")),201)
+                elif path == "/api/messages/retry":
+                    # Mensagem que espera novo envio: mandar agora ou parar de insistir.
+                    if sources.retry is None:raise ValueError("Novas tentativas indisponíveis")
+                    handle=sources.retry.stop_message if payload.get("stop") is True else sources.retry.send_now
+                    self._json(handle(payload.get("message_id")))
                 else:self._error("Operação não encontrada",404)
             except (ValueError,LookupError,TypeError) as exc:
                 self._error(exc,400)
@@ -1075,6 +1156,25 @@ def desktop_failed(exc, address, open_browser, platform=None):
         if not open_browser:webbrowser.open(address)
     return linux
 
+def system_language():
+    """Idioma do sistema operacional, como "pt_BR"; vazio quando não dá para saber."""
+    import locale
+    try:
+        if os.name=="nt":
+            import ctypes
+            return locale.windows_locale.get(ctypes.windll.kernel32.GetUserDefaultUILanguage(),"")
+        if sys.platform=="darwin":
+            import subprocess
+            found=subprocess.run(["defaults","read","-g","AppleLanguages"],capture_output=True,text=True,timeout=5).stdout
+            code=re.search(r"[A-Za-z]{2,3}(?:[-_][A-Za-z]+)*",found)
+            return code.group(0) if code else ""
+        for name in ("LC_ALL","LC_MESSAGES","LANG"):
+            value=os.environ.get(name,"").split(".")[0]
+            if value:return "" if value in ("C","POSIX") else value
+    except Exception:
+        LOG.info("Idioma do sistema não identificado",exc_info=True)
+    return ""
+
 def run(host="127.0.0.1", port=8789, launch_browser=None, database=None,
         desktop=True):
     """A private loopback backend serves the desktop WebView2 window."""
@@ -1084,6 +1184,7 @@ def run(host="127.0.0.1", port=8789, launch_browser=None, database=None,
     db=Database(database or (data/"mesh-analyzer.sqlite3"))
     if restored:db.log("Restauração de backup: "+restored.get("status",""),
                        "info" if restored.get("status")=="applied" else "error")
+    if desktop:db.start_language(system_language())
     db.recover_node_roles()
     drivers=SourceManager(db)
     updates=ReleaseMonitor(db)
@@ -1100,6 +1201,8 @@ def run(host="127.0.0.1", port=8789, launch_browser=None, database=None,
     alerts=AlertCenter(db,drivers)
     from .msgauto import MessageAutomation
     msgauto=MessageAutomation(db,drivers)
+    from .message_retry import MessageRetry
+    drivers.retry=drivers.message_receipts.retry=MessageRetry(db,drivers)
     from .diagnostics import RING
     RING.install()  # #198: últimas linhas de log para o diagnóstico
     from .meshcore_data import MeshCoreAutomation
@@ -1173,6 +1276,7 @@ def run(host="127.0.0.1", port=8789, launch_browser=None, database=None,
                 watcher.close()
                 alerts.close()
                 msgauto.close()
+                drivers.retry.close()
                 drivers.meshcore_auto.close()
                 automation.close()
                 if lan_listener:lan_listener.stop()
@@ -1269,6 +1373,7 @@ def run(host="127.0.0.1", port=8789, launch_browser=None, database=None,
         auto_updater.start()
         alerts.start()
         msgauto.start()
+        drivers.retry.start()
         drivers.meshcore_auto.start()
         # #149: monitoramento de rádios novos só com interface (não em testes headless).
         if desktop and not os.environ.get("PT2VHF_DISABLE_AUTODETECT"):
@@ -1324,6 +1429,7 @@ def run(host="127.0.0.1", port=8789, launch_browser=None, database=None,
             watcher.close()
             alerts.close()
             msgauto.close()
+            drivers.retry.close()
             drivers.meshcore_auto.close()
             automation.close()
             if server:
