@@ -556,7 +556,8 @@ jobs:
 
   ui-linux:
     # As mesmas verificações da interface do job do Windows, em paralelo e com resposta mais rápida.
-    runs-on: ubuntu-latest
+    # Versão fixa: o Playwright 1.58.2 não instala o Chromium no Ubuntu 26.04 (ubuntu-latest).
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
