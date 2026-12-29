@@ -189,6 +189,27 @@ class Operations(Base):
         kinds = [r["kind"] for r in self.manager.meshcore.results(self.sid, rep)]
         self.assertEqual(kinds, ["telemetry", "status"])
 
+    def test_favorites_come_from_the_radio_and_go_back_keeping_the_other_flags(self):
+        for key, flags in ((REP_A, 0x03), (REP_B, 0x02)):  # bit 0 = favorito; o 0x02 é uma permissão
+            self.iface._contact(dict(self.fake.contacts[key], flags=flags), heard=False)
+        self.manager.sync_favorites_from_radio(self.sid)
+        app = self.db.app_favorites()
+        self.assertTrue(app[node_num(REP_A)]["is_favorite"])
+        self.assertNotIn(node_num(REP_B), app)
+        self.db.set_app_favorite(node_num(REP_B), True, "app")
+        self.manager.sync_favorites_from_radio(self.sid)
+        self.manager.sync_favorites_from_radio(self.sid)  # já aplicado: não manda de novo
+        sent = [c for c in self.fake.calls if c[0] == "change_contact_flags"]
+        self.assertEqual([(c[1][0]["public_key"], c[1][1]) for c in sent], [(REP_B, 0x03)])
+        self.assertTrue(self.db.radio_favorites(self.sid)[node_num(REP_B)][0])
+        self.fake.fail.add("change_contact_flags")
+        with self.assertRaises(RuntimeError):
+            self.iface.set_favorite(node_num(REP_A), False)
+        self.assertEqual(self.iface.contact(node_num(REP_A))["flags"], 0x03)
+        self.fake.fail.clear()
+        self.iface.set_favorite(node_num(REP_A), False)
+        self.assertEqual(self.iface.contact(node_num(REP_A))["flags"], 0x02)
+
     def test_neighbours_feed_the_topology(self):
         result = self.iface.neighbours(node_num(REP_A))
         self.assertEqual([n["node_num"] for n in result["neighbours"]], [node_num(REP_HUB), None])

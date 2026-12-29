@@ -46,7 +46,7 @@ Abra `http://localhost:8789` no próprio servidor. Rádio USB em servidor Linux:
 
 ### Novidades da v0.8.0
 
-- **Mensagens que não se perdem:** gravadas ao enviar, com ou sem rádio conectado, continuam na fila depois de fechar o programa e vão de novo até serem confirmadas, por até 3 dias. O que o rádio guardou com o programa fechado entra ao conectar.
+- **Mensagens que não se perdem:** gravadas ao enviar, com ou sem rádio conectado, continuam na fila depois de fechar o programa e vão de novo até serem confirmadas, por até 3 dias. O que o rádio guardou com o programa fechado entra ao conectar, junto com os nós e os favoritos, no Meshtastic e no MeshCore.
 - **Novidades do Android no PC:** reações, texto longo em blocos, ping, configurações prontas do rádio, precisão da posição por canal, desenho do modelo do rádio, pacote andando pelo mapa, room servers e administração MeshCore.
 - **Planejamento:** previsão de cobertura comparada com a malha, melhor ponto pela área e pelos nós alcançados, ruas nos PDFs.
 - **Idioma do sistema no primeiro uso**, também no instalador do Windows.

@@ -16,7 +16,7 @@
 - **MeshCore:** ajustes do rádio, room servers com senha e autor de cada post, e administração de repetidores e room servers por campos, com cada gravação conferida.
 - **Meshtastic:** dono, nome e módulos também são ajustáveis, e depois de gravar o rádio é relido para conferir.
 - **Ping** com o tempo de resposta e **Pedir mensagens guardadas** a um nó com Guardar e encaminhar. Ping e traceroute abrem o resultado numa janela, e a rota mostra o SNR de cada trecho e pode ser desenhada no mapa.
-- Ao conectar, o programa diz quantos nós vieram do rádio e quantos não têm posição.
+- **Ao conectar, o programa baixa do rádio as mensagens guardadas, os nós e os favoritos**, no Meshtastic e agora também no MeshCore. Os favoritos ficam iguais nos dois lados, e o programa diz quantos nós vieram e quantos não têm posição.
 
 **Mapa e nós**
 

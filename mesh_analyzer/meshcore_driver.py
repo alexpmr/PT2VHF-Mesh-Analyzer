@@ -22,6 +22,7 @@ import zlib
 from types import SimpleNamespace
 
 # Tipos de anúncio do MeshCore → papel equivalente no app (ícones e filtros).
+FAVORITE_FLAG = 0x01  # bit de favorito em ContactInfo.flags (BaseChatMesh.cpp do MeshCore)
 ADV_TYPES = {1: ("Companion", "CLIENT"), 2: ("Repetidor", "REPEATER"), 3: ("Room server", "ROUTER"), 4: ("Sensor", "SENSOR")}
 BROADCAST = 0xFFFFFFFF
 
@@ -78,7 +79,9 @@ class MeshCoreInterface:
         self._on_packet = on_packet
         self._on_lost = on_lost
         self.myInfo = {}
-        self.localNode = SimpleNamespace(nodeNum=None, channels=[], localConfig=None)
+        self.localNode = SimpleNamespace(nodeNum=None, channels=[], localConfig=None,
+                                         setFavorite=lambda num: self.set_favorite(num, True),
+                                         removeFavorite=lambda num: self.set_favorite(num, False))
         self.nodesByNum = {}
         self.metadata = None
         self.self_info = {}
@@ -223,7 +226,8 @@ class MeshCoreInterface:
         if not num:
             return None
         self._keys[num] = c.get("public_key")
-        self._contacts[num] = dict(c)
+        flags = c.get("flags", (self._contacts.get(num) or {}).get("flags"))
+        self._contacts[num] = dict(c) if flags is None else dict(c, flags=int(flags))
         self._notify("contact", dict(c, heard=bool(heard)))
         name = str(c.get("adv_name") or "").strip()
         if name:
@@ -232,6 +236,8 @@ class MeshCoreInterface:
         user = {"longName": name or ("MeshCore " + str(c.get("public_key"))[:8]), "shortName": short_name(name),
                 "hwModel": "MeshCore " + kind, "role": role}
         entry = {"user": user}
+        if flags is not None:
+            entry["isFavorite"] = bool(int(flags) & FAVORITE_FLAG)
         lat, lon = c.get("adv_lat"), c.get("adv_lon")
         if lat or lon:
             entry["position"] = {"latitude": lat, "longitude": lon}
@@ -570,6 +576,20 @@ class MeshCoreInterface:
                                     "traceroute": {"route": nums, "routeBack": back}}})
         self._notify("trace", result)
         return result
+
+    def set_favorite(self, num, value):
+        """Favorito do contato no rádio, igual ao do aplicativo oficial. Não transmite nada."""
+        num, c = int(num), dict(self.contact(num))
+        old = int(c.get("flags") or 0)  # os outros bits são permissões do contato: ficam como estão
+        flags = old | FAVORITE_FLAG if value else old & ~FAVORITE_FLAG
+        if flags == old:
+            return
+        if _type_name(self._run(self._mc.commands.change_contact_flags(c, flags), 15)) == "ERROR":
+            raise RuntimeError("O rádio recusou mudar o favorito")
+        if num in self._contacts:
+            self._contacts[num]["flags"] = flags
+        if num in self.nodesByNum:
+            self.nodesByNum[num]["isFavorite"] = bool(value)
 
     def remove_contact(self, num):
         c = self.contact(num)

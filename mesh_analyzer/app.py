@@ -589,7 +589,7 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                 return True
             sent=self.headers.get("X-PT2VHF-CSRF","").encode("utf-8","replace")
             if not session or not secrets.compare_digest(sent,session["csrf"].encode("utf-8")):
-                self._error("Token de segurança inválido",403);return True
+                self._refuse("Token de segurança inválido");return True
             return False
 
         def do_GET(self):
@@ -816,6 +816,11 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                 LOG.exception("Erro GET %s",path)
                 self._error("Falha interna" if remote else exc,500)
 
+        def _refuse(self,message):
+            # Fechar com o corpo por ler derruba a conexão no Windows, e a página não vê o motivo.
+            try:self.rfile.read(min(max(int(self.headers.get("Content-Length","0") or 0),0),20000))
+            except (ValueError,OSError):pass
+            self._error(message,403)
         def do_POST(self):
             remote=bool(getattr(self.server,"remote",False))
             if not remote and not self._local_host():return self._error("Host não autorizado",403)
@@ -825,11 +830,11 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                     # #3: sessão e token próprios; o token da janela local não vale pela rede.
                     if self._remote_post(path):return
                 elif self.headers.get("X-PT2VHF-CSRF","") != csrf:
-                    return self._error("Token de segurança inválido",403)
+                    return self._refuse("Token de segurança inválido")
                 origin=self.headers.get("Origin","")
                 host=self.headers.get("Host","")
                 if origin and urllib.parse.urlparse(origin).netloc!=host:
-                    return self._error("Origem não autorizada",403)
+                    return self._refuse("Origem não autorizada")
                 if path == "/api/backup/restore":
                     # #166: o .zip vem como corpo bruto (não cabe no limite de JSON).
                     if "application/zip" not in self.headers.get("Content-Type",""):

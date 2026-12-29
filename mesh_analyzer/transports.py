@@ -477,7 +477,7 @@ class SourceManager:
         sid=int(source_id)
         with self._lock:
             iface=self._interfaces.get(sid)
-        if iface is None or getattr(iface,"is_meshcore",False):return 0
+        if iface is None:return 0
         entries=getattr(iface,"nodesByNum",None)
         if not isinstance(entries,dict):return 0
         radio={};known=set()
@@ -576,8 +576,6 @@ class SourceManager:
             result.update(radio=active,status="sync_off");return result
         with self._lock:
             iface=self._interfaces.get(active)
-        if getattr(iface,"is_meshcore",False):
-            result.update(radio=active,status="meshcore");return result
         entries=getattr(iface,"nodesByNum",None) if iface else None
         if isinstance(entries,dict) and not any(number((n or {}).get("num",k))==num for k,n in entries.items() if isinstance(n,dict)):
             result.update(radio=active,status="unknown_node");return result
@@ -589,7 +587,7 @@ class SourceManager:
         return result
 
     def set_favorite(self,source_id,node_num,is_favorite):
-        """Request a NodeDB favorite change on ONE connected local Meshtastic radio.
+        """Request a NodeDB favorite change on ONE connected local radio.
 
         A successful SDK call is only command submission. Never claim the
         radio has confirmed the favorite until the NodeDB itself reports it.
@@ -602,14 +600,12 @@ class SourceManager:
             raise ValueError("Fonte ou número do nó inválido")
         source=self.db.source(sid)
         if not source or not source.get("enabled") or source.get("kind") not in ("serial","tcp","ble"):
-            raise ValueError("Favoritos exigem rádio Meshtastic local conectado (USB, TCP ou BLE)")
+            raise ValueError("Favoritos exigem rádio local conectado (USB, TCP ou BLE)")
         with self._lock:
             iface=self._interfaces.get(sid)
             status=self._states.get(sid,{}).get("status")
         if iface is None or status!="connected":
             raise RuntimeError("Rádio desconectado; nenhuma alteração foi enviada")
-        if getattr(iface,"is_meshcore",False):
-            raise ValueError("Favoritos no rádio MeshCore ainda não são suportados; o favorito fica salvo no app")
         local=getattr(iface,"localNode",None)
         method=getattr(local,"setFavorite" if is_favorite else "removeFavorite",None)
         if not callable(method):

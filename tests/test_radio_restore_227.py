@@ -610,6 +610,12 @@ class Routes(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertEqual(body["data"]["backups"], [])
 
+    def test_refused_request_still_gets_its_answer(self):
+        # O corpo é lido antes da recusa: sem isso o Windows derruba a conexão e o motivo se perde.
+        for _ in range(20):
+            code, body = self.post("/api/firmware/backups/delete", {"file": "x" * 15000}, csrf="x")
+            self.assertEqual((code, body["success"]), (403, False))
+
     def test_preview_needs_connected_radio(self):
         code, body = self.post("/api/firmware/restore/preview", {"file": self.name, "source_id": 99})
         self.assertEqual(code, 400)
