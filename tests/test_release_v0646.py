@@ -93,6 +93,8 @@ class FakeMeshCore:
                 EventType.CONTACT_MSG_RECV, {"pubkey_prefix": key[:12], "txt_type": 1, "text": "> 1.9.0 (2026)",
                                              "sender_timestamp": int(time.time())}))))
             return event(EventType.MSG_SENT, {})
+        if name == "get_msg":  # como o rádio real quando não há mensagem guardada
+            return event(EventType.NO_MORE_MSGS, {})
         if name == "send_trace":
             return event(EventType.MSG_SENT, {"suggested_timeout": 4000})
         if name == "get_channel":
@@ -190,7 +192,9 @@ class Operations(Base):
     def test_neighbours_feed_the_topology(self):
         result = self.iface.neighbours(node_num(REP_A))
         self.assertEqual([n["node_num"] for n in result["neighbours"]], [node_num(REP_HUB), None])
-        self.assertEqual(self.fake.calls[-1][2], {"pubkey_prefix_length": 4})
+        # Pelo nome: a leitura das mensagens guardadas corre em paralelo e pode ser a última chamada.
+        asked = [c for c in self.fake.calls if c[0] == "req_neighbours_sync"]
+        self.assertEqual([c[2] for c in asked], [{"pubkey_prefix_length": 4}])
         ports = [r["port"] for r in self.db._rows("SELECT port FROM packets WHERE from_node=?", (node_num(REP_A),))]
         self.assertIn("NEIGHBORINFO_APP", ports)
 
