@@ -62,7 +62,7 @@ const elements={messageText:{
   focus(){},setSelectionRange(a,b){this.selectionStart=a;this.selectionEnd=b}
 },messageMentions:{hidden:false}};
 const $=id=>elements[id],notify=msg=>{throw Error(msg)};
-const TextEncoder=global.TextEncoder;
+const TextEncoder=global.TextEncoder,messagePieces=()=>1;
 let mentionStart=4,mentionEnd=8;
 """ + extract("function mentionReplacement(","$('messageText').addEventListener('input',updateMentions);") + """
 const data=[];
@@ -85,7 +85,8 @@ console.log(JSON.stringify(data));
         source="""
 const norm=x=>String(x??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const esc=x=>String(x??'');
-const elements={messageNodeSearch:{value:''},messageNodeSearchCount:{textContent:''},
+const t=x=>x,newChatOpen=false;
+const elements={newChat:{},messageNodeSearch:{value:''},messageNodeSearchCount:{textContent:''},
   messageNodeSearchClear:{disabled:false},contacts:{innerHTML:'',querySelectorAll:()=>[]},
   contactPinned:{innerHTML:''},messageReplyPreview:{hidden:true}};
 const $=id=>elements[id];

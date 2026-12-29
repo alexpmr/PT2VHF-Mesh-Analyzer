@@ -628,7 +628,8 @@ def build_handler(db:Database, sources:SourceManager, csrf:str, doc:str, updates
                 elif path.startswith("/api/insights/"):
                     from . import insights
                     q={k:v[0] for k,v in urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).items()}
-                    hours=int(q.get("hours") or 24)
+                    hours=int(q.get("hours",24) or 24)
+                    if q.get("hours")=="0":hours=0  # todo o período
                     kind=path.rsplit("/",1)[1]
                     if kind=="timeline":data=insights.node_timeline(db,int(q["node"],0),hours)
                     elif kind=="repeaters":data=insights.repeaters(db,hours)

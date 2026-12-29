@@ -460,6 +460,7 @@ class Database:
             "soundDensity","soundMinInterval","soundMaxVoices","soundRouting","soundMessages",
             "soundAlerts","soundStereo","mapAnimateNodes","mapHighlightSource","mapHighlightRelay",
             "mapPulseSeconds","mapAnimationSpeed","mapType","mapRadar","mapRadarOpacity",
+            "mapCoverage","mapRoutes","mapInsightHours","mapMeshcorePaths",
             "mapTerrain","terrainCut","terrainMax","terrainOpacity","terrainColor",
             "msgSoundEnabled","msgSoundPrivate","msgSoundChannel","msgSoundTone","msgSoundVolume"}
         # v0.6.61: o Relevo sombreado foi removido; a preferência antiga é descartada.
@@ -471,6 +472,8 @@ class Database:
             if isinstance(v,str) and len(v)>100:raise ValueError("Valor muito longo em "+k)
         if "mapWindow" in options and options["mapWindow"] not in ("all","1h","12h","24h","7d","30d"):
             raise ValueError("Período do mapa inválido")
+        if "mapInsightHours" in options and str(options["mapInsightHours"]) not in ("0","24","168","720"):
+            raise ValueError("Período da análise inválido")
         if "msgSoundTone" in options and options["msgSoundTone"] not in MESSAGE_TONES:
             raise ValueError("Som de mensagem inválido")
         if "mapType" in options and options["mapType"] not in ("osm","topo","satellite","light","dark"):
@@ -1220,6 +1223,8 @@ class Database:
         rows=self._rows("SELECT id,source_id,packet_id,timestamp_ms,from_node,to_node,port,channel,rx_snr,rx_rssi,hop_start,hop_limit,via_mqtt,encrypted,direction,text_preview,raw_json FROM packets "+where+"ORDER BY timestamp_ms DESC,id DESC LIMIT ?",(*args,min(int(limit),3000)))
         # v0.6.62: resumo legível do conteúdo (coluna "Conteúdo" do Tráfego); o JSON fica no detalhe.
         from .payload import describe
+        from .delivery import add_trails
+        add_trails(self,rows)
         for r in rows:
             raw=r.pop("raw_json",None)
             r["summary"]="" if r.get("encrypted") else describe(r.get("port"),raw,r.get("text_preview") or "")[0]

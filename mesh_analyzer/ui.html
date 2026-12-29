@@ -227,6 +227,10 @@ html[data-theme] .deviceNotice button.primary:not(.active):not(.danger),html[dat
 .nodeDetailHeader{position:sticky;top:0;display:flex;gap:10px;align-items:center;padding:12px;background:#1b2d3b;border-bottom:1px solid var(--line);z-index:2;cursor:move}
 .nodeDetailHeader strong{margin-right:auto}
 .nodeDetailBody{padding:14px}.nodeDetailGrid{display:grid;grid-template-columns:repeat(2,minmax(220px,1fr));gap:8px 20px}
+.radioPicture{flex:none;vertical-align:middle}.hwCell{display:inline-flex;align-items:center;gap:6px}.hwBig{display:flex;align-items:center;gap:12px;margin:0 0 10px}
+.chatHeader.hasNode{cursor:pointer}.msgHead b[data-author]{cursor:pointer}.msgHead b[data-author]:hover,.chatHeader.hasNode:hover{text-decoration:underline}
+.contactsActions{display:flex;gap:8px;padding:6px 8px}.contactsActions button{flex:1}
+.readySetups{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.readySetups button{flex:1 1 200px;text-align:left;white-space:normal}.readySetups small{display:block;color:var(--muted);font-weight:400}
 .nodeField{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #354656;padding:5px 0;gap:10px}
 .nodeField .value{overflow-wrap:anywhere}.nodeSection{margin:15px 0;border-top:1px solid #3e5364;padding-top:12px}
 .nodeSection h3{margin:0 0 10px;color:#e4b800}
@@ -639,14 +643,14 @@ try {
 <label class="radarOpacityControl" for="mapRadarOpacity">Opacidade do radar <input id="mapRadarOpacity" type="range" min="10" max="100" value="65" aria-label="Opacidade do radar"><output id="mapRadarOpacityValue" for="mapRadarOpacity">65%</output></label>
 <div id="radarStatus" role="status">Aguardando radar...</div>
 <div class="verSection">ANÁLISE DA MALHA</div>
-<label><input id="mapCoverage" type="checkbox"> Cobertura (SNR das recepções diretas)</label>
-<label><input id="mapRoutes" type="checkbox"> Rotas de traceroute e gargalos</label>
-<label for="mapInsightHours">Período <select id="mapInsightHours"><option value="24">24 h</option><option value="168" selected>7 dias</option><option value="720">30 dias</option></select></label>
+<label><input id="mapCoverage" type="checkbox" checked> Cobertura (SNR das recepções diretas)</label>
+<label><input id="mapRoutes" type="checkbox" checked> Rotas de traceroute e gargalos</label>
+<label for="mapInsightHours">Período <select id="mapInsightHours"><option value="24">24 h</option><option value="168">7 dias</option><option value="720">30 dias</option><option value="0" selected>Todo o período</option></select></label>
 <div id="insightLegend" class="muted" role="status"></div>
 <div class="verSection">MESHCORE</div>
 <label for="mapProtocol">Protocolo <select id="mapProtocol"><option value="">Todos</option><option value="meshtastic">Só Meshtastic</option><option value="meshcore">Só MeshCore</option></select></label>
 <label><input id="mapMeshcoreRing" type="checkbox" checked> Destacar nós MeshCore (anel violeta)</label>
-<label><input id="mapMeshcorePaths" type="checkbox"> Caminhos dos contatos MeshCore</label>
+<label><input id="mapMeshcorePaths" type="checkbox" checked> Caminhos dos contatos MeshCore</label>
 <div id="mcPathLegend" class="muted" role="status"></div>
 </div>
 </section>
@@ -657,6 +661,19 @@ try {
 <button id="nodesClear" title="Limpar pesquisa">×</button><button id="nodesColumns">Colunas</button><button id="nodesReload">Atualizar</button>
 <div id="nodeColumnPanel"></div></div>
 <div id="nodesBulkLine" hidden><b>Operações em lote</b><span id="nodesBulkStatus" role="status" aria-live="polite"></span><button type="button" id="nodesBulkCancel">Cancelar consultas pendentes</button><details id="nodesBulkResults" hidden><summary>Resultados por nó</summary><div id="nodesBulkResultRows"></div></details></div><div class="tableWrap"><table class="dataTable"><thead><tr id="nodesHeader"></tr></thead><tbody id="nodesRows"></tbody></table></div></section>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="rp-board" viewBox="0 0 48 48"><path fill="#CBD5E1" d="M35,2h0a2,2 0,0 1,2 2v13a2,2 0,0 1,-2 2h-0a2,2 0,0 1,-2 -2v-13a2,2 0,0 1,2 -2z"/><path fill="#15803D" d="M8,16h32a3,3 0,0 1,3 3v22a3,3 0,0 1,-3 3h-32a3,3 0,0 1,-3 -3v-22a3,3 0,0 1,3 -3z"/><path fill="#FACC15" d="M8.5,18h1.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-1.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5zM8.5,40h1.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-1.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5zM13.0,18h1.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-1.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5zM13.0,40h1.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-1.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5zM17.5,18h1.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-1.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5zM17.5,40h1.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-1.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5zM22.0,18h1.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-1.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5zM22.0,40h1.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-1.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5zM26.5,18h1.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-1.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5zM26.5,40h1.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-1.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5zM31.0,18h1.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-1.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5zM31.0,40h1.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-1.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5zM35.5,18h1.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-1.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5zM35.5,40h1.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-1.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5z"/><path fill="#CBD5E1" d="M18.5,24h11.0a1.5,1.5 0,0 1,1.5 1.5v9.0a1.5,1.5 0,0 1,-1.5 1.5h-11.0a1.5,1.5 0,0 1,-1.5 -1.5v-9.0a1.5,1.5 0,0 1,1.5 -1.5z"/><path fill="#0F172A" d="M21,27h6a1,1 0,0 1,1 1v4a1,1 0,0 1,-1 1h-6a1,1 0,0 1,-1 -1v-4a1,1 0,0 1,1 -1z"/><path fill="#CBD5E1" d="M4,27h4a1,1 0,0 1,1 1v4a1,1 0,0 1,-1 1h-4a1,1 0,0 1,-1 -1v-4a1,1 0,0 1,1 -1z"/></symbol>
+<symbol id="rp-board_screen" viewBox="0 0 48 48"><path fill="#CBD5E1" d="M35,2h0a2,2 0,0 1,2 2v13a2,2 0,0 1,-2 2h-0a2,2 0,0 1,-2 -2v-13a2,2 0,0 1,2 -2z"/><path fill="#15803D" d="M8,16h32a3,3 0,0 1,3 3v22a3,3 0,0 1,-3 3h-32a3,3 0,0 1,-3 -3v-22a3,3 0,0 1,3 -3z"/><path fill="#FACC15" d="M8.5,18h1.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-1.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5zM8.5,40h1.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-1.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5zM13.0,18h1.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-1.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5zM13.0,40h1.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-1.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5zM17.5,18h1.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-1.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5zM17.5,40h1.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-1.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5zM22.0,18h1.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-1.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5zM22.0,40h1.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-1.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5zM26.5,18h1.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-1.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5zM26.5,40h1.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-1.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5zM31.0,18h1.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-1.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5zM31.0,40h1.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-1.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5zM35.5,18h1.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-1.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5zM35.5,40h1.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-1.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5z"/><path fill="#0F172A" d="M14.5,23h21.0a1.5,1.5 0,0 1,1.5 1.5v11.0a1.5,1.5 0,0 1,-1.5 1.5h-21.0a1.5,1.5 0,0 1,-1.5 -1.5v-11.0a1.5,1.5 0,0 1,1.5 -1.5z"/><path fill="#7DD3FC" d="M16.5,25.5h13.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-13.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5z"/><path fill="#7DD3FC" d="M16.5,29.0h17.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-17.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5z"/><path fill="#7DD3FC" d="M16.5,32.5h8.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-8.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5z"/><path fill="#CBD5E1" d="M4,27h4a1,1 0,0 1,1 1v4a1,1 0,0 1,-1 1h-4a1,1 0,0 1,-1 -1v-4a1,1 0,0 1,1 -1z"/></symbol>
+<symbol id="rp-card" viewBox="0 0 48 48"><path fill="#64748B" d="M17,5h14a5,5 0,0 1,5 5v28a5,5 0,0 1,-5 5h-14a5,5 0,0 1,-5 -5v-28a5,5 0,0 1,5 -5z"/><path fill="#CBD5E1" d="M21.2,8h5.6a1.2,1.2 0,0 1,1.2 1.2v0.10000000000000009a1.2,1.2 0,0 1,-1.2 1.2h-5.6a1.2,1.2 0,0 1,-1.2 -1.2v-0.10000000000000009a1.2,1.2 0,0 1,1.2 -1.2z"/><path fill="#0F172A" d="M16,25a8,8 0,1 0,16 0a8,8 0,1 0,-16 0z"/><path fill="#7DD3FC" d="M20,25a4,4 0,1 0,8 0a4,4 0,1 0,-8 0z"/><path fill="#FACC15" d="M22.2,38a1.8,1.8 0,1 0,3.6 0a1.8,1.8 0,1 0,-3.6 0z"/></symbol>
+<symbol id="rp-computer" viewBox="0 0 48 48"><path fill="#CBD5E1" d="M35,2h0a2,2 0,0 1,2 2v13a2,2 0,0 1,-2 2h-0a2,2 0,0 1,-2 -2v-13a2,2 0,0 1,2 -2z"/><path fill="#64748B" d="M7,18h34a3,3 0,0 1,3 3v20a3,3 0,0 1,-3 3h-34a3,3 0,0 1,-3 -3v-20a3,3 0,0 1,3 -3z"/><path fill="#15803D" d="M9.5,22h29.0a1.5,1.5 0,0 1,1.5 1.5v15.0a1.5,1.5 0,0 1,-1.5 1.5h-29.0a1.5,1.5 0,0 1,-1.5 -1.5v-15.0a1.5,1.5 0,0 1,1.5 -1.5z"/><path fill="#0F172A" d="M13,26h8a1,1 0,0 1,1 1v8a1,1 0,0 1,-1 1h-8a1,1 0,0 1,-1 -1v-8a1,1 0,0 1,1 -1z"/><path fill="#CBD5E1" d="M26.5,26h9.0a0.5,0.5 0,0 1,0.5 0.5v2.0a0.5,0.5 0,0 1,-0.5 0.5h-9.0a0.5,0.5 0,0 1,-0.5 -0.5v-2.0a0.5,0.5 0,0 1,0.5 -0.5zM26.5,31h9.0a0.5,0.5 0,0 1,0.5 0.5v2.0a0.5,0.5 0,0 1,-0.5 0.5h-9.0a0.5,0.5 0,0 1,-0.5 -0.5v-2.0a0.5,0.5 0,0 1,0.5 -0.5z"/></symbol>
+<symbol id="rp-handheld" viewBox="0 0 48 48"><path fill="#CBD5E1" d="M35,2h0a2,2 0,0 1,2 2v13a2,2 0,0 1,-2 2h-0a2,2 0,0 1,-2 -2v-13a2,2 0,0 1,2 -2z"/><path fill="#64748B" d="M14,14h20a4,4 0,0 1,4 4v24a4,4 0,0 1,-4 4h-20a4,4 0,0 1,-4 -4v-24a4,4 0,0 1,4 -4z"/><path fill="#0F172A" d="M15.5,18h17.0a1.5,1.5 0,0 1,1.5 1.5v13.0a1.5,1.5 0,0 1,-1.5 1.5h-17.0a1.5,1.5 0,0 1,-1.5 -1.5v-13.0a1.5,1.5 0,0 1,1.5 -1.5z"/><path fill="#7DD3FC" d="M17.0,21h11.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-11.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5z"/><path fill="#7DD3FC" d="M17.0,25h14.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-14.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5z"/><path fill="#7DD3FC" d="M17.0,29h7.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-7.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5z"/><path fill="#CBD5E1" d="M16,40a2,2 0,1 0,4 0a2,2 0,1 0,-4 0zM22,40a2,2 0,1 0,4 0a2,2 0,1 0,-4 0zM28,40a2,2 0,1 0,4 0a2,2 0,1 0,-4 0z"/></symbol>
+<symbol id="rp-keyboard" viewBox="0 0 48 48"><path fill="#CBD5E1" d="M35,2h0a2,2 0,0 1,2 2v13a2,2 0,0 1,-2 2h-0a2,2 0,0 1,-2 -2v-13a2,2 0,0 1,2 -2z"/><path fill="#64748B" d="M9,12h30a4,4 0,0 1,4 4v26a4,4 0,0 1,-4 4h-30a4,4 0,0 1,-4 -4v-26a4,4 0,0 1,4 -4z"/><path fill="#0F172A" d="M10.5,16h27.0a1.5,1.5 0,0 1,1.5 1.5v11.0a1.5,1.5 0,0 1,-1.5 1.5h-27.0a1.5,1.5 0,0 1,-1.5 -1.5v-11.0a1.5,1.5 0,0 1,1.5 -1.5z"/><path fill="#7DD3FC" d="M12.5,18.5h15.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-15.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5z"/><path fill="#7DD3FC" d="M12.5,22.0h21.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-21.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5z"/><path fill="#7DD3FC" d="M12.5,25.5h9.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-9.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5z"/><path fill="#CBD5E1" d="M9.8,33h2.0a0.8,0.8 0,0 1,0.8 0.8v1.1999999999999997a0.8,0.8 0,0 1,-0.8 0.8h-2.0a0.8,0.8 0,0 1,-0.8 -0.8v-1.1999999999999997a0.8,0.8 0,0 1,0.8 -0.8zM9.8,37h2.0a0.8,0.8 0,0 1,0.8 0.8v1.1999999999999997a0.8,0.8 0,0 1,-0.8 0.8h-2.0a0.8,0.8 0,0 1,-0.8 -0.8v-1.1999999999999997a0.8,0.8 0,0 1,0.8 -0.8zM9.8,41h2.0a0.8,0.8 0,0 1,0.8 0.8v1.1999999999999997a0.8,0.8 0,0 1,-0.8 0.8h-2.0a0.8,0.8 0,0 1,-0.8 -0.8v-1.1999999999999997a0.8,0.8 0,0 1,0.8 -0.8zM15.0,33h2.0a0.8,0.8 0,0 1,0.8 0.8v1.1999999999999997a0.8,0.8 0,0 1,-0.8 0.8h-2.0a0.8,0.8 0,0 1,-0.8 -0.8v-1.1999999999999997a0.8,0.8 0,0 1,0.8 -0.8zM15.0,37h2.0a0.8,0.8 0,0 1,0.8 0.8v1.1999999999999997a0.8,0.8 0,0 1,-0.8 0.8h-2.0a0.8,0.8 0,0 1,-0.8 -0.8v-1.1999999999999997a0.8,0.8 0,0 1,0.8 -0.8zM15.0,41h2.0a0.8,0.8 0,0 1,0.8 0.8v1.1999999999999997a0.8,0.8 0,0 1,-0.8 0.8h-2.0a0.8,0.8 0,0 1,-0.8 -0.8v-1.1999999999999997a0.8,0.8 0,0 1,0.8 -0.8zM20.2,33h2.0a0.8,0.8 0,0 1,0.8 0.8v1.1999999999999997a0.8,0.8 0,0 1,-0.8 0.8h-2.0a0.8,0.8 0,0 1,-0.8 -0.8v-1.1999999999999997a0.8,0.8 0,0 1,0.8 -0.8zM20.2,37h2.0a0.8,0.8 0,0 1,0.8 0.8v1.1999999999999997a0.8,0.8 0,0 1,-0.8 0.8h-2.0a0.8,0.8 0,0 1,-0.8 -0.8v-1.1999999999999997a0.8,0.8 0,0 1,0.8 -0.8zM20.2,41h2.0a0.8,0.8 0,0 1,0.8 0.8v1.1999999999999997a0.8,0.8 0,0 1,-0.8 0.8h-2.0a0.8,0.8 0,0 1,-0.8 -0.8v-1.1999999999999997a0.8,0.8 0,0 1,0.8 -0.8zM25.400000000000002,33h2.0a0.8,0.8 0,0 1,0.8 0.8v1.1999999999999997a0.8,0.8 0,0 1,-0.8 0.8h-2.0a0.8,0.8 0,0 1,-0.8 -0.8v-1.1999999999999997a0.8,0.8 0,0 1,0.8 -0.8zM25.400000000000002,37h2.0a0.8,0.8 0,0 1,0.8 0.8v1.1999999999999997a0.8,0.8 0,0 1,-0.8 0.8h-2.0a0.8,0.8 0,0 1,-0.8 -0.8v-1.1999999999999997a0.8,0.8 0,0 1,0.8 -0.8zM25.400000000000002,41h2.0a0.8,0.8 0,0 1,0.8 0.8v1.1999999999999997a0.8,0.8 0,0 1,-0.8 0.8h-2.0a0.8,0.8 0,0 1,-0.8 -0.8v-1.1999999999999997a0.8,0.8 0,0 1,0.8 -0.8zM30.6,33h2.0a0.8,0.8 0,0 1,0.8 0.8v1.1999999999999997a0.8,0.8 0,0 1,-0.8 0.8h-2.0a0.8,0.8 0,0 1,-0.8 -0.8v-1.1999999999999997a0.8,0.8 0,0 1,0.8 -0.8zM30.6,37h2.0a0.8,0.8 0,0 1,0.8 0.8v1.1999999999999997a0.8,0.8 0,0 1,-0.8 0.8h-2.0a0.8,0.8 0,0 1,-0.8 -0.8v-1.1999999999999997a0.8,0.8 0,0 1,0.8 -0.8zM30.6,41h2.0a0.8,0.8 0,0 1,0.8 0.8v1.1999999999999997a0.8,0.8 0,0 1,-0.8 0.8h-2.0a0.8,0.8 0,0 1,-0.8 -0.8v-1.1999999999999997a0.8,0.8 0,0 1,0.8 -0.8zM35.8,33h2.0a0.8,0.8 0,0 1,0.8 0.8v1.1999999999999997a0.8,0.8 0,0 1,-0.8 0.8h-2.0a0.8,0.8 0,0 1,-0.8 -0.8v-1.1999999999999997a0.8,0.8 0,0 1,0.8 -0.8zM35.8,37h2.0a0.8,0.8 0,0 1,0.8 0.8v1.1999999999999997a0.8,0.8 0,0 1,-0.8 0.8h-2.0a0.8,0.8 0,0 1,-0.8 -0.8v-1.1999999999999997a0.8,0.8 0,0 1,0.8 -0.8zM35.8,41h2.0a0.8,0.8 0,0 1,0.8 0.8v1.1999999999999997a0.8,0.8 0,0 1,-0.8 0.8h-2.0a0.8,0.8 0,0 1,-0.8 -0.8v-1.1999999999999997a0.8,0.8 0,0 1,0.8 -0.8z"/></symbol>
+<symbol id="rp-solar" viewBox="0 0 48 48"><path fill="#CBD5E1" d="M23.5,28h1a1,1 0,0 1,1 1v16a1,1 0,0 1,-1 1h-1a1,1 0,0 1,-1 -1v-16a1,1 0,0 1,1 -1z"/><path fill="#1E3A8A" d="M7,6h34a2,2 0,0 1,2 2v18a2,2 0,0 1,-2 2h-34a2,2 0,0 1,-2 -2v-18a2,2 0,0 1,2 -2z"/><path fill="#7DD3FC" d="M8.5,9h6.0a0.5,0.5 0,0 1,0.5 0.5v6.0a0.5,0.5 0,0 1,-0.5 0.5h-6.0a0.5,0.5 0,0 1,-0.5 -0.5v-6.0a0.5,0.5 0,0 1,0.5 -0.5zM8.5,18h6.0a0.5,0.5 0,0 1,0.5 0.5v6.0a0.5,0.5 0,0 1,-0.5 0.5h-6.0a0.5,0.5 0,0 1,-0.5 -0.5v-6.0a0.5,0.5 0,0 1,0.5 -0.5zM17.1,9h6.0a0.5,0.5 0,0 1,0.5 0.5v6.0a0.5,0.5 0,0 1,-0.5 0.5h-6.0a0.5,0.5 0,0 1,-0.5 -0.5v-6.0a0.5,0.5 0,0 1,0.5 -0.5zM17.1,18h6.0a0.5,0.5 0,0 1,0.5 0.5v6.0a0.5,0.5 0,0 1,-0.5 0.5h-6.0a0.5,0.5 0,0 1,-0.5 -0.5v-6.0a0.5,0.5 0,0 1,0.5 -0.5zM25.7,9h6.0a0.5,0.5 0,0 1,0.5 0.5v6.0a0.5,0.5 0,0 1,-0.5 0.5h-6.0a0.5,0.5 0,0 1,-0.5 -0.5v-6.0a0.5,0.5 0,0 1,0.5 -0.5zM25.7,18h6.0a0.5,0.5 0,0 1,0.5 0.5v6.0a0.5,0.5 0,0 1,-0.5 0.5h-6.0a0.5,0.5 0,0 1,-0.5 -0.5v-6.0a0.5,0.5 0,0 1,0.5 -0.5zM34.3,9h6.0a0.5,0.5 0,0 1,0.5 0.5v6.0a0.5,0.5 0,0 1,-0.5 0.5h-6.0a0.5,0.5 0,0 1,-0.5 -0.5v-6.0a0.5,0.5 0,0 1,0.5 -0.5zM34.3,18h6.0a0.5,0.5 0,0 1,0.5 0.5v6.0a0.5,0.5 0,0 1,-0.5 0.5h-6.0a0.5,0.5 0,0 1,-0.5 -0.5v-6.0a0.5,0.5 0,0 1,0.5 -0.5z"/><path fill="#64748B" d="M18,32h12a2,2 0,0 1,2 2v6a2,2 0,0 1,-2 2h-12a2,2 0,0 1,-2 -2v-6a2,2 0,0 1,2 -2z"/><path fill="#FACC15" d="M26.5,37a1.5,1.5 0,1 0,3.0 0a1.5,1.5 0,1 0,-3.0 0z"/></symbol>
+<symbol id="rp-station" viewBox="0 0 48 48"><path fill="#CBD5E1" d="M12.5,2h0.0a1.5,1.5 0,0 1,1.5 1.5v21.0a1.5,1.5 0,0 1,-1.5 1.5h-0.0a1.5,1.5 0,0 1,-1.5 -1.5v-21.0a1.5,1.5 0,0 1,1.5 -1.5zM35.5,2h0.0a1.5,1.5 0,0 1,1.5 1.5v21.0a1.5,1.5 0,0 1,-1.5 1.5h-0.0a1.5,1.5 0,0 1,-1.5 -1.5v-21.0a1.5,1.5 0,0 1,1.5 -1.5z"/><path fill="#64748B" d="M9,24h30a3,3 0,0 1,3 3v12a3,3 0,0 1,-3 3h-30a3,3 0,0 1,-3 -3v-12a3,3 0,0 1,3 -3z"/><path fill="#0F172A" d="M11.5,28h13.0a1.5,1.5 0,0 1,1.5 1.5v7.0a1.5,1.5 0,0 1,-1.5 1.5h-13.0a1.5,1.5 0,0 1,-1.5 -1.5v-7.0a1.5,1.5 0,0 1,1.5 -1.5z"/><path fill="#7DD3FC" d="M13.0,30.5h9.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-9.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5z"/><path fill="#7DD3FC" d="M13.0,34.5h6.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-6.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5z"/><path fill="#FACC15" d="M30,33a2,2 0,1 0,4 0a2,2 0,1 0,-4 0z"/><path fill="#7DD3FC" d="M35,33a2,2 0,1 0,4 0a2,2 0,1 0,-4 0z"/></symbol>
+<symbol id="rp-touch" viewBox="0 0 48 48"><path fill="#64748B" d="M9,7h30a4,4 0,0 1,4 4v26a4,4 0,0 1,-4 4h-30a4,4 0,0 1,-4 -4v-26a4,4 0,0 1,4 -4z"/><path fill="#0F172A" d="M10.5,11h27.0a1.5,1.5 0,0 1,1.5 1.5v21.0a1.5,1.5 0,0 1,-1.5 1.5h-27.0a1.5,1.5 0,0 1,-1.5 -1.5v-21.0a1.5,1.5 0,0 1,1.5 -1.5z"/><path fill="#1D4ED8" d="M13,14h9a1,1 0,0 1,1 1v6a1,1 0,0 1,-1 1h-9a1,1 0,0 1,-1 -1v-6a1,1 0,0 1,1 -1zM26,24h9a1,1 0,0 1,1 1v6a1,1 0,0 1,-1 1h-9a1,1 0,0 1,-1 -1v-6a1,1 0,0 1,1 -1z"/><path fill="#0F766E" d="M26,14h9a1,1 0,0 1,1 1v6a1,1 0,0 1,-1 1h-9a1,1 0,0 1,-1 -1v-6a1,1 0,0 1,1 -1zM13,24h9a1,1 0,0 1,1 1v6a1,1 0,0 1,-1 1h-9a1,1 0,0 1,-1 -1v-6a1,1 0,0 1,1 -1z"/><path fill="#CBD5E1" d="M22.5,38a1.5,1.5 0,1 0,3.0 0a1.5,1.5 0,1 0,-3.0 0z"/></symbol>
+<symbol id="rp-unknown" viewBox="0 0 48 48"><path fill="#64748B" d="M14,14h20a4,4 0,0 1,4 4v24a4,4 0,0 1,-4 4h-20a4,4 0,0 1,-4 -4v-24a4,4 0,0 1,4 -4z"/><path fill="#CBD5E1" d="M35,2h0a2,2 0,0 1,2 2v10a2,2 0,0 1,-2 2h-0a2,2 0,0 1,-2 -2v-10a2,2 0,0 1,2 -2z"/><path fill="#0F172A" d="M15,30a9,9 0,1 0,18 0a9,9 0,1 0,-18 0z"/><path fill="#7DD3FC" d="M20,25.5h8a1,1 0,0 1,1 1v0a1,1 0,0 1,-1 1h-8a1,1 0,0 1,-1 -1v-0a1,1 0,0 1,1 -1zM19,29h10a1,1 0,0 1,1 1v0a1,1 0,0 1,-1 1h-10a1,1 0,0 1,-1 -1v-0a1,1 0,0 1,1 -1zM20,32.5h8a1,1 0,0 1,1 1v0a1,1 0,0 1,-1 1h-8a1,1 0,0 1,-1 -1v-0a1,1 0,0 1,1 -1z"/></symbol>
+<symbol id="rp-watch" viewBox="0 0 48 48"><path fill="#CBD5E1" d="M19,2h10a2,2 0,0 1,2 2v8a2,2 0,0 1,-2 2h-10a2,2 0,0 1,-2 -2v-8a2,2 0,0 1,2 -2zM19,34h10a2,2 0,0 1,2 2v8a2,2 0,0 1,-2 2h-10a2,2 0,0 1,-2 -2v-8a2,2 0,0 1,2 -2z"/><path fill="#64748B" d="M17,10h14a6,6 0,0 1,6 6v16a6,6 0,0 1,-6 6h-14a6,6 0,0 1,-6 -6v-16a6,6 0,0 1,6 -6z"/><path fill="#0F172A" d="M18,13h12a4,4 0,0 1,4 4v14a4,4 0,0 1,-4 4h-12a4,4 0,0 1,-4 -4v-14a4,4 0,0 1,4 -4z"/><path fill="#7DD3FC" d="M18.5,19h11.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-11.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5z"/><path fill="#7DD3FC" d="M18.5,23h7.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-7.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5z"/><path fill="#7DD3FC" d="M18.5,27h9.0a0.5,0.5 0,0 1,0.5 0.5v1.0a0.5,0.5 0,0 1,-0.5 0.5h-9.0a0.5,0.5 0,0 1,-0.5 -0.5v-1.0a0.5,0.5 0,0 1,0.5 -0.5z"/></symbol>
+</defs></svg>
 <section class="view" id="viewTraffic">
 <div class="toolbar"><h2>Tráfego ao vivo</h2><span class="ok">● AO VIVO</span>
 
@@ -671,11 +688,11 @@ try {
 <input id="messageNodeSearch" type="search" placeholder="Pesquisar nó..." aria-label="Pesquisar nós para mensagem privada" autocomplete="off">
 <button type="button" id="messageNodeSearchClear" aria-label="Limpar pesquisa de nós" title="Limpar pesquisa">×</button>
 <span id="messageNodeSearchCount" role="status" aria-live="polite"></span>
-</div><div class="contactPinned" id="contactPinned" aria-label="Canal primário e favoritos"></div><div class="contacts" id="contacts"></div></div><div class="chat"><div class="chatHeader" id="chatHeader">Canal primário</div><div class="chatRoomBar" id="chatRoomBar" hidden></div><div class="bubbles" id="bubbles"></div><button type="button" id="bubblesNewMessages" class="bubblesNewMessages" hidden>↓ Novas mensagens</button><div id="messageTxStatus" role="status" aria-live="polite">Verificando conexão TX...</div><div id="messageReplyPreview" class="messageReplyPreview" hidden><span id="messageReplyLabel"></span><button type="button" id="messageReplyCancel" title="Cancelar resposta">×</button></div>
+</div><div class="contactsActions"><button type="button" id="newChat">+ Nova conversa</button></div><div class="contactPinned" id="contactPinned" aria-label="Canal primário e favoritos"></div><div class="contacts" id="contacts"></div></div><div class="chat"><div class="chatHeader" id="chatHeader">Canal primário</div><div class="chatRoomBar" id="chatRoomBar" hidden></div><div class="bubbles" id="bubbles"></div><button type="button" id="bubblesNewMessages" class="bubblesNewMessages" hidden>↓ Novas mensagens</button><div id="messageTxStatus" role="status" aria-live="polite">Verificando conexão TX...</div><div id="messageReplyPreview" class="messageReplyPreview" hidden><span id="messageReplyLabel"></span><button type="button" id="messageReplyCancel" title="Cancelar resposta">×</button></div>
 <div class="composer" style="position:relative"><div class="mentions" id="messageMentions" hidden></div>
 <button id="messageEmojiButton" type="button" title="Inserir emoji" aria-label="Inserir emoji">☺</button>
 <div id="messageEmojiPicker" class="messageEmojiPicker" hidden></div>
-<textarea id="messageText" rows="2" placeholder="Digite uma mensagem RF (até 220 bytes UTF-8)" maxlength="220"></textarea>
+<textarea id="messageText" rows="2" placeholder="Digite uma mensagem. Texto longo vai em blocos numerados" maxlength="2000"></textarea>
 <div id="messageByteCount" role="status" class="messageByteCount">0/220 bytes</div>
 <button id="messageSend" type="button">➤ Enviar</button></div>
 <div id="messageBubbleActions" class="messageBubbleActions" hidden><div id="messageReactPick" class="reactPick" role="group" aria-label="Reagir com um emoji"></div><button type="button" id="messageReplyAction">Responder</button><button type="button" id="messageRetryAction" hidden>Reenviar</button><button type="button" id="messageRetryNowAction" hidden>Tentar agora</button><button type="button" id="messageStopAction" hidden>Parar de tentar</button><button type="button" id="messageDeliveryAction">Detalhes da entrega</button></div></div></div></section>
@@ -793,6 +810,7 @@ try {
   </div>
   <div class="card"><h3>Parâmetros disponíveis do dispositivo</h3>
   <p class="muted">Altere os campos suportados pelo schema do rádio e revise tudo antes do envio. Depois de gravar, o rádio é reconectado e lido de novo para conferir cada campo. Campos sensíveis e canais ficam somente leitura aqui.</p>
+  <div id="readySetups" hidden><b>Configurações prontas</b><p class="muted">Mostram o que muda antes de gravar. Nomes, canais e chaves ficam como estão.</p><div class="readySetups"></div></div>
   <div id="deviceFields"></div>
   <div id="loraFields" hidden></div>
   <div class="actions" id="loraActions"><button id="loraSave" disabled>Salvar todas as alterações</button><button id="loraExport" disabled>Exportar snapshot sem segredos</button></div>
@@ -1483,6 +1501,19 @@ const HARDWARE_LABELS={
  HELTEC_WIRELESS_PAPER:'Heltec Wireless Paper',SEEED_XIAO_S3:'Seeed Studio XIAO ESP32S3',
  TBEAM:'LilyGO T-Beam'
 };
+// Desenhos próprios, por tipo de aparelho, os mesmos do Mesh Analyzer para Android. Modelo de tipo incerto fica no neutro.
+const RADIO_PICTURES=Object.fromEntries(Object.entries({
+ board:'RAK4631 RAK11200 RAK11310 RAK3312 RAK3401 RAK11722 RAK3172 WIO_WM1110 WIO_E5 RPI_PICO RPI_PICO2 RP2040_LORA RP2040_FEATHER_RFM95 NRF52840_PCA10059 NRF52_PROMICRO_DIY XIAO_NRF52_KIT SEEED_XIAO_S3 HELTEC_HT62 EBYTE_ESP32_S3 ESP32_S3_PICO TLORA_C6 DIY_V1',
+ board_screen:'HELTEC_V1 HELTEC_V2_0 HELTEC_V2_1 HELTEC_V3 HELTEC_V4 HELTEC_V4_R8 HELTEC_WIRELESS_TRACKER HELTEC_WIRELESS_TRACKER_V1_0 HELTEC_WIRELESS_TRACKER_V2 HELTEC_WIRELESS_PAPER HELTEC_WIRELESS_PAPER_V1_0 HELTEC_MESH_NODE_T114 HELTEC_VISION_MASTER_T190 HELTEC_VISION_MASTER_E213 HELTEC_VISION_MASTER_E290 TLORA_V1 TLORA_V1_1P3 TLORA_V2 TLORA_V2_1_1P6 TLORA_V2_1_1P8 TLORA_T3_S3 TBEAM TBEAM_V0P7 TBEAM_1_WATT LILYGO_TBEAM_S3_CORE',
+ handheld:'T_ECHO T_ECHO_PLUS T_ECHO_LITE NANO_G1 NANO_G1_EXPLORER NANO_G2_ULTRA CANARYONE THINKNODE_M1 SEEED_WIO_TRACKER_L1 SEEED_WIO_TRACKER_L1_EINK HELTEC_MESH_POCKET HELTEC_MESH_POCKET_V2',
+ keyboard:'T_DECK T_DECK_PRO T_LORA_PAGER PICOMPUTER_S3 CHATTER_2 WIPHONE M5STACK_CARDPUTER_ADV',
+ touch:'SENSECAP_INDICATOR UNPHONE WISMESH_TAP WISMESH_TAP_V2 CROWPANEL CROWPANEL_P4 MESH_TAB M5STACK_CORE2 M5STACK_CORES3',
+ card:'TRACKER_T1000_E WISMESH_TAG T_ECHO_CARD',watch:'T_WATCH_S3 T_WATCH_ULTRA',station:'STATION_G1 STATION_G2 STATION_G3',
+ solar:'SEEED_SOLAR_NODE HELTEC_MESH_SOLAR M5STACK_SOLAR_NODE',computer:'PORTDUINO RAK6421'
+}).flatMap(([picture,models])=>models.split(' ').map(m=>[m,picture])));
+function radioPicture(model,size){
+ return '<svg class="radioPicture" width="'+size+'" height="'+size+'" aria-hidden="true"><use href="#rp-'+(RADIO_PICTURES[model]||'unknown')+'"/></svg>';
+}
 function trafficName(code){
  const raw=String(code??'').trim();
  if(!raw)return 'Tipo não informado';
@@ -1575,8 +1606,10 @@ function savedSettingsGroup(group){
   'Alterações não salvas: '+[...settingsPending].join(', '):
   'Configurações salvas às '+new Date().toLocaleTimeString('pt-BR');
 }
+// Camadas de análise: vêm ligadas, e a escolha da pessoa fica gravada.
+const MAP_LAYER_IDS=['mapCoverage','mapRoutes','mapInsightHours','mapMeshcorePaths'];
 function mapPreferenceSnapshot(){
- const keys=[...MAP_IDS,'mapType','mapRadar','mapRadarOpacity',
+ const keys=[...MAP_IDS,...MAP_LAYER_IDS,'mapType','mapRadar','mapRadarOpacity',
              'mapTerrain','terrainCut','terrainMax','terrainOpacity','terrainColor',
              'msgSoundEnabled','msgSoundPrivate','msgSoundChannel','msgSoundTone','msgSoundVolume'];
  const data={};
@@ -1924,7 +1957,7 @@ function updateTerrain(){
   terrainLayer.addTo(map);
  }else if(terrainLayer){map.removeLayer(terrainLayer);terrainLayer=null;}
 }
-readMapSettings();loadMapControls();initMapControls();loadSavedMapPreferences();
+readMapSettings();loadMapControls();initMapControls();const loadedMapPreferences=loadSavedMapPreferences();
 $('terrainCut').max=$('terrainMax').value;
 applyRadarOpacity();
 $('mapRadarOpacity').addEventListener('input',applyRadarOpacity);
@@ -1947,6 +1980,7 @@ const oldInit=initMap;
 initMap=function(){
  if(map||!window.L)return;oldInit();
  updateRadar();updateTerrain();
+ loadedMapPreferences.then(()=>{updateInsightLayers();updateMeshcorePaths();});
  if(!radarTimer)radarTimer=setInterval(updateRadar,300000);
 };
 let lastAnimatedPacketId=null,activePulses=0,packetsWithoutLocation=0;
@@ -1967,33 +2001,52 @@ function pulseNewPackets(current){
   const label='Pacote '+String(p.port||'')+' · '+idName(p.from_node)+
      ' → '+(Number(p.to_node)===4294967295?'Broadcast':idName(p.to_node))+
      ' · '+(viaMqtt?'Internet/MQTT':'Recebido pelo rádio')+
-     ' · caminho RF não inferido.';
+     (p.trails?.length?'':' · '+t('caminho desconhecido'))+'.';
+  if(!n&&p.trails&&!$('mapSearchInput').value.trim()&&$('mapAnimateNodes').checked&&$('showMapNodes').checked)movePacket(p,'#63b9fb',label);  // remetente desconhecido, caminho não
   if(!n||!matches(n,$('mapSearchInput').value)||!sourceMapNodes().some(x=>Number(x.node_num)===Number(n.node_num)))continue;
   if(!$('mapAnimateNodes').checked||!$('showMapNodes').checked)continue;
   if(!validPos(n)){
+    movePacket(p,viaMqtt?'#b89ef0':'#63b9fb',label);
     packetsWithoutLocation++;
     $('mapTrafficActivity').textContent='Tráfego observado: '+label+
       ' Sem posição disponível. Total sem posição: '+packetsWithoutLocation;
     continue;
   }
   $('mapTrafficActivity').textContent='Tráfego observado: '+label;
-  if(activePulses>=18)continue;
-  activePulses++;
-  const marker=L.circleMarker([n.latitude,n.longitude],{
-      radius:5,color:viaMqtt?'#b89ef0':'#63b9fb',weight:2,opacity:1,fillOpacity:.75}).addTo(map);
-  marker.bindTooltip(esc(label));
-  let step=0;
-  const ticks=Math.max(8,Math.round(Number($('mapPulseSeconds').value)*14));
-  const delay=Math.max(25,Math.round(Number($('mapPulseSeconds').value)*1000/
-     ticks/Math.max(0.1,Number($('mapAnimationSpeed').value))));
-  const animation=setInterval(()=>{
-    if(!map||++step>=ticks){
-      clearInterval(animation);if(map&&map.hasLayer(marker))map.removeLayer(marker);
-      activePulses--;return;
-    }
-    marker.setRadius(5+step*27/ticks);
-    marker.setStyle({opacity:1-step/ticks,fillOpacity:.75*(1-step/ticks)});
+  const color=viaMqtt?'#b89ef0':'#63b9fb';
+  pulseAt([n.latitude,n.longitude],color,label);
+  movePacket(p,color,label);
+ }
+}
+const pulseMillis=()=>Math.max(300,Number($('mapPulseSeconds').value)*1000/Math.max(0.1,Number($('mapAnimationSpeed').value)));
+function animateOnMap(marker,label,millis,draw){
+ if(activePulses>=18)return false;
+ activePulses++;marker.addTo(map);marker.bindTooltip(esc(label));
+ const ticks=Math.max(8,Math.round(millis/60));let step=0;
+ const timer=setInterval(()=>{
+  if(!map||++step>=ticks){clearInterval(timer);if(map&&map.hasLayer(marker))map.removeLayer(marker);activePulses--;return;}
+  draw(step/ticks);
+ },Math.max(25,millis/ticks));
+ return true;
+}
+function pulseAt(at,color,label){
+ const marker=L.circleMarker(at,{radius:5,color,weight:2,opacity:1,fillOpacity:.75});
+ return animateOnMap(marker,label,pulseMillis(),f=>{marker.setRadius(5+f*27);marker.setStyle({opacity:1-f,fillOpacity:.75*(1-f)});});
+}
+// O pacote anda só pelos trechos que ele comprovadamente percorreu (p.trails, do servidor); o resto fica só no pulso.
+function movePacket(p,color,label){
+ const visible=new Map(sourceMapNodes().map(n=>[Number(n.node_num),n]));
+ let delay=0;
+ for(const trail of p.trails||[])for(let i=1;i<trail.length;i++){
+  const a=visible.get(Number(trail[i-1])),b=visible.get(Number(trail[i]));
+  if(!a||!b||!validPos(a)||!validPos(b)){delay+=pulseMillis();continue;}
+  setTimeout(()=>{
+   if(!map||view!=='map'||!$('mapAnimateNodes').checked)return;
+   const from=[Number(a.latitude),Number(a.longitude)],to=[Number(b.latitude),Number(b.longitude)];
+   const dot=L.circleMarker(from,{radius:6,color:'#fff',weight:1.5,fillColor:color,fillOpacity:1,className:'movingPacket'});
+   animateOnMap(dot,label,pulseMillis(),f=>dot.setLatLng([from[0]+(to[0]-from[0])*f,from[1]+(to[1]-from[1])*f]));
   },delay);
+  delay+=pulseMillis();
  }
 }
 
@@ -2429,6 +2482,7 @@ setInterval(async()=>{
 },30000);
 
 const RF_QUERY_TYPES=[['nodeinfo','NodeInfo'],['position','Posição'],['telemetry','Telemetria'],['traceroute','Traceroute']];
+const NODE_ACTIONS=[...RF_QUERY_TYPES,['ping','Ping'],['history','Pedir mensagens guardadas']];
 function activeRadioSource(){
  const con=state.connections||{};
  return (state.sources||[]).find(s=>s.kind!=='mqtt'&&con[String(s.id)]?.status==='connected'&&con[String(s.id)]?.tx_capable);
@@ -2440,7 +2494,7 @@ function querySource(n){
  const ready=(state.sources||[]).filter(s=>s.kind!=='mqtt'&&con[String(s.id)]?.status==='connected'&&con[String(s.id)]?.tx_capable);
  return ready.find(s=>radioIsMeshcore(s)===wanted)||(wanted&&!REMOTE?null:ready[0])||null;
 }
-function queryTypes(n){return RF_QUERY_TYPES.filter(([k])=>!isMeshcore(n)||k==='telemetry'||k==='traceroute');}
+function queryTypes(n){return NODE_ACTIONS.filter(([k])=>!isMeshcore(n)||['telemetry','traceroute','ping'].includes(k));}
 function snrText(v){return v==null?'SNR desconhecido':String(Math.round(v*100)/100).replace('.',',')+' dB';}
 function hopLabel(h){return h.node!=null?idName(Number(h.node)):h.hash?'?'+h.hash:'nó desconhecido';}
 function routeHopsHtml(title,chain){
@@ -2482,10 +2536,56 @@ async function runNodeQuery(node,kind){
  if(!s){notify('Nenhum rádio ativo para consulta. Abra Configurações > Conexões.',true);return;}
  try{
   const r=await api('/api/queries/send',{source_id:s.id,node,kind});
-  notify('Consulta '+kind+' enviada ao rádio. Aguardando resposta.');
-  if(kind==='traceroute'&&nodeDetailSelected!==node){const target=nodes.find(n=>Number(n.node_num)===Number(node));if(target)showNode(target);}
-  if(nodeDetailSelected===node)await refreshNodeQueryStatus(node);
+  if(nodeDetailSelected===node){notify('Consulta '+kind+' enviada ao rádio. Aguardando resposta.');await refreshNodeQueryStatus(node);}
+  else if(['ping','traceroute','history'].includes(kind))watchNodeQuery(node,kind,r.data?.request_id);
+  else notify('Consulta '+kind+' enviada ao rádio. Aguardando resposta.');
  }catch(e){notify('Consulta RF: '+e.message,true);}
+}
+const QUERY_STATES={replied:'Resposta recebida',awaiting_reply:'Aguardando resposta',
+  sending:'Transmitindo',timeout:'Sem resposta (timeout)',error:'Erro',disconnected:'Rádio desconectado'};
+function nodeQueryHtml(q){
+ const heading='<div class="nodeField"><b>'+esc(NODE_ACTIONS.find(([k])=>k===q.kind)?.[1]||q.kind)+'</b><span>'+
+   esc(QUERY_STATES[q.state]||q.state)+' · '+esc(fmtDate(q.created_ms))+'</span></div>';
+ if(q.state==='replied'){
+  const time=q.elapsed_ms!=null?'<p><span>Tempo de resposta</span>: <b>'+(q.elapsed_ms/1000).toFixed(1).replace('.',',')+' s</b></p>':'';
+  if(q.kind==='ping')return '<div class="nodeSection">'+heading+'<p>O nó recebeu e confirmou.</p>'+time+'</div>';
+  if(q.kind==='history')return '<div class="nodeSection">'+heading+'<p>'+(q.history_messages?'<span>Mensagens que o nó vai enviar</span>: <b>'+q.history_messages+'</b>. <span>Elas aparecem nas conversas conforme chegam.</span>':'O nó não guardou nenhuma mensagem nas últimas 24 horas.')+'</p></div>';
+  if(q.kind==='traceroute'){
+   const d=q.route_detail||{};
+   return '<div class="nodeSection">'+heading+routeHopsHtml('Ida',d.towards)+routeHopsHtml('Volta',d.back)+time+
+    '<div class="actions"><button type="button" data-show-route="'+esc(q.request_id)+'">Ver no mapa</button></div>'+
+    '<p class="muted">O SNR de cada trecho é o que o nó da linha ouviu do anterior.</p></div>';
+  }
+  if(q.kind==='telemetry'&&q.response?.lpp)
+   return '<div class="nodeSection">'+heading+'<p>'+esc(mcSummary('telemetry',q.response))+'</p></div>';
+ }
+ return '<div class="nodeSection">'+heading+
+    (q.response?'<pre style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(JSON.stringify(q.response).slice(0,1300))+'</pre>':'')+
+    (q.kind==='history'&&q.state==='timeout'?'<p class="muted">Só responde quem tem o módulo Guardar e encaminhar ligado como servidor, e não no canal público.</p>':'')+
+    (q.error?'<p class="bad">'+esc(q.error)+'</p>':'')+'</div>';
+}
+// Ping, rota e mensagens guardadas pedidas fora dos detalhes do nó: o resultado aparece numa janela própria.
+let queryDialog=null;
+function watchNodeQuery(node,kind,requestId){
+ if(queryDialog)queryDialog.close();
+ const dialog=document.createElement('dialog');dialog.className='messageContextDialog';dialog.id='nodeQueryDialog';queryDialog=dialog;
+ dialog.innerHTML='<b data-no-i18n>'+esc(idName(Number(node)))+'</b><div id="nodeQueryResult" role="status" aria-live="polite"></div><div class="actions"><button type="button" data-query-close>Fechar</button></div>';
+ document.body.appendChild(dialog);dialog.showModal();
+ dialog.addEventListener('close',()=>{dialog.remove();if(queryDialog===dialog)queryDialog=null;});
+ dialog.querySelector('[data-query-close]').onclick=()=>dialog.close();
+ const box=dialog.querySelector('#nodeQueryResult');let shown='';
+ const poll=async()=>{
+  if(queryDialog!==dialog)return;
+  let q=null;
+  try{const rows=(await api('/api/queries?node='+encodeURIComponent(node))).data||[];q=rows.find(x=>requestId?x.request_id===requestId:x.kind===kind);}catch(e){}
+  const key=q?q.state:'';
+  if(q&&key!==shown){
+   shown=key;box.innerHTML=nodeQueryHtml(q)+(['awaiting_reply','sending'].includes(key)?'<progress style="width:100%"></progress>':'');
+   box.querySelectorAll('[data-show-route]').forEach(b=>b.onclick=()=>{dialog.close();showRouteOnMap(q.route_detail||{});});
+  }
+  if(!q||['awaiting_reply','sending'].includes(key))setTimeout(poll,1000);
+ };
+ box.textContent=t('Aguardando resposta');poll();
 }
 async function refreshNodeQueryStatus(node){
  if(nodeDetailSelected!==node||!$('nodeDetailOverlay').classList.contains('open'))return;
@@ -2493,23 +2593,7 @@ async function refreshNodeQueryStatus(node){
   const r=await api('/api/queries?node='+encodeURIComponent(node));
   const out=$('nodeQueryLive');if(!out)return;
   const rows=r.data||[];
-  const states={replied:'Resposta recebida',awaiting_reply:'Aguardando resposta',
-    sending:'Transmitindo',timeout:'Sem resposta (timeout)',error:'Erro',disconnected:'Rádio desconectado'};
-  out.innerHTML=rows.length?rows.slice(0,12).map(q=>{
-    const heading='<div class="nodeField"><b>'+esc(q.kind.toUpperCase())+'</b><span>'+
-      esc(states[q.state]||q.state)+' · '+esc(fmtDate(q.created_ms))+'</span></div>';
-    if(q.kind==='traceroute'&&q.state==='replied'){
-      const d=q.route_detail||{};
-      return '<div class="nodeSection">'+heading+routeHopsHtml('Ida',d.towards)+routeHopsHtml('Volta',d.back)+
-       '<div class="actions"><button type="button" data-show-route="'+esc(q.request_id)+'">Ver no mapa</button></div>'+
-       '<p class="muted">O SNR de cada trecho é o que o nó da linha ouviu do anterior.</p></div>';
-    }
-    if(q.kind==='telemetry'&&q.response?.lpp)
-      return '<div class="nodeSection">'+heading+'<p>'+esc(mcSummary('telemetry',q.response))+'</p></div>';
-    return '<div class="nodeSection">'+heading+
-       (q.response?'<pre style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(JSON.stringify(q.response).slice(0,1300))+'</pre>':'')+
-       (q.error?'<p class="bad">'+esc(q.error)+'</p>':'')+'</div>';
-  }).join(''):'Nenhuma consulta efetuada.';
+  out.innerHTML=rows.length?rows.slice(0,12).map(nodeQueryHtml).join(''):'Nenhuma consulta efetuada.';
   out.querySelectorAll('[data-show-route]').forEach(b=>b.onclick=()=>{
    const d=rows.find(q=>q.request_id===b.dataset.showRoute)?.route_detail;closeNodeDetails();showRouteOnMap(d||{});});
  }catch(e){}
@@ -2557,7 +2641,7 @@ function nodePopupHtml(n){
    '<span>'+esc(p.port||'Pacote')+'</span><span class="value">'+esc(fmtDate(p.timestamp_ms))+
    ' · '+esc(source?.name||'conexão '+p.source_id)+'</span></div>').join('')||
     '<p class="muted">Nenhum pacote detalhado na janela de tráfego carregada.</p>';
- return '<div class="nodeSection"><h3>Resumo</h3><div class="nodeDetailGrid">'+
+ return '<div class="nodeSection"><h3>Resumo</h3>'+(n.hw_model?'<div class="hwBig">'+radioPicture(n.hw_model,72)+'<b>'+esc(hardwareName(n.hw_model))+'</b></div>':'')+'<div class="nodeDetailGrid">'+
    summary.map(x=>nodeInfoLine(...x)).join('')+'</div></div>'+
    '<div class="nodeSection"><h3>Informações do nó</h3><div class="nodeDetailGrid">'+
    fields.map(x=>nodeInfoLine(...x)).join('')+'</div></div>'+
@@ -2917,8 +3001,8 @@ function insertMention(index){
  const replacement=mentionReplacement(n,el.value.slice(0,mentionStart),el.value.slice(mentionEnd));
  if(!replacement)return;
  const bytes=new TextEncoder().encode(replacement.text.trim()).length;
- if(bytes>220||replacement.text.length>Number(el.maxLength||220)){
-  notify('Nome longo excede o limite da mensagem: '+bytes+' bytes UTF-8 (máximo 220).',true);
+ if(!messagePieces(replacement.text)||replacement.text.length>Number(el.maxLength||2000)){
+  notify('Nome longo excede o limite da mensagem: '+bytes+' bytes UTF-8.',true);
   return;
  }
  el.value=replacement.text;
@@ -3267,7 +3351,8 @@ function renderNodes(){
     '<td><button type="button" class="nodeFavoriteToggle '+(fav.favorite?'isFavorite':'')+
      '" data-favorite-toggle="'+n.node_num+'" title="'+esc(label)+'" aria-label="'+esc(label)+'" '+
      (busy?'disabled':'')+'>'+text+(fav.pending?'<sup aria-hidden="true">⋯</sup>':'')+'</button></td>'+
-    visible.map(([k])=>k==='pki'?'<td class="node-pki-cell">'+pkiMarkup(n)+'</td>':'<td title="'+esc(nodeDisplay(n,k))+'">'+esc(nodeDisplay(n,k))+'</td>').join('')+'</tr>';
+    visible.map(([k])=>k==='pki'?'<td class="node-pki-cell">'+pkiMarkup(n)+'</td>':k==='hw_model'&&n.hw_model?
+      '<td title="'+esc(nodeDisplay(n,k))+'"><span class="hwCell">'+radioPicture(n.hw_model,22)+'<span>'+esc(nodeDisplay(n,k))+'</span></span></td>':'<td title="'+esc(nodeDisplay(n,k))+'">'+esc(nodeDisplay(n,k))+'</td>').join('')+'</tr>';
  }).join('')||'<tr><td colspan="'+(visible.length+1)+'">Nenhum nó conhecido.</td></tr>';
  $('nodesRows').querySelectorAll('[data-favorite-toggle]').forEach(button=>{
   button.onclick=ev=>{
@@ -3544,7 +3629,7 @@ document.addEventListener('pointerdown',e=>{
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&$('nodeContextMenu')&&!$('nodeContextMenu').hidden){closeNodeContext();e.preventDefault();}
 });
-let messageSending=false,pendingChat=null,missingTxPreviousFocus=null;
+let messageSending=false,pendingChat=null,newChatOpen=false,missingTxPreviousFocus=null;
 function closeNoConnectionDialog(restoreFocus=true){
  const modal=$('messageNoConnectionDialog');
  modal.classList.remove('open');
@@ -3606,6 +3691,9 @@ function messageStateHtml(m){
      'Repassada pela malha, sem confirmação do destinatário':'Entrega ou propagação confirmada; leitura não confirmada'))+'">✓✓</span>'+messageRetryHtml(m);
  if(m.state==='accepted_by_radio')
    return '<span class="msgState accepted" title="✓ Aceita pelo rádio local; entrega e leitura desconhecidas">✓</span>';
+ if(m.state==='waiting_radio')
+   return '<span class="msgState working" title="Guardada neste computador; sai quando o rádio desta conversa conectar">◷</span><span class="msgRetry">'+
+    esc(t(txRadioSources().length?'na fila para sair':'esperando o rádio'))+'</span>';
  if(m.state==='queued'||m.state==='sending')
    return '<span class="msgState working" title="Tentando enviar">◷</span>'+messageRetryHtml(m);
  if(m.state==='rejected'||m.state==='failed')
@@ -3616,7 +3704,7 @@ function messageStateHtml(m){
 function messageRetryHtml(m){
  if(!m.next_try_ms)return '';
  const at=new Date(Number(m.next_try_ms)).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
- return '<span class="msgRetry">'+esc(t('tenta de novo às'))+' '+at+' ('+m.tries+'/8)</span>';
+ return '<span class="msgRetry">'+esc(t('tenta de novo às'))+' '+at+' ('+m.tries+'/'+(m.to_node==null||isBroadcastNode(m.to_node)?9:8)+')</span>';
 }
 function messageReactionsHtml(m){
  if(!m.reactions?.length)return '';
@@ -3670,7 +3758,7 @@ function messageBubbleHtml(m,i,prev,channelChat,key){
    Math.abs(Number(m.timestamp_ms)-Number(prev.timestamp_ms))<MESSAGE_GROUP_MS;
  const who=tx?null:senderInfo(messageAuthor(m));
  const quote=parseReplyQuote(m.text);
- const head=channelChat&&!tx&&!grouped?'<span class="msgHead"><b>'+esc(who.name)+'</b><span>'+
+ const head=channelChat&&!tx&&!grouped?'<span class="msgHead"><b data-author="'+Number(messageAuthor(m))+'" title="'+esc(t('Clique para ver as opções deste nó'))+'">'+esc(who.name)+'</b><span>'+
    esc([who.short,who.id].filter(Boolean).join(' · '))+'</span></span>':'';
  const quoted=quote?'<blockquote class="msgQuote" style="--who-h:'+quoteHue(quote.author)+'"><b>'+esc(quote.author)+'</b><span>'+esc(quote.excerpt)+'</span></blockquote>':'';
  const avatar=channelChat&&!tx?(grouped?'<span class="msgAvatar spacer" aria-hidden="true"></span>':
@@ -3696,9 +3784,12 @@ function refreshMessageTimes(now=new Date()){
  });
 }
 function renderChat(updateConversation=true){
- const chats=new Set(['channel:0']);
+ const query=norm($('messageNodeSearch').value.trim());
+ // Só quem tem mensagem, os canais e os favoritos; a pesquisa e "Nova conversa" mostram todos os nós.
+ const everyone=newChatOpen||!!query;
+ const chats=new Set(['channel:0',currentChat]);
  for(const m of messages)chats.add(chatKey(m));
- for(const n of nodes)chats.add('node:'+n.node_num);
+ for(const n of nodes)if(everyone||n.favorite)chats.add('node:'+n.node_num);
  const nameOf=key=>key.startsWith('node:')?idName(Number(key.slice(5))):channelLabel(Number(key.slice(8)));
  // #174: canais secundários ativos no rádio também aparecem como conversa.
  for(const c of radioChannels)if(c.index>0&&c.role==='SECONDARY')chats.add('channel:'+c.index);
@@ -3709,7 +3800,6 @@ function renderChat(updateConversation=true){
   if(!cur||ts>cts||(ts===cts&&Number(m.id)>Number(cur.id)))lastMsg.set(k,m);}
  const lastByKey=key=>Number(lastMsg.get(key)?.timestamp_ms)||0;
  const list=[...chats].sort((a,b)=>a==='channel:0'?-1:b==='channel:0'?1:lastByKey(b)-lastByKey(a)||a.localeCompare(b));
- const query=norm($('messageNodeSearch').value.trim());
  const nodeById=new Map(nodes.map(n=>[Number(n.node_num),n]));
  const radio=activeRadioSource?.();
  const selectedRadioId=Number(radio?.id||state.sources?.find(s=>s.kind!=='mqtt'&&s.enabled)?.id||0);
@@ -3726,7 +3816,8 @@ function renderChat(updateConversation=true){
  const matched=visible.filter(key=>key.startsWith('node:')).length+
      pinned.filter(key=>key.startsWith('node:')&&chatNodeMatches(nodeById.get(Number(key.slice(5)))||{},query)).length;
  $('messageNodeSearchCount').textContent=query?
-   matched+' nó(s) encontrado(s)':'Nós conhecidos: '+matched;
+   matched+' nó(s) encontrado(s)':(everyone?'Nós conhecidos: ':'Conversas com nós: ')+matched;
+ $('newChat').textContent=t(newChatOpen?'Ver só as conversas':'+ Nova conversa');
  $('messageNodeSearchClear').disabled=!$('messageNodeSearch').value;
  const contactMarkup=(key)=>{
   const latest=lastMsg.get(key);
@@ -3734,6 +3825,7 @@ function renderChat(updateConversation=true){
   return '<button type="button" class="contact '+(key===currentChat?'selected':'')+
     (key==='channel:0'?' primary':favorites.has(key)?' favorite':'')+
     '" data-chat="'+esc(key)+'">'+(favorites.has(key)?'★ ':'')+esc(nameOf(key))+
+    (key.startsWith('channel:')&&radioChannels.find(c=>c.index===Number(key.slice(8)))?.encryption==='custom'?' <span title="'+esc(t('Canal com chave própria'))+'">🔒</span>':'')+
     // #237: selo discreto, fora do nome; o rádio só confirma o favorito ao reconectar.
     (key.startsWith('node:')&&pending?' <small class="syncPending" title="Favorito enviado ao rádio; confirma ao reconectar" aria-label="Sincronização do favorito pendente">⟳</small>':'')+
     (latest?'<small style="display:block;color:var(--muted)">'+esc(latest.text.slice(0,55))+'</small>':'')+
@@ -3745,7 +3837,7 @@ function renderChat(updateConversation=true){
  $('contacts').innerHTML=visible.map(contactMarkup).join('')+
   (query&&!matched?'<div class="muted" style="padding:12px">Nenhum nó encontrado.</div>':'');
  document.querySelectorAll('#contacts [data-chat],#contactPinned [data-chat]').forEach(el=>{
-   el.onclick=()=>{currentChat=el.dataset.chat;replyMessage=null;$('messageReplyPreview').hidden=true;closeMessageActions();renderChat();};
+   el.onclick=()=>{currentChat=el.dataset.chat;newChatOpen=false;replyMessage=null;$('messageReplyPreview').hidden=true;closeMessageActions();renderChat();updateMessageBytes();};
    if(el.dataset.chat.startsWith('node:')){
      el.addEventListener('contextmenu',e=>{e.preventDefault();openNodeContext(Number(el.dataset.chat.slice(5)),e.clientX,e.clientY);});
    }
@@ -3753,6 +3845,8 @@ function renderChat(updateConversation=true){
  if(!updateConversation)return;
  $('chatHeader').textContent=currentChat.startsWith('node:')?
    (chatRoomNode()!==null?'Room server · ':'Privado · ')+nameOf(currentChat):nameOf(currentChat);
+ $('chatHeader').classList.toggle('hasNode',currentChat.startsWith('node:'));
+ $('chatHeader').title=currentChat.startsWith('node:')?t('Clique para ver as opções deste nó'):'';
  renderRoomBar();
  const filtered=messages.filter(m=>chatKey(m)===currentChat).sort((a,b)=>a.timestamp_ms-b.timestamp_ms).slice(-180);
  visibleMessageRows=filtered;
@@ -3807,9 +3901,19 @@ function renderChat(updateConversation=true){
  $('messageSend').disabled=messageSending;
  $('messageSend').title=choices.length?'Enviar via rádio':'Indisponível: '+txStatusReason();
  $('messageTxStatus').textContent=messageSending?'◷ Enviando ao rádio local...':
-   choices.length?'Rádio TX disponível. Entrega/leitura não comprovadas.':txStatusReason();
+   choices.length?'Rádio TX disponível. Entrega/leitura não comprovadas.':t(txStatusReason())+
+    ((state.sources||[]).some(s=>s.kind!=='mqtt')?' '+t('O que você enviar fica guardado e sai quando o rádio conectar.'):'');
 }
 $('messageNodeSearch').addEventListener('input',()=>renderChat(false));
+$('newChat').onclick=()=>{newChatOpen=!newChatOpen;renderChat(false);if(newChatOpen)$('messageNodeSearch').focus();};
+for(const kind of ['click','contextmenu'])$('chatHeader').addEventListener(kind,e=>{
+ if(!currentChat.startsWith('node:'))return;
+ e.preventDefault();e.stopPropagation();openNodeContext(Number(currentChat.slice(5)),e.clientX,e.clientY);
+});
+for(const kind of ['click','contextmenu'])$('bubbles').addEventListener(kind,e=>{
+ const author=e.target.closest('b[data-author]');if(!author)return;
+ e.preventDefault();e.stopPropagation();openNodeContext(Number(author.dataset.author),e.clientX,e.clientY);
+},true);
 $('messageNodeSearchClear').onclick=()=>{
  $('messageNodeSearch').value='';renderChat(false);$('messageNodeSearch').focus();
 };
@@ -3822,10 +3926,35 @@ $('bubbles').addEventListener('scroll',()=>{
 });
 $('bubblesNewMessages').onclick=()=>{const box=$('bubbles');box.scrollTop=box.scrollHeight;$('bubblesNewMessages').hidden=true;};
 const messageBytes=text=>new TextEncoder().encode(String(text)).length;
+// Mesmas regras do servidor (message_pieces.py), só para contar enquanto se escreve.
+const MAX_PIECES=9;
+function chatIsMeshcore(chat){
+ if(chat.startsWith('node:'))return isMeshcore(nodes.find(n=>Number(n.node_num)===Number(chat.slice(5))));
+ return radioIsMeshcore(activeRadioSource());
+}
+function messageLimit(chat=currentChat){
+ if(!chatIsMeshcore(chat))return 220;
+ const own=activeRadioSource();
+ return chat.startsWith('channel:')?158-messageBytes(own?.name||''):160;
+}
+function messagePieces(text,limit=messageLimit()){
+ text=text.trim();
+ if(messageBytes(text)<=limit)return 1;
+ const quote=/^↪ [^:\n]{1,80}: [^\n]*\n/.exec(text)?.[0]||'';
+ let rest=text.slice(quote.length).trim(),count=0;
+ while(rest){
+  const room=limit-4-(count?0:messageBytes(quote));
+  if(count===MAX_PIECES||room<30)return 0;
+  let used=0,end=0,word=0;
+  for(const ch of rest){used+=messageBytes(ch);if(used>room)break;end+=ch.length;if(/\s/.test(ch))word=end;}
+  rest=rest.slice(end===rest.length||/\s/.test(rest[end])?end:word||end).trimStart();count++;
+ }
+ return count;
+}
 function updateMessageBytes(){
- const used=messageBytes($('messageText').value);
- $('messageByteCount').textContent=used+'/220 bytes';
- $('messageByteCount').classList.toggle('overlimit',used>220);
+ const text=$('messageText').value,used=messageBytes(text),limit=messageLimit(),pieces=messagePieces(text,limit);
+ $('messageByteCount').textContent=used+'/'+limit+' bytes'+(pieces>1?' · '+pieces+' '+t('mensagens'):'');
+ $('messageByteCount').classList.toggle('overlimit',!pieces);
 }
 const messageEmoticons=new Map([
  [':)','🙂'],[':-)','🙂'],[':(','🙁'],[':-(','🙁'],
@@ -3951,12 +4080,14 @@ async function sendChatMessage(raw,chat,isRetry=false){
  if(messageSending)return;
  const text=isRetry?String(raw).trim():replyText(String(raw).trim(),chat);
  if(!text){notify('Digite a mensagem.',true);return;}
- const bytes=messageBytes(text);
- if(bytes>220){notify('Limite de 220 bytes UTF-8; texto usa '+bytes+'.',true);return;}
- const choices=txRadioSources();
- if(!choices.length){showNoConnectionDialog();return;}
+ if(!messagePieces(text,messageLimit(chat))){notify('Mensagem longa demais: passaria de 9 blocos.',true);return;}
+ // Sem rádio ligado a mensagem fica guardada e sai quando ele conectar; sem rádio cadastrado não há por onde sair.
+ const all=txRadioSources(),mine=all.filter(s=>radioIsMeshcore(s)===chatIsMeshcore(chat)),choices=chat.startsWith('node:')&&mine.length?mine:all;
+ const radios=(state.sources||[]).filter(s=>s.kind!=='mqtt');
+ if(!radios.length&&!REMOTE){showNoConnectionDialog();return;}
  if(choices.length>1){notify('Mais de um rádio TX conectado. Desative os demais em Conexões.',true);return;}
- const source=Number(choices[0].id);
+ const last=messages.find(m=>chatKey(m)===chat&&radios.some(s=>Number(s.id)===Number(m.source_id)));
+ const source=choices.length?Number(choices[0].id):Number(last?.source_id)||null;
  const target=chat.startsWith('node:')?Number(chat.slice(5)):'^all';
  const channel=chat.startsWith('channel:')?Number(chat.slice(8)):Number($('messageChannel').value);
  messageSending=true;
@@ -3964,10 +4095,12 @@ async function sendChatMessage(raw,chat,isRetry=false){
  chatForceBottom=true;
  renderChat();
  try{
-  await api('/api/messages/send',{source_id:source,to_node:target,text,channel});
+  const sent=await api('/api/messages/send',{source_id:source,to_node:target,text,channel});
   if(!isRetry){$('messageText').value='';replyMessage=null;$('messageReplyPreview').hidden=true;updateMessageBytes();}
   pendingChat=null;
-  notify('✓ Aceita pelo rádio local. Entrega e leitura não confirmadas.');
+  notify(sent.state==='waiting_radio'?'Mensagem guardada. Ela sai quando o rádio desta conversa conectar, mesmo se você fechar o programa.':
+   sent.state==='failed'?'O rádio não aceitou a mensagem. Veja os detalhes em Configurações → Sistema.':
+   sent.pieces>1?'✓ Primeiro bloco aceito pelo rádio; os outros saem em seguida.':'✓ Aceita pelo rádio local. Entrega e leitura não confirmadas.',sent.state==='failed');
   await refreshAll();
  }catch(e){
   pendingChat={chat,text,failed:true,direction:'tx'};
@@ -4378,7 +4511,7 @@ function renderLoraSources(){
  $('loraRead').disabled=eligible.length===0;
  if(loraLoadedSource!==Number(sel.value)){$('loraSave').disabled=true;$('loraExport').disabled=true;}
 }
-$('loraSource').onchange=()=>{loraData=null;loraLoadedSource=null;$('deviceFields').innerHTML='';$('loraFields').innerHTML='';$('loraOther').textContent='Lendo novo rádio...';$('loraSave').disabled=true;$('loraExport').disabled=true;
+$('loraSource').onchange=()=>{loraData=null;loraLoadedSource=null;$('deviceFields').innerHTML='';$('loraFields').innerHTML='';$('readySetups').hidden=true;$('loraOther').textContent='Lendo novo rádio...';$('loraSave').disabled=true;$('loraExport').disabled=true;
  if(Number($('loraSource').value))$('loraRead').click();
 };
 function showLora(){
@@ -4436,11 +4569,48 @@ function showLora(){
  form.oninput=updateDirty;form.onchange=updateDirty;
  $('loraSave').disabled=true;$('loraExport').disabled=false;
 }
+const READY_SETUPS={with_me:['Comigo','Portátil, carro ou trilha. O rádio conversa e também repete pacotes quando ninguém perto repetiu.'],
+ home_base:['Base em casa','Telhado, sótão ou lugar alto, ligado na tomada. Dá prioridade aos nós favoritos do próprio rádio. Precisa de firmware recente.'],
+ near_base:['Perto da minha base','Dentro de casa, ao lado de um nó mais bem colocado. Conversa, mas não repete pacotes.'],
+ core_brazil:['Rede Brasil','Os valores que meshcore.com.br publica: 923,125 MHz, 62,5 kHz, SF 8, CR 4/8 e 2 bytes por repetidor no caminho.']};
+const READY_NOTES={region_kept:'A região foi mantida. No Brasil o usual é ANZ, e rádios em regiões diferentes não se ouvem.',
+ preset_kept:'O modo de transmissão foi mantido. O usual é a predefinição LONG_FAST, e rádios em modos diferentes não se ouvem.',
+ fixed_kept:'A posição fixa foi mantida: o rádio continua informando esse lugar, mesmo se for levado a outro.'};
+function showReadySetups(id,meshcore){
+ const box=$('readySetups');box.hidden=false;
+ box.querySelector('.readySetups').innerHTML=Object.entries(READY_SETUPS).filter(([k])=>(k==='core_brazil')===meshcore)
+  .map(([k,[name,text]])=>'<button type="button" data-ready="'+k+'"><b>'+esc(name)+'</b><small>'+esc(text)+'</small></button>').join('');
+ box.querySelectorAll('[data-ready]').forEach(b=>b.onclick=()=>applyReadySetup(id,b.dataset.ready,meshcore));
+}
+async function applyReadySetup(id,setup,meshcore){
+ try{
+  const plan=(await api('/api/device/ready',{source_id:id,setup})).data,name=t(READY_SETUPS[setup][0]);
+  const notes=plan.notes.map(n=>'• '+t(READY_NOTES[n])).join('\n');
+  if(!plan.steps.length){notify(t('O rádio já está assim')+': '+name+'.'+(notes?' '+notes:''));return;}
+  const show=v=>v===true?t('Sim'):v===false?t('Não'):v===''||v==null?'—':String(v);
+  if(!confirm(name+'\n\n'+plan.steps.map(s=>(meshcore?t(MC_FIELD_LABELS[s.name]):s.group+' · '+s.label)+': '+show(s.from)+' → '+show(s.to)).join('\n')+
+    (notes?'\n\n'+notes:'')+'\n\n'+t('Gravar no rádio?')))return;
+  const changes={};
+  if(meshcore){
+   for(const s of plan.steps)changes[s.name]=s.to;
+   $('loraStatus').textContent=t('Gravando e conferindo…');
+   const r=await mcAction('settings_save',{source_id:id,changes});
+   const msg=r.ok?'Ajustes gravados e conferidos no rádio.':'O rádio não gravou tudo. Leia de novo e confira.';
+   notify(msg,!r.ok);loadMcSettings(id,msg);return;
+  }
+  for(const s of plan.steps)(changes[s.group]??={})[s.name]=s.to;
+  const r=await api('/api/device/apply',{source_id:id,revision:plan.revision,changes});
+  $('loraStatus').textContent=(r.steps||[]).map(x=>x.group+': '+x.state).join('; ')+'. '+(r.note||'');
+  loraData=null;$('loraSave').disabled=$('loraExport').disabled=true;
+  if(r.success)watchConfigCheck(id);
+  notify(r.success?'Configuração enviada. O rádio vai reiniciar e ser conferido.':'Falha parcial: releia o rádio.',!r.success);
+ }catch(e){notify(e.message,true);}
+}
 $('loraRead').onclick=async()=>{
  const id=Number($('loraSource').value);
  if(!id){notify('Selecione uma conexão Serial, BLE ou Wi-Fi ativa.',true);return;}
  const meshcore=radioIsMeshcore((state.sources||[]).find(s=>s.id===id));
- $('loraActions').hidden=meshcore;
+ $('loraActions').hidden=meshcore;showReadySetups(id,meshcore);
  if(meshcore){loraLoadedSource=id;loraData=null;$('loraOther').textContent='—';return loadMcSettings(id);}
  try{
   $('loraRead').disabled=true;$('loraStatus').textContent='Lendo grupos do rádio #'+id+'...';
@@ -5352,7 +5522,8 @@ async function updateInsightLayers(){
  }catch(e){legend.push('Análise indisponível: '+e.message);}
  $('insightLegend').textContent=legend.join(' ');
 }
-for(const id of ['mapCoverage','mapRoutes','mapInsightHours'])$(id).addEventListener('change',updateInsightLayers);
+for(const id of ['mapCoverage','mapRoutes','mapInsightHours'])$(id).addEventListener('change',()=>{updateInsightLayers();persistVisibleMapPreferences();});
+setInterval(()=>{if(map&&view==='map'&&!document.hidden){updateInsightLayers();updateMeshcorePaths();}},300000);
 // #190: MeshCore — protocolo no mapa, caminhos dos contatos, painel do nó e aba de estatísticas.
 function isMeshcore(n){return String(n?.hw_model||'').startsWith('MeshCore');}
 const MC_RELAYS=['Repetidor','Room server'];
@@ -5415,7 +5586,7 @@ async function updateMeshcorePaths(){
 }
 $('mapProtocol').addEventListener('change',()=>renderMap());
 $('mapMeshcoreRing').addEventListener('change',()=>renderMap());
-$('mapMeshcorePaths').addEventListener('change',updateMeshcorePaths);
+$('mapMeshcorePaths').addEventListener('change',()=>{updateMeshcorePaths();persistVisibleMapPreferences();});
 // Painel do nó.
 async function renderMcNode(n){
  const box=$('mcNodeBox');if(!box)return;
@@ -6507,14 +6678,29 @@ async function refreshChannels(){
 }
 setInterval(refreshChannels,30000);refreshChannels();
 const encryptionLabel={none:'sem criptografia',default:'chave padrão',simple:'chave simples',custom:'chave própria'};
+const precisionDistance=bits=>{const m=23905787.925/2**bits;return t('cerca de')+' '+(m<1000?Math.floor(m)+' m':(m/1000).toFixed(1).replace('.',',')+' km');};
+const precisionLabel=bits=>bits===0?t('Não enviar'):bits===32?t('Exata'):t('Aproximada')+', '+precisionDistance(bits);
+function precisionOptions(current){
+ const list=[0,10,11,12,13,14,15,16,17,18,19,32];if(!list.includes(current))list.push(current);
+ return list.sort((a,b)=>a-b).map(b=>'<option value="'+b+'"'+(b===current?' selected':'')+'>'+esc(precisionLabel(b))+'</option>').join('');
+}
+function precisionNotes(){
+ const used=radioChannels.filter(c=>c.role!=='DISABLED'&&c.precision!=null),sending=used.filter(c=>c.precision>0);
+ if(!used.length)return [];
+ if(!sending.length)return [t('Nenhum canal envia a posição.')];
+ const open=sending.filter(c=>c.public&&c.precision>15);
+ return [t('O rádio anuncia a posição só no primeiro canal que não está em “Não enviar”')+': '+channelLabel(sending[0].index)+'.',
+  ...(open.length?[open.map(c=>channelLabel(c.index)).join(', ')+': '+t('a chave é pública, e com firmware 2.8 ou mais novo a posição sai no máximo com')+' '+precisionDistance(15)+'.']:[])];
+}
 async function openChannelManager(){
  await refreshChannels();
  const dialog=document.createElement('dialog');dialog.className='messageContextDialog';
  const live=radioChannels.length>0;
  dialog.innerHTML='<b>Canais do rádio ativo</b><div class="ctxList">'+(live?radioChannels.map(c=>'<div class="ctxMsg"><small>'+
    (c.index===0?'Primário (define a malha; não é editado aqui)':'Canal '+c.index)+' · '+esc(c.role==='DISABLED'?'desativado':encryptionLabel[c.encryption]||c.encryption)+'</small>'+
-   esc(c.name||(c.index===0?'(nome padrão do preset)':'—'))+(c.index>0?' <button type="button" data-chan-edit="'+c.index+'">Editar</button>':'')+'</div>').join(''):
-   '<p class="muted">Conecte um rádio para ver os canais.</p>')+'</div><form id="chanForm" class="formGrid" hidden>'+
+   esc(c.name||(c.index===0?'(nome padrão do preset)':'—'))+(c.role!=='DISABLED'&&c.precision!=null?
+    '<label class="chanPrecision">Posição neste canal: <select data-chan-precision="'+c.index+'">'+precisionOptions(c.precision)+'</select></label>':'')+(c.index>0?' <button type="button" data-chan-edit="'+c.index+'">Editar</button>':'')+'</div>').join(''):
+   '<p class="muted">Conecte um rádio para ver os canais.</p>')+'</div><p class="muted" id="chanPrecisionNotes" data-no-i18n>'+esc(precisionNotes().join(' '))+'</p><form id="chanForm" class="formGrid" hidden>'+
   '<input type="hidden" id="chanIndex"><div class="field"><label for="chanName">Nome (até 11 caracteres)</label><input id="chanName" maxlength="11"></div>'+
   '<div class="field"><label><input type="checkbox" id="chanEnabled" checked> Canal ativado</label></div>'+
   '<div class="field"><label for="chanPsk">Chave</label><select id="chanPsk"><option value="keep">Manter a atual</option><option value="random">Gerar chave aleatória (32 bytes)</option><option value="default">Chave padrão (pública)</option><option value="custom">Colar chave (base64)</option><option value="none">Sem criptografia</option></select></div>'+
@@ -6524,6 +6710,13 @@ async function openChannelManager(){
  document.body.appendChild(dialog);dialog.showModal();
  const close=()=>{dialog.close();dialog.remove();};
  dialog.querySelector('[data-chan-close]').onclick=close;dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
+ dialog.querySelectorAll('[data-chan-precision]').forEach(sel=>sel.onchange=async()=>{
+  const index=Number(sel.dataset.chanPrecision),before=radioChannels.find(c=>c.index===index)?.precision;
+  if(!confirm(channelLabel(index)+': '+t('Posição neste canal')+'\n'+precisionLabel(before)+' → '+precisionLabel(Number(sel.value)))){sel.value=before;return;}
+  try{const r=await api('/api/channels/precision',{index,bits:Number(sel.value)});radioChannels=r.channels||radioChannels;
+   dialog.querySelector('#chanPrecisionNotes').textContent=precisionNotes().join(' ');notify('Precisão da posição gravada no rádio.');}
+  catch(e){sel.value=before;notify(e.message,true);}
+ });
  dialog.querySelectorAll('[data-chan-edit]').forEach(b=>b.onclick=()=>{
   const c=radioChannels.find(x=>x.index===Number(b.dataset.chanEdit));
   dialog.querySelector('#chanForm').hidden=false;dialog.querySelector('#chanIndex').value=c.index;
@@ -6960,11 +7153,24 @@ $('usbPriority').onchange=async()=>{
  try{await api('/api/system/settings',{usb_priority:$('usbPriority').checked});notify('Preferência USB → BLE → Wi-Fi '+($('usbPriority').checked?'ativada.':'desativada.'));}
  catch(e){$('usbPriority').checked=!$('usbPriority').checked;notify(e.message,true);}
 };
+// Ao conectar, o rádio entrega a lista de nós dele: quantos vieram e quantos não aparecem no mapa.
+const receivedNotices=new Map();
+function receivedNodesText(r){
+ return t('Nós recebidos do rádio')+': '+r.total+(r.without_position?' · '+t('sem posição, fora do mapa')+': '+r.without_position:'')+
+  (r.auto_add===false?' · '+t('Este rádio não adiciona contatos novos sozinho: ligue em Configurações → Dispositivo para ver todos os que ele ouve.'):'');
+}
+function noticeReceivedNodes(){
+ for(const [id,c] of Object.entries(state.connections||{})){
+  if(c.status!=='connected'){receivedNotices.delete(id);continue;}
+  const r=c.nodes_received;if(!r||receivedNotices.has(id))continue;
+  receivedNotices.set(id,1);notify(receivedNodesText(r));
+ }
+}
 async function refreshAll(){try{const results=await Promise.all([api('/api/state'+viewQuery()),api('/api/nodes'),api('/api/packets'+viewQuery()),api('/api/messages'+viewQuery()),api('/api/links'),api('/api/nodes/sources'),api('/api/waypoints'),api('/api/communications'),api('/api/nodes/hops'),api('/api/nodes/pki')]);state=results[0];showFirstRunDialogOnce();updateRadioConnectionIndicator();updateBridgeIndicator();syncAutodetectPrefs();
 if(view==='gateway')loadBridge(false);
 if(!window._themeFromSQLite && state.system && !settingsPending.has('system')){
  sysLoaded=false;renderSystem();window._themeFromSQLite=true;
-}nodeSources=results[5].data;refreshMapSourceOptions();if(!sysLoaded&&$('settingsSystem').classList.contains('active'))renderSystem();nodes=results[1].data;packets=results[2].data;messages=results[3].data;notifyIncomingMessages(messages);links=results[4].data;waypoints=results[6].data;communications=results[7].data;nodeHops=results[8].data;nodePki=results[9].data||[];applyViewSource();updateViewSourceChip();const count=state.counts||{},connections=Object.values(state.connections||{}).filter(x=>x.status==='connected');$('summaryNodes').textContent=count.nodes||0;$('summaryPackets').textContent=count.packets||0;$('summaryMessages').textContent=count.messages||0;$('summaryLinks').textContent=(Number(count.links)||0)+(Number(count.communications)||0);renderMap();zoomToNewestTraceroute();pulseNewPackets(packets);renderNodes();renderPackets();if(view==='stats'){syncStatFilters();renderStats();}if(view==='messages')renderChat();if(view==='settings'){if($('settingsSources').classList.contains('active'))renderSources();else if($('settingsRetention').classList.contains('active')&&!settingsPending.has('retention'))renderRetention();else if($('settingsLora').classList.contains('active'))renderLoraSources();else if($('settingsSystem').classList.contains('active'))renderSystem();}announceWindowReady();}catch(err){notify('Erro ao consultar banco/serviço: '+err.message,true);}}
+}noticeReceivedNodes();nodeSources=results[5].data;refreshMapSourceOptions();if(!sysLoaded&&$('settingsSystem').classList.contains('active'))renderSystem();nodes=results[1].data;packets=results[2].data;messages=results[3].data;notifyIncomingMessages(messages);links=results[4].data;waypoints=results[6].data;communications=results[7].data;nodeHops=results[8].data;nodePki=results[9].data||[];applyViewSource();updateViewSourceChip();const count=state.counts||{},connections=Object.values(state.connections||{}).filter(x=>x.status==='connected');$('summaryNodes').textContent=count.nodes||0;$('summaryPackets').textContent=count.packets||0;$('summaryMessages').textContent=count.messages||0;$('summaryLinks').textContent=(Number(count.links)||0)+(Number(count.communications)||0);renderMap();zoomToNewestTraceroute();pulseNewPackets(packets);renderNodes();renderPackets();if(view==='stats'){syncStatFilters();renderStats();}if(view==='messages')renderChat();if(view==='settings'){if($('settingsSources').classList.contains('active'))renderSources();else if($('settingsRetention').classList.contains('active')&&!settingsPending.has('retention'))renderRetention();else if($('settingsLora').classList.contains('active'))renderLoraSources();else if($('settingsSystem').classList.contains('active'))renderSystem();}announceWindowReady();}catch(err){notify('Erro ao consultar banco/serviço: '+err.message,true);}}
 resetSourceForm();if(location.pathname.startsWith('/estatisticas/')){
  const slug=location.pathname.split('/').pop();
  if(statTabs.some(x=>x[0]===slug))currentStatTab=slug;

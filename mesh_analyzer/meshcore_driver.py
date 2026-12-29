@@ -333,6 +333,9 @@ class MeshCoreInterface:
             packet["rxRssi"] = d.get("rssi")
         if isinstance(path_len, int) and 0 <= path_len < 64:
             packet.update(hopStart=path_len, hopLimit=0)
+            if "FLOOD" in str(d.get("route_typename")) and d.get("path"):
+                # Em inundação, o caminho lista quem já repetiu, do primeiro ao que este rádio ouviu.
+                packet["meshcoreHops"] = [self.resolve(h) for h in split_path(d["path"], d.get("path_hash_size") or 1)]
         self._emit(packet)
 
     def _ack(self, a):

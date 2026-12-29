@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import json
 
+from .database import now_ms
+
 ACK_WINDOW_MS = 180_000
 BROADCAST = 0xFFFFFFFF
 
@@ -55,6 +57,58 @@ def resolve_relay(relay, sender, hops, nodes):
     # Com mais de um candidato, o ouvido mais recentemente é só o "provável"; a tela avisa.
     return {"node": candidates[0] if candidates else None, "candidates": candidates,
             "ambiguous": len(candidates) > 1}
+
+
+TRAIL_AGE_MS = 180000
+
+
+def add_trails(db, rows, now=None):
+    """Por onde cada pacote recente comprovadamente passou, em sequências de nós (None = nó desconhecido), para o mapa.
+
+    Direto: do remetente ao rádio que ouviu. Com saltos: só o último trecho, e só quando um único nó conhecido
+    combina com o byte do retransmissor. Resposta de traceroute e inundação MeshCore: todos os saltos que elas contam.
+    Pela internet não há trecho nenhum.
+    """
+    since = (now or now_ms()) - TRAIL_AGE_MS
+    recent = [r for r in rows if r["timestamp_ms"] >= since and r["direction"] == "rx" and not r["via_mqtt"]]
+    if not recent:
+        return
+    own = {s["id"]: _int(s["config"].get("node_num")) for s in db.sources(public=False)}
+    nodes = db._rows("SELECT node_num,last_seen_ms FROM nodes")
+    for r in recent:
+        mine, sender = own.get(r["source_id"]), r["from_node"]
+        if mine is None or sender == mine:
+            continue
+        raw = _raw(r)
+        hops = r["hop_start"] - r["hop_limit"] if r["hop_start"] is not None and r["hop_limit"] is not None else None
+        trails = []
+        if isinstance(raw.get("meshcoreHops"), list):
+            trails = [[sender, *raw["meshcoreHops"], mine]]
+        elif r["port"] == "TRACEROUTE_APP":
+            trails = _traceroute_trails(raw, sender, r["to_node"])
+        if not trails and hops == 0 and sender is not None:
+            trails = [[sender, mine]]
+        if not trails:
+            found = resolve_relay((_int(raw.get("relayNode", raw.get("relay_node"))) or 0) & 0xFF, sender, hops,
+                                  [n for n in nodes if n["node_num"] not in (mine, sender)])
+            if found and found["node"] is not None and not found["ambiguous"]:
+                trails = [[found["node"], mine]]
+        if any(a is not None and b is not None for t in trails for a, b in zip(t, t[1:])):
+            r["trails"] = trails
+
+
+def _traceroute_trails(raw, remote, requester):
+    from .topology import decoded_traceroute
+    decoded = raw.get("decoded")
+    found = decoded_traceroute(decoded) if isinstance(decoded, dict) and (
+        decoded.get("requestId") or decoded.get("request_id")) else None
+    if not found:
+        return []
+    known = lambda hops: [n if n not in (None, 0xFFFFFFFF) else None for n in map(_int, hops)]
+    out = [[requester, *known(found.get("route") or []), remote]] if found.get("route") else []
+    if found.get("route_back"):
+        out.append([remote, *known(found["route_back"]), requester])
+    return out
 
 
 def message_delivery(db, message_id):

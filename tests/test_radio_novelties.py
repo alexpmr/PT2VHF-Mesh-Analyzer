@@ -75,6 +75,24 @@ class Queries(MeshtasticBase):
                 self.manager.set_channel_precision(self.source, index, bits)
 
 
+class Trails(MeshtasticBase):
+    def hear(self, packet_id, sender, **fields):
+        self.manager._on_packet({"from": sender, "to": 0xFFFFFFFF, "id": packet_id, "decoded": {"portnum": "POSITION_APP"}, **fields}, self.iface)
+        return next(r for r in self.db.packet_rows() if r["packet_id"] == str(packet_id)).get("trails")
+
+    def test_only_known_stretches(self):
+        self.manager._update_device_name(self.source, SimpleNamespace(myInfo=SimpleNamespace(my_node_num=OWN), nodesByNum={}))
+        for num in (0x1AA, 0x2BB, 0x3BB):
+            self.db.upsert_node(num, self.source, timestamp_ms=1)
+        self.assertEqual(self.hear(1, PEER, hopStart=3, hopLimit=3), [[PEER, OWN]])
+        self.assertEqual(self.hear(2, PEER, hopStart=3, hopLimit=1, relayNode=0xAA), [[0x1AA, OWN]])
+        self.assertIsNone(self.hear(3, PEER, hopStart=3, hopLimit=1, relayNode=0xBB), "dois nós combinam")
+        self.assertIsNone(self.hear(4, PEER, hopStart=3, hopLimit=1, relayNode=0xCC))
+        self.assertIsNone(self.hear(5, PEER, hopStart=3, hopLimit=3, viaMqtt=True))
+        self.assertEqual(self.hear(6, PEER, to=OWN, decoded={"portnum": "TRACEROUTE_APP", "requestId": 9, "traceroute": {
+            "route": [0x1AA, 0xFFFFFFFF], "routeBack": [0x2BB]}}), [[OWN, 0x1AA, None, PEER], [PEER, 0x2BB, OWN]])
+
+
 class ReadySetups(unittest.TestCase):
     def setUp(self):
         self.node = SimpleNamespace(localConfig=localonly_pb2.LocalConfig(), moduleConfig=localonly_pb2.LocalModuleConfig(), channels=[])
